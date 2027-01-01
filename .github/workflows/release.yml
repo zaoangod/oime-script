@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+  workflow_dispatch: # Checks and dry run only.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    if: github.event_name == 'workflow_dispatch' || github.event.created
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'zaoangod/oime-script'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Publish with crates.io Trusted Publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=${GITHUB_REF_NAME#v}
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          api=https://crates.io/api/v1
+          crate="$api/crates/oime-script/$version"
+          agent="oime-script-release (https://github.com/$GITHUB_REPOSITORY)"
+          # A rerun after a successful upload may resume only for the same commit.
+          status=$(curl -sS -A "$agent" -o "$RUNNER_TEMP/version.json" -w '%{http_code}' "$crate")
+          if [[ "$status" == 200 ]]; then
+            jq -e '.version.yanked == false' "$RUNNER_TEMP/version.json"
+            revision=$(curl -fsSL -A "$agent" "$crate/download" |
+              tar -xzO "oime-script-$version/.cargo_vcs_info.json" | jq -er '.git.sha1')
+            if [[ "$revision" != "$GITHUB_SHA" ]]; then
+              echo "::error::This version was published from a different commit"
+              exit 1
+            fi
+            echo "Already published from this commit."
+            exit 0
+          elif [[ "$status" != 404 ]]; then
+            echo "::error::crates.io returned HTTP $status"
+            exit 1
+          fi
+
+          rustup toolchain install stable --profile minimal --no-self-update
+          endpoint="$api/trusted_publishing/tokens"
+          token=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=crates.io" |
+            jq -ec '{jwt: .value}' |
+            curl -fsS -A "$agent" -H 'Content-Type: application/json' --data-binary @- "$endpoint" |
+            jq -er '.token | select(length > 0)')
+          echo "::add-mask::$token"
+          trap 'curl -fsS -A "$agent" -X DELETE -H "Authorization: Bearer $token" "$endpoint" -o /dev/null' EXIT
+          CARGO_REGISTRY_TOKEN="$token" cargo +stable publish --locked --registry crates-io
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+          options=()
+          if [[ "${tag%%+*}" == *-* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "$tag" --verify-tag --title "oime-script $tag" \
+            --generate-notes --notes "[crates.io](https://crates.io/crates/oime-script/${tag#v}) · [API docs](https://docs.rs/oime-script/${tag#v}/)" \
+            "${options[@]}"

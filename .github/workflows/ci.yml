@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy --no-self-update
+
+      - name: Check package and tag
+        id: package
+        run: |
+          package=$(cargo +stable metadata --locked --no-deps --format-version 1 |
+            jq -e '.packages[] | select(.name == "oime-script")')
+          version=$(jq -er '.version' <<< "$package")
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::The tag must match Cargo.toml (v$version)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          msrv=$(jq -er '.rust_version' <<< "$package")
+          if [[ "$msrv" =~ ^[0-9]+\.[0-9]+$ ]]; then
+            msrv="$msrv.0"
+          fi
+          echo "msrv=$msrv" >> "$GITHUB_OUTPUT"
+
+      - name: Check formatting
+        run: cargo +stable fmt --all -- --check
+
+      - name: Clippy
+        run: cargo +stable clippy --locked --all-targets -- -D warnings
+
+      - name: Run tests and doctests
+        run: cargo +stable test --locked
+
+      - name: Test the package on the minimum Rust version
+        env:
+          MSRV: ${{ steps.package.outputs.msrv }}
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          cargo +stable package --locked --list
+          cargo +stable package --locked
+          rustup toolchain install "$MSRV" --profile minimal --no-self-update
+          cd "target/package/oime-script-$VERSION"
+          cargo +"$MSRV" test --locked
+          cargo +"$MSRV" test --locked --examples
+          cargo +"$MSRV" run --locked --example module_and_limit
+
+      - name: Rehearse publishing
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        run: cargo +stable publish --locked --dry-run --registry crates-io

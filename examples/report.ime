@@ -1,0 +1,16 @@
+import list;
+import text;
+import rule;
+
+# 返回一个按值捕获阈值的箭头函数闭包，供宿主直接用 Engine::call 调用。
+export fn make_tagger(threshold) {
+    return (score) => {
+        label = score >= threshold ? rule.pass_label : rule.fail_label;
+        return text.join('-', text.upper(label), to_string(score));
+    };
+}
+
+export fn report(score_list) {
+    tag = make_tagger(rule.pass_score);
+    return list.map(list.from(score_list), tag);
+}

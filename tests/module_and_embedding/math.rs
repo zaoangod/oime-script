@@ -37,9 +37,7 @@ fn preserve_operand_identity_in_min_max_and_clamp() {
             9007199254740993_i64.into(),
         ),
     ] {
-        let actual = engine
-            .eval(&format!("import math as numeric; return {call};"))
-            .unwrap();
+        let actual = engine.eval(&format!("import math as numeric; return {call};")).unwrap();
         assert_eq!(actual.type_name(), target.type_name(), "{call}");
         assert_eq!(actual, target, "{call}");
     }
@@ -66,9 +64,7 @@ fn preserve_numeric_type_in_abs_and_rounding() {
         ("math.round(-2.5)", (-3.0).into()),
         ("math.round(9007199254740993)", 9007199254740993_i64.into()),
     ] {
-        let actual = engine
-            .eval(&format!("import math; return {call};"))
-            .unwrap();
+        let actual = engine.eval(&format!("import math; return {call};")).unwrap();
         assert_eq!(actual.type_name(), target.type_name(), "{call}");
         assert_eq!(actual, target, "{call}");
     }
@@ -77,9 +73,7 @@ fn preserve_numeric_type_in_abs_and_rounding() {
 #[test]
 fn check_abs_overflow_and_clear_negative_zero() {
     let engine = Engine::new();
-    let error = engine
-        .eval("import math; return math.abs(-9223372036854775808);")
-        .unwrap_err();
+    let error = engine.eval("import math; return math.abs(-9223372036854775808);").unwrap_err();
     assert_eq!(error.kind, ErrorKind::Runtime);
     assert_eq!(error.message, "integer overflow");
 
@@ -90,9 +84,7 @@ fn check_abs_overflow_and_clear_negative_zero() {
 #[test]
 fn require_math_import_and_reject_invalid_argument() {
     let engine = Engine::new();
-    for name in [
-        "math", "min", "max", "clamp", "abs", "floor", "ceil", "round",
-    ] {
+    for name in ["math", "min", "max", "clamp", "abs", "floor", "ceil", "round"] {
         let error = engine.eval(&format!("return {name};")).unwrap_err();
         assert_eq!(error.kind, ErrorKind::Runtime, "{name}");
         assert!(error.message.contains("unknown name"), "{error}");

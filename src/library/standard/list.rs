@@ -2,7 +2,7 @@
 
 use std::{cmp::Ordering, collections::btree_map::Entry, ops::Range, slice, sync::Arc};
 
-use super::{clamp_slice_index, collect_char_list, collect_key_list, expect_callable, expect_int};
+use super::{clamp_slice_index, collect_char_list, collect_key_list, expect_callable, expect_non_negative, expect_slice_index};
 use crate::{
     Arity, Value,
     library::{BuiltinFunction, builtin},
@@ -45,6 +45,12 @@ fn expect_list<'a>(value: &'a Value, name: &str) -> RuntimeResult<&'a [Value]> {
         .ok_or_else(|| Fault::runtime(format!("{name} expects a list as first argument")))
 }
 
+fn expect_list_callback<'a>(argument_list: &'a [Value], name: &str) -> RuntimeResult<(&'a [Value], &'a Value)> {
+    let item_list = expect_list(&argument_list[0], name)?;
+    let callback = expect_callable(&argument_list[1], name)?;
+    Ok((item_list, callback))
+}
+
 #[derive(Copy, Clone, PartialEq, Eq)]
 enum SortKind {
     Number,
@@ -81,11 +87,7 @@ fn classify_sort_key(key_list: &[Value], name: &str) -> RuntimeResult<Option<Sor
     Ok(Some(kind))
 }
 
-fn charge_sort_budget(
-    context: &mut Context<'_, '_>,
-    key_list: &[Value],
-    kind: SortKind,
-) -> RuntimeResult<()> {
+fn charge_sort_budget(context: &mut Context<'_, '_>, key_list: &[Value], kind: SortKind) -> RuntimeResult<()> {
     let count = key_list.len();
     let bit_length = (usize::BITS - count.leading_zeros()) as usize;
     let base = count.saturating_mul(bit_length);
@@ -103,9 +105,7 @@ fn charge_sort_budget(
 
 fn compare_sort_key(left: &Value, right: &Value, kind: SortKind) -> Ordering {
     match kind {
-        SortKind::Number => left
-            .compare_number(right)
-            .expect("validated finite numbers"),
+        SortKind::Number => left.compare_number(right).expect("validated finite numbers"),
         SortKind::String => left.as_str().unwrap().cmp(right.as_str().unwrap()),
     }
 }
@@ -144,7 +144,7 @@ fn from_iterable(context: &mut Context<'_, '_>, argument_list: &[Value]) -> Runt
 }
 
 fn join(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.join")?;
+    let item_list = expect_list(&argument_list[0], context.name)?;
     let separator = argument_list[1]
         .as_str()
         .ok_or_else(|| Fault::runtime("list.join expects a string separator"))?;
@@ -182,20 +182,23 @@ fn join(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult
     Ok(output.into())
 }
 
-fn map(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.map")?;
-    let callback = expect_callable(&argument_list[1], "list.map")?;
+// map 和 sort_by 都按输入顺序对每个元素调用一次回调。排序键的类型检查在所有回调结束后执行。
+fn map_item(context: &mut Context<'_, '_>, item_list: &[Value], callback: &Value) -> RuntimeResult<Vec<Value>> {
     context.budget().check_item(item_list.len())?;
     let mut output = Vec::with_capacity(item_list.len());
     for item in item_list {
         output.push(context.call(callback, slice::from_ref(item))?);
     }
-    Ok(output.into())
+    Ok(output)
+}
+
+fn map(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+    let (item_list, callback) = expect_list_callback(argument_list, context.name)?;
+    Ok(map_item(context, item_list, callback)?.into())
 }
 
 fn filter(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.filter")?;
-    let predicate = expect_callable(&argument_list[1], "list.filter")?;
+    let (item_list, predicate) = expect_list_callback(argument_list, context.name)?;
     context.budget().charge(item_list.len())?;
     let mut output = Vec::new();
     for item in item_list {
@@ -208,8 +211,8 @@ fn filter(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResu
 }
 
 fn reduce(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.reduce")?;
-    let callback = expect_callable(&argument_list[2], "list.reduce")?;
+    let item_list = expect_list(&argument_list[0], context.name)?;
+    let callback = expect_callable(&argument_list[2], context.name)?;
     context.budget().charge(item_list.len())?;
     let mut accumulator = argument_list[1].clone();
     for item in item_list {
@@ -219,8 +222,7 @@ fn reduce(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResu
 }
 
 fn group_by(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.group_by")?;
-    let key_function = expect_callable(&argument_list[1], "list.group_by")?;
+    let (item_list, key_function) = expect_list_callback(argument_list, context.name)?;
     context.budget().check_item(item_list.len())?;
     let mut group_list: Vec<(Arc<str>, Vec<Value>)> = Vec::new();
     let mut remaining = item_list.iter();
@@ -236,10 +238,7 @@ fn group_by(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeRe
                 }
                 Ordering::Less => {
                     context.budget().charge(group_list.len())?;
-                    let mut tree = group_list
-                        .into_iter()
-                        .map(|(key, item_list)| (key, item_list.into()))
-                        .collect();
+                    let mut tree = group_list.into_iter().map(|(key, item_list)| (key, item_list.into())).collect();
                     insert_group_item(context.budget(), &mut tree, key, item)?;
                     for item in remaining {
                         let key = group_key(context, key_function, item)?;
@@ -254,17 +253,11 @@ fn group_by(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeRe
         group_list.push((key, vec![item.clone()]));
     }
     Ok(Value::map(
-        group_list
-            .into_iter()
-            .map(|(key, item_list)| (key, item_list.into())),
+        group_list.into_iter().map(|(key, item_list)| (key, item_list.into())),
     ))
 }
 
-fn group_key(
-    context: &mut Context<'_, '_>,
-    key_function: &Value,
-    item: &Value,
-) -> RuntimeResult<Arc<str>> {
+fn group_key(context: &mut Context<'_, '_>, key_function: &Value, item: &Value) -> RuntimeResult<Arc<str>> {
     let key = context.call(key_function, slice::from_ref(item))?;
     match key.data {
         Data::String(key) => Ok(key),
@@ -274,12 +267,7 @@ fn group_key(
     }
 }
 
-fn insert_group_item(
-    budget: &mut Budget<'_>,
-    group_map: &mut ValueMap,
-    key: Arc<str>,
-    item: &Value,
-) -> RuntimeResult<()> {
+fn insert_group_item(budget: &mut Budget<'_>, group_map: &mut ValueMap, key: Arc<str>, item: &Value) -> RuntimeResult<()> {
     // 每个比较单位覆盖最多 32 个键字节，也包含短键的比较成本。
     let level_count = (usize::BITS - group_map.len().leading_zeros()).max(1) as usize;
     budget.charge(level_count.saturating_mul(key.len().div_ceil(32).max(1)))?;
@@ -288,9 +276,7 @@ fn insert_group_item(
             let Data::List(group) = &mut entry.get_mut().data else {
                 unreachable!("groups contain only lists");
             };
-            Arc::get_mut(group)
-                .expect("groups are owned until returned")
-                .push(item.clone());
+            Arc::get_mut(group).expect("groups are owned until returned").push(item.clone());
         }
         Entry::Vacant(entry) => {
             budget.charge(1)?;
@@ -301,7 +287,7 @@ fn insert_group_item(
 }
 
 fn sum(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.sum")?;
+    let item_list = expect_list(&argument_list[0], context.name)?;
     let budget = context.budget();
     budget.charge(item_list.len())?;
     let mut total = 0.into();
@@ -316,9 +302,16 @@ fn sum(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<
     Ok(total)
 }
 
+// flat_map 逐批扣费，flatten 在分配结果前一次扣费。两者使用相同的长度上限。
+fn check_list_growth(current: usize, extra: usize, limit: usize) -> RuntimeResult<usize> {
+    current
+        .checked_add(extra)
+        .filter(|&len| len <= limit)
+        .ok_or_else(|| Fault::limit("collection length limit exceeded"))
+}
+
 fn flat_map(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.flat_map")?;
-    let callback = expect_callable(&argument_list[1], "list.flat_map")?;
+    let (item_list, callback) = expect_list_callback(argument_list, context.name)?;
     context.budget().charge(item_list.len())?;
     let max_len = context.budget().limit.max_collection_len;
     let mut output = Vec::new();
@@ -327,53 +320,35 @@ fn flat_map(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeRe
         let part = callback_result
             .as_list()
             .ok_or_else(|| Fault::runtime("list.flat_map callback must return a list"))?;
-        let next_len = output
-            .len()
-            .checked_add(part.len())
-            .ok_or_else(|| Fault::limit("collection length limit exceeded"))?;
-        if next_len > max_len {
-            return Err(Fault::limit("collection length limit exceeded"));
-        }
+        check_list_growth(output.len(), part.len(), max_len)?;
         context.budget().charge(part.len())?;
         output.extend_from_slice(part);
     }
     Ok(output.into())
 }
 
-fn find(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.find")?;
-    let predicate = expect_callable(&argument_list[1], "list.find")?;
+// 每次回调前只扣当前项的步数。Some(&Value::NULL) 表示命中了 null，仍须立即短路。
+fn find_item<'a>(context: &mut Context<'_, '_>, argument_list: &'a [Value], target: bool) -> RuntimeResult<Option<&'a Value>> {
+    let (item_list, predicate) = expect_list_callback(argument_list, context.name)?;
     for item in item_list {
         context.budget().charge(1)?;
-        if context.call(predicate, slice::from_ref(item))?.truthy() {
-            return Ok(item.clone());
+        if context.call(predicate, slice::from_ref(item))?.truthy() == target {
+            return Ok(Some(item));
         }
     }
-    Ok(Value::NULL)
+    Ok(None)
+}
+
+fn find(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+    Ok(find_item(context, argument_list, true)?.cloned().unwrap_or(Value::NULL))
 }
 
 fn any(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.any")?;
-    let predicate = expect_callable(&argument_list[1], "list.any")?;
-    for item in item_list {
-        context.budget().charge(1)?;
-        if context.call(predicate, slice::from_ref(item))?.truthy() {
-            return Ok(true.into());
-        }
-    }
-    Ok(false.into())
+    Ok(find_item(context, argument_list, true)?.is_some().into())
 }
 
 fn all(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.all")?;
-    let predicate = expect_callable(&argument_list[1], "list.all")?;
-    for item in item_list {
-        context.budget().charge(1)?;
-        if !context.call(predicate, slice::from_ref(item))?.truthy() {
-            return Ok(false.into());
-        }
-    }
-    Ok(true.into())
+    Ok(find_item(context, argument_list, false)?.is_none().into())
 }
 
 fn push(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
@@ -384,11 +359,7 @@ fn push(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult
     )
 }
 
-pub(super) fn push_into_list(
-    budget: &mut Budget<'_>,
-    mut input: Value,
-    rest: &[Value],
-) -> RuntimeResult<Value> {
+pub(super) fn push_into_list(budget: &mut Budget<'_>, mut input: Value, rest: &[Value]) -> RuntimeResult<Value> {
     let Data::List(item_list) = &mut input.data else {
         return Err(Fault::runtime("list.push expects a list as first argument"));
     };
@@ -407,12 +378,7 @@ pub(super) fn push_into_list(
     Ok(output.into())
 }
 
-fn list_range(
-    context: &mut Context<'_, '_>,
-    source: &Value,
-    item_list: &[Value],
-    range: Range<usize>,
-) -> RuntimeResult<Value> {
+fn list_range(context: &mut Context<'_, '_>, source: &Value, item_list: &[Value], range: Range<usize>) -> RuntimeResult<Value> {
     let slice = &item_list[range];
     context.budget().check_item(slice.len())?;
     if slice.len() == item_list.len() {
@@ -422,62 +388,41 @@ fn list_range(
 }
 
 fn slice_item(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.slice")?;
-    let start_raw = expect_int(&argument_list[1], "list.slice expects integer start index")?;
-    let start = clamp_slice_index(start_raw, item_list.len());
-    let end = match argument_list.get(2) {
-        Some(value) => clamp_slice_index(
-            expect_int(value, "list.slice expects integer end index")?,
-            item_list.len(),
-        ),
-        None => item_list.len(),
-    };
+    let item_list = expect_list(&argument_list[0], context.name)?;
+    let (start, end) = expect_slice_index(argument_list, context.name)?;
+    let len = item_list.len();
+    let start = clamp_slice_index(start, len);
+    let end = end.map_or(len, |index| clamp_slice_index(index, len));
     list_range(context, &argument_list[0], item_list, start.min(end)..end)
 }
 
+fn split_index(value: &Value, name: &str, len: usize) -> RuntimeResult<usize> {
+    let count = expect_non_negative(value, name, "count")?;
+    Ok(clamp_slice_index(count, len))
+}
+
 fn take(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.take")?;
-    let count_raw = expect_int(
-        &argument_list[1],
-        "list.take expects a non-negative integer count",
-    )?;
-    if count_raw < 0 {
-        return Err(Fault::runtime(
-            "list.take expects a non-negative integer count",
-        ));
-    }
-    let count = usize::try_from(count_raw)
-        .unwrap_or(usize::MAX)
-        .min(item_list.len());
-    list_range(context, &argument_list[0], item_list, 0..count)
+    let item_list = expect_list(&argument_list[0], context.name)?;
+    let end = split_index(&argument_list[1], context.name, item_list.len())?;
+    list_range(context, &argument_list[0], item_list, 0..end)
 }
 
 fn drop_item(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.drop")?;
-    let count_raw = expect_int(
-        &argument_list[1],
-        "list.drop expects a non-negative integer count",
-    )?;
-    if count_raw < 0 {
-        return Err(Fault::runtime(
-            "list.drop expects a non-negative integer count",
-        ));
-    }
-    let skip = usize::try_from(count_raw)
-        .unwrap_or(usize::MAX)
-        .min(item_list.len());
-    list_range(context, &argument_list[0], item_list, skip..item_list.len())
+    let item_list = expect_list(&argument_list[0], context.name)?;
+    let len = item_list.len();
+    let start = split_index(&argument_list[1], context.name, len)?;
+    list_range(context, &argument_list[0], item_list, start..len)
 }
 
 fn reverse(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.reverse")?;
+    let item_list = expect_list(&argument_list[0], context.name)?;
     context.budget().check_item(item_list.len())?;
     let output: Vec<Value> = item_list.iter().rev().cloned().collect();
     Ok(output.into())
 }
 
 fn flatten(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.flatten")?;
+    let item_list = expect_list(&argument_list[0], context.name)?;
     context.budget().charge(item_list.len())?;
     let max_len = context.budget().limit.max_collection_len;
     let mut total = 0usize;
@@ -485,12 +430,7 @@ fn flatten(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeRes
         let part = item
             .as_list()
             .ok_or_else(|| Fault::runtime("list.flatten expects all list items to be lists"))?;
-        total = total
-            .checked_add(part.len())
-            .ok_or_else(|| Fault::limit("collection length limit exceeded"))?;
-        if total > max_len {
-            return Err(Fault::limit("collection length limit exceeded"));
-        }
+        total = check_list_growth(total, part.len(), max_len)?;
     }
     context.budget().check_item(total)?;
     let mut output = Vec::with_capacity(total);
@@ -501,9 +441,9 @@ fn flatten(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeRes
 }
 
 fn sort(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.sort")?;
+    let item_list = expect_list(&argument_list[0], context.name)?;
     context.budget().check_item(item_list.len())?;
-    let Some(kind) = classify_sort_key(item_list, "list.sort")? else {
+    let Some(kind) = classify_sort_key(item_list, context.name)? else {
         return Ok(argument_list[0].clone());
     };
     charge_sort_budget(context, item_list, kind)?;
@@ -513,14 +453,9 @@ fn sort(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult
 }
 
 fn sort_by(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.sort_by")?;
-    let key_function = expect_callable(&argument_list[1], "list.sort_by")?;
-    context.budget().check_item(item_list.len())?;
-    let mut key_list = Vec::with_capacity(item_list.len());
-    for item in item_list {
-        key_list.push(context.call(key_function, slice::from_ref(item))?);
-    }
-    let Some(kind) = classify_sort_key(&key_list, "list.sort_by")? else {
+    let (item_list, key_function) = expect_list_callback(argument_list, context.name)?;
+    let key_list = map_item(context, item_list, key_function)?;
+    let Some(kind) = classify_sort_key(&key_list, context.name)? else {
         return Ok(Vec::<Value>::new().into());
     };
     charge_sort_budget(context, &key_list, kind)?;
@@ -542,35 +477,26 @@ fn sort_by_index<I: Copy>(
     let key_at = |index| &key_list[position(index)];
     match kind {
         SortKind::Number if key_list.iter().all(|key| key.as_i64().is_some()) => {
-            index_list
-                .sort_by_key(|&index| key_at(index).as_i64().expect("validated integer keys"));
+            index_list.sort_by_key(|&index| key_at(index).as_i64().expect("validated integer keys"));
         }
-        SortKind::Number => index_list.sort_by(|&left, &right| {
-            compare_sort_key(key_at(left), key_at(right), SortKind::Number)
-        }),
-        SortKind::String => index_list.sort_by(|&left, &right| {
-            compare_sort_key(key_at(left), key_at(right), SortKind::String)
-        }),
+        SortKind::Number => index_list.sort_by(|&left, &right| compare_sort_key(key_at(left), key_at(right), SortKind::Number)),
+        SortKind::String => index_list.sort_by(|&left, &right| compare_sort_key(key_at(left), key_at(right), SortKind::String)),
     }
     // 排序后释放键值，复用同一块缓冲区存放结果。
     let mut output = key_list;
     output.clear();
-    output.extend(
-        index_list
-            .into_iter()
-            .map(|index| item_list[position(index)].clone()),
-    );
+    output.extend(index_list.into_iter().map(|index| item_list[position(index)].clone()));
     output.into()
 }
 
 fn index(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.index")?;
+    let item_list = expect_list(&argument_list[0], context.name)?;
     let position = context.budget().list_index(item_list, &argument_list[1])?;
     Ok(position.map_or(Value::NULL, |index| (index as i64).into()))
 }
 
 fn enumerate(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.enumerate")?;
+    let item_list = expect_list(&argument_list[0], context.name)?;
     context.budget().check_item(item_list.len())?;
     context.budget().charge(item_list.len())?;
     let output: Vec<Value> = item_list
@@ -582,7 +508,6 @@ fn enumerate(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeR
 }
 
 fn apply(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let item_list = expect_list(&argument_list[0], "list.apply")?;
-    let callback = expect_callable(&argument_list[1], "list.apply")?;
+    let (item_list, callback) = expect_list_callback(argument_list, context.name)?;
     context.call(callback, item_list)
 }

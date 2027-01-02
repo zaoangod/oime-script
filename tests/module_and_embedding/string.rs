@@ -91,9 +91,7 @@ return [
 
 #[test]
 fn uppercase_ascii_with_exact_byte_and_step_limit() {
-    let upper = Engine::new()
-        .eval("import string; return string.upper;")
-        .unwrap();
+    let upper = Engine::new().eval("import string; return string.upper;").unwrap();
     let call = |max_step, max_string_byte, text| {
         Engine::with_limit(Limit {
             max_step,
@@ -116,9 +114,7 @@ fn uppercase_ascii_with_exact_byte_and_step_limit() {
 
 #[test]
 fn check_byte_limit_on_transition_to_ascii() {
-    let upper = Engine::new()
-        .eval("import string; return string.upper;")
-        .unwrap();
+    let upper = Engine::new().eval("import string; return string.upper;").unwrap();
     let call = |max_string_byte, max_step, text| {
         Engine::with_limit(Limit {
             max_string_byte,
@@ -236,22 +232,7 @@ return [
 fn match_slice_to_scalar_window_from_either_end() {
     let engine = Engine::new();
     let slice = engine.eval("import string; return string.slice;").unwrap();
-    let index_list = [
-        i64::MIN,
-        -100,
-        -9,
-        -4,
-        -2,
-        -1,
-        0,
-        1,
-        2,
-        3,
-        4,
-        8,
-        20,
-        i64::MAX,
-    ];
+    let index_list = [i64::MIN, -100, -9, -4, -2, -1, 0, 1, 2, 3, 4, 8, 20, i64::MAX];
     for text in ["", "abcdefghij", "ab🦀e\u{301}界xyz", "🦀abcdef", "abcd界"] {
         let input = Value::from(text);
         let scalar_list: Vec<char> = text.chars().collect();
@@ -273,9 +254,7 @@ fn match_slice_to_scalar_window_from_either_end() {
                 }
                 let start_index = resolve(start);
                 let end_index = end.map_or(scalar_list.len(), resolve);
-                let target: String = scalar_list[start_index..end_index.max(start_index)]
-                    .iter()
-                    .collect();
+                let target: String = scalar_list[start_index..end_index.max(start_index)].iter().collect();
                 let actual = engine.call(&slice, &argument_list).unwrap();
                 assert_eq!(
                     actual.as_str(),
@@ -289,9 +268,7 @@ fn match_slice_to_scalar_window_from_either_end() {
 
 #[test]
 fn charge_input_byte_count_for_short_slice() {
-    let slice = Engine::new()
-        .eval("import string; return string.slice;")
-        .unwrap();
+    let slice = Engine::new().eval("import string; return string.slice;").unwrap();
     let call = |step_count, argument_list: &[Value]| {
         Engine::with_limit(Limit {
             max_step: step_count,
@@ -305,12 +282,7 @@ fn charge_input_byte_count_for_short_slice() {
     ] {
         assert_eq!(call(5, &argument_list).unwrap_err().kind, ErrorKind::Limit);
         assert_eq!(
-            call(6, &argument_list)
-                .unwrap()
-                .as_str()
-                .unwrap()
-                .chars()
-                .count(),
+            call(6, &argument_list).unwrap().as_str().unwrap().chars().count(),
             1
         );
     }
@@ -359,9 +331,7 @@ return [
 #[test]
 fn reuse_whole_input_and_preserve_field_boundary_in_split_and_line_list() {
     let engine = Engine::new();
-    let function_list = engine
-        .eval("import string; return [string.split, string.line_list];")
-        .unwrap();
+    let function_list = engine.eval("import string; return [string.split, string.line_list];").unwrap();
     let function_list = function_list.as_list().unwrap();
     for (operation, text, separator, target) in [
         (0, "a🦀界", Some("::"), vec!["a🦀界"]),
@@ -379,9 +349,7 @@ fn reuse_whole_input_and_preserve_field_boundary_in_split_and_line_list() {
         let input = Value::from(text);
         let mut argument_list = vec![input.clone()];
         argument_list.extend(separator.map(Value::from));
-        let result = engine
-            .call(&function_list[operation], &argument_list)
-            .unwrap();
+        let result = engine.call(&function_list[operation], &argument_list).unwrap();
         assert_eq!(result, Value::list(target.iter().copied().map(Value::from)));
         if target == [text] {
             assert_eq!(
@@ -396,9 +364,7 @@ fn reuse_whole_input_and_preserve_field_boundary_in_split_and_line_list() {
 #[test]
 fn charge_each_part_in_split_and_line_list() {
     let engine = Engine::new();
-    let function_list = engine
-        .eval("import string; return [string.split, string.line_list];")
-        .unwrap();
+    let function_list = engine.eval("import string; return [string.split, string.line_list];").unwrap();
     let function_list = function_list.as_list().unwrap();
     for (operation, argument_list, length, step_count) in [
         (0, vec!["abc".into(), ",".into()], 1, 6),
@@ -450,12 +416,8 @@ fn reuse_ascii_storage_and_preserve_unicode_scalar_in_char_list() {
     for middle in ["", "e\u{301}👩\u{200d}💻界"] {
         let text = format!("{ascii}{middle}{ascii}");
         let input = Value::from(text.as_str());
-        let character_list = engine
-            .call(&function_list[0], std::slice::from_ref(&input))
-            .unwrap();
-        let split = engine
-            .call(&function_list[1], &[input.clone(), "".into()])
-            .unwrap();
+        let character_list = engine.call(&function_list[0], std::slice::from_ref(&input)).unwrap();
+        let split = engine.call(&function_list[1], &[input.clone(), "".into()]).unwrap();
         let from = engine.call(&function_list[2], &[input]).unwrap();
         let character_list = character_list.as_list().unwrap();
         let split = split.as_list().unwrap();
@@ -470,10 +432,7 @@ fn reuse_ascii_storage_and_preserve_unicode_scalar_in_char_list() {
         for index in 0..128 {
             let character_pointer = character_list[index].as_str().unwrap().as_ptr();
             assert_eq!(
-                character_list[final_ascii + index]
-                    .as_str()
-                    .unwrap()
-                    .as_ptr(),
+                character_list[final_ascii + index].as_str().unwrap().as_ptr(),
                 character_pointer
             );
             assert_eq!(split[index].as_str().unwrap().as_ptr(), character_pointer);
@@ -485,9 +444,7 @@ fn reuse_ascii_storage_and_preserve_unicode_scalar_in_char_list() {
 #[test]
 fn enforce_char_list_length_and_step_limit() {
     let engine = Engine::new();
-    let function_list = engine
-        .eval("import string; return [string.char_list, string.split];")
-        .unwrap();
+    let function_list = engine.eval("import string; return [string.char_list, string.split];").unwrap();
     let function_list = function_list.as_list().unwrap();
     for input in ["aa", "a🦀"] {
         for (function, argument_list, step_count) in [
@@ -555,9 +512,7 @@ return [
 
 #[test]
 fn preserve_scalar_boundary_and_charge_input_size_on_reverse() {
-    let reverse = Engine::new()
-        .eval("import string; return string.reverse;")
-        .unwrap();
+    let reverse = Engine::new().eval("import string; return string.reverse;").unwrap();
     for (input, step_count) in [("a\0B\r\n", 3), ("ae\u{301}🦀界", 3), ("", 2)] {
         let call = |max_step| {
             Engine::with_limit(Limit {
@@ -615,9 +570,7 @@ return [
 #[test]
 fn reuse_input_storage_on_replace_without_match() {
     let engine = Engine::new();
-    let replace = engine
-        .eval("import string; return string.replace;")
-        .unwrap();
+    let replace = engine.eval("import string; return string.replace;").unwrap();
     let original = Value::from("a🦀a".repeat(32));
     for argument_list in [
         vec![original.clone(), "界".into(), "更长".into()],
@@ -634,9 +587,7 @@ fn reuse_input_storage_on_replace_without_match() {
 
 #[test]
 fn check_replace_output_size_and_step_budget() {
-    let replace = Engine::new()
-        .eval("import string; return string.replace;")
-        .unwrap();
+    let replace = Engine::new().eval("import string; return string.replace;").unwrap();
     let call = |max_string_byte, max_step, argument_list: &[Value]| {
         Engine::with_limit(Limit {
             max_string_byte,
@@ -690,9 +641,7 @@ fn check_replace_output_size_and_step_budget() {
 #[test]
 fn replace_dense_ascii_pattern_across_utf8_and_block_boundary() {
     let engine = Engine::new();
-    let replace = engine
-        .eval("import string; return string.replace;")
-        .unwrap();
+    let replace = engine.eval("import string; return string.replace;").unwrap();
     for needle in ["\0", "\u{7f}", "a"] {
         for tail in 0..8 {
             let text = format!(

@@ -11,9 +11,7 @@ fn main() -> Result<(), Error> {
                 Ok(text.to_uppercase().into())
             })
             .register_fn_with_arity("join", Arity::AtLeast(1), |argument_list| {
-                let separator = argument_list[0]
-                    .as_str()
-                    .ok_or("separator must be string")?;
+                let separator = argument_list[0].as_str().ok_or("separator must be string")?;
                 let mut part_list = Vec::with_capacity(argument_list.len() - 1);
                 for argument in &argument_list[1..] {
                     part_list.push(argument.as_str().ok_or("join items must be strings")?);

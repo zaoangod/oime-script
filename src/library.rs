@@ -27,10 +27,7 @@ fn function_map(function_list: &[&'static BuiltinFunction]) -> ValueMap {
     function_list
         .iter()
         .map(|&function| {
-            let name = function
-                .name
-                .rsplit_once('.')
-                .map_or(function.name, |(_, member)| member);
+            let name = function.name.rsplit_once('.').map_or(function.name, |(_, member)| member);
             (Arc::from(name), Value::builtin(function))
         })
         .collect()

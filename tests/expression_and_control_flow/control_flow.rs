@@ -245,10 +245,7 @@ return [
             Value::list(["english=78".into(), "math=92".into(), "physics=85".into()]),
             Value::map([("other", 0.into())]),
             Value::list([50.into(), 30.into(), 80.into(), 10.into()]),
-            Value::list([
-                Value::list([0.into(), 5.into()]),
-                Value::list([2.into(), 8.into()]),
-            ]),
+            Value::list([Value::list([0.into(), 5.into()]), Value::list([2.into(), 8.into()]),]),
             Value::list([1.into(), 3.into()]),
             Value::list([
                 Value::list([0.into(), "a".into()]),
@@ -256,10 +253,7 @@ return [
                 Value::list([2.into(), "界".into()]),
                 Value::list([3.into(), "🦀".into()]),
             ]),
-            Value::list([
-                Value::list([0.into(), 10.into()]),
-                Value::list([1.into(), 11.into()]),
-            ]),
+            Value::list([Value::list([0.into(), 10.into()]), Value::list([1.into(), 11.into()]),]),
             Value::list([
                 Value::list([0.into(), 5.into()]),
                 Value::list([1.into(), 4.into()]),
@@ -267,14 +261,8 @@ return [
             ]),
             Value::list([Value::list([0.into(), 2.into()])]),
             Value::list([]),
-            Value::list([
-                Value::list([0.into(), (i64::MAX - 1).into()]),
-                Value::list([1.into(), i64::MAX.into()]),
-            ]),
-            Value::list([
-                Value::list([0.into(), (i64::MIN + 1).into()]),
-                Value::list([1.into(), i64::MIN.into()]),
-            ]),
+            Value::list([Value::list([0.into(), (i64::MAX - 1).into()]), Value::list([1.into(), i64::MAX.into()]),]),
+            Value::list([Value::list([0.into(), (i64::MIN + 1).into()]), Value::list([1.into(), i64::MIN.into()]),]),
             800.into(),
             Value::list(["a".into(), 7.into()]),
             Value::list([0.into(), 9.into()]),

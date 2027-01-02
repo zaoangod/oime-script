@@ -105,12 +105,7 @@ impl ModuleBuilder {
     }
 
     /// 注册固定参数个数的 Rust 回调。诊断使用 `模块名.成员名` 标识回调。
-    pub fn register_fn<F>(
-        &mut self,
-        name: impl Into<Arc<str>>,
-        arity: usize,
-        function: F,
-    ) -> &mut Self
+    pub fn register_fn<F>(&mut self, name: impl Into<Arc<str>>, arity: usize, function: F) -> &mut Self
     where
         F: Fn(&[Value]) -> Result<Value, String> + Send + Sync + 'static,
     {
@@ -122,19 +117,13 @@ impl ModuleBuilder {
     /// # Panics
     ///
     /// 若传入的 [`Arity::Range`] 满足 `min > max`，则会 panic。
-    pub fn register_fn_with_arity<F>(
-        &mut self,
-        name: impl Into<Arc<str>>,
-        arity: Arity,
-        function: F,
-    ) -> &mut Self
+    pub fn register_fn_with_arity<F>(&mut self, name: impl Into<Arc<str>>, arity: Arity, function: F) -> &mut Self
     where
         F: Fn(&[Value]) -> Result<Value, String> + Send + Sync + 'static,
     {
         let member = name.into();
         let full_name: Arc<str> = format!("{}.{member}", self.name).into();
-        self.member_map
-            .insert(member, Value::native(full_name, arity, function));
+        self.member_map.insert(member, Value::native(full_name, arity, function));
         self
     }
 }
@@ -197,12 +186,8 @@ impl Engine {
     /// # Panics
     ///
     /// 若传入的 [`Arity::Range`] 满足 `min > max`，则会 panic。
-    pub fn register_fn_with_arity<F>(
-        &mut self,
-        name: impl Into<Arc<str>>,
-        arity: Arity,
-        function: F,
-    ) where
+    pub fn register_fn_with_arity<F>(&mut self, name: impl Into<Arc<str>>, arity: Arity, function: F)
+    where
         F: Fn(&[Value]) -> Result<Value, String> + Send + Sync + 'static,
     {
         let name = name.into();
@@ -229,19 +214,14 @@ impl Engine {
     /// assert_eq!(value.as_str(), Some("guest"));
     /// # Ok::<(), Error>(())
     /// ```
-    pub fn register_module(
-        &mut self,
-        name: impl Into<Arc<str>>,
-        build: impl FnOnce(&mut ModuleBuilder),
-    ) {
+    pub fn register_module(&mut self, name: impl Into<Arc<str>>, build: impl FnOnce(&mut ModuleBuilder)) {
         let name = name.into();
         let mut builder = ModuleBuilder {
             name: name.clone(),
             member_map: value::ValueMap::new(),
         };
         build(&mut builder);
-        Arc::make_mut(&mut self.module_map)
-            .insert(name.clone(), Value::module(name, builder.member_map));
+        Arc::make_mut(&mut self.module_map).insert(name.clone(), Value::module(name, builder.member_map));
     }
 
     /// 以指定名称注册 [`Module::export`] 中的成员，替换同名模块。
@@ -249,8 +229,7 @@ impl Engine {
     /// 导出的闭包保留定义时的宿主全局绑定，在其他引擎中调用时使用发起调用的引擎的限额。
     pub fn register_module_export(&mut self, name: impl Into<Arc<str>>, module: &Module) {
         let name = name.into();
-        Arc::make_mut(&mut self.module_map)
-            .insert(name.clone(), Value::module(name, module.export_map.clone()));
+        Arc::make_mut(&mut self.module_map).insert(name.clone(), Value::module(name, module.export_map.clone()));
     }
 
     /// 移除指定的模块注册项，存在时返回 `true`。已初始化的模块仍可使用先前导入的值。
@@ -269,11 +248,7 @@ impl Engine {
     }
     /// 编译给定的源码文本。`name` 用于错误位置和脚本调用栈，可传入宿主读取脚本时使用的文件名。
     /// 语法错误归为 [`ErrorKind::Syntax`]，源码过大或结构超限归为 [`ErrorKind::Limit`]。
-    pub fn compile_with_name(
-        &self,
-        source: &str,
-        name: impl Into<Arc<str>>,
-    ) -> Result<Program, Error> {
+    pub fn compile_with_name(&self, source: &str, name: impl Into<Arc<str>>) -> Result<Program, Error> {
         let name = name.into();
         if source.len() > self.limit.max_source_byte {
             return Err(Error::new(

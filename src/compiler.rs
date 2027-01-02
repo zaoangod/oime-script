@@ -138,14 +138,7 @@ impl Compiler<'_> {
     }
     fn patch(&mut self, site: usize, target: usize) {
         match &mut self.unit().chunk.code[site].opcode {
-            Opcode::Jump(jump_target)
-            | Opcode::Branch {
-                target: jump_target,
-                ..
-            }
-            | Opcode::Next {
-                end: jump_target, ..
-            } => *jump_target = target,
+            Opcode::Jump(jump_target) | Opcode::Branch { target: jump_target, .. } | Opcode::Next { end: jump_target, .. } => *jump_target = target,
             _ => unreachable!("compiler emitted a non-jump patch site"),
         }
     }
@@ -208,15 +201,8 @@ impl Compiler<'_> {
         }
         let next_depth = depth + 1;
         match &statement.kind {
-            StatementKind::If {
-                branch_list,
-                otherwise,
-            } => self.compile_if(branch_list, otherwise, next_depth)?,
-            StatementKind::Assign {
-                place,
-                operator,
-                value,
-            } => {
+            StatementKind::If { branch_list, otherwise } => self.compile_if(branch_list, otherwise, next_depth)?,
+            StatementKind::Assign { place, operator, value } => {
                 self.assign(*place, *operator, *value, at, next_depth)?;
             }
             StatementKind::Export(binding, value) => {
@@ -240,9 +226,7 @@ impl Compiler<'_> {
                     return Err(self.error(at, "import is only valid at module top level"));
                 }
                 if self.unit().read_only_set.contains(&alias.name) {
-                    return Err(
-                        self.error(at, &format!("duplicate import binding '{}'", alias.name))
-                    );
+                    return Err(self.error(at, &format!("duplicate import binding '{}'", alias.name)));
                 }
                 self.emit(Opcode::Import(module.clone()), at);
                 let slot = self.unit().bind(&alias.name, Some(alias.at));
@@ -265,16 +249,9 @@ impl Compiler<'_> {
                     self.ensure_writable(&second.name, at)?;
                 }
                 self.compile_expression(*iterable, None, next_depth)?;
-                self.emit(
-                    Opcode::EnterFor {
-                        use_pair: second.is_some(),
-                    },
-                    at,
-                );
+                self.emit(Opcode::EnterFor { use_pair: second.is_some() }, at);
                 let slot = self.unit().bind(&first.name, Some(first.at));
-                let second_slot = second
-                    .as_ref()
-                    .map(|binding| self.unit().bind(&binding.name, Some(binding.at)));
+                let second_slot = second.as_ref().map(|binding| self.unit().bind(&binding.name, Some(binding.at)));
                 self.begin_loop();
                 let exit = self.emit(
                     Opcode::Next {
@@ -293,12 +270,7 @@ impl Compiler<'_> {
                 let start = current.start;
                 if matches!(statement.kind, StatementKind::Break) {
                     let site = self.emit(Opcode::Jump(0), at);
-                    self.unit()
-                        .loop_stack
-                        .last_mut()
-                        .unwrap()
-                        .break_list
-                        .push(site);
+                    self.unit().loop_stack.last_mut().unwrap().break_list.push(site);
                 } else {
                     self.emit(Opcode::Jump(start), at);
                 }
@@ -320,12 +292,7 @@ impl Compiler<'_> {
     }
 
     /// 条件为假时跳转，由调用方回填跳转目标。
-    fn compile_condition(
-        &mut self,
-        condition: ExpressionId,
-        at: Location,
-        depth: usize,
-    ) -> Result<usize, Error> {
+    fn compile_condition(&mut self, condition: ExpressionId, at: Location, depth: usize) -> Result<usize, Error> {
         self.compile_expression(condition, None, depth)?;
         Ok(self.emit(
             Opcode::Branch {
@@ -336,12 +303,7 @@ impl Compiler<'_> {
         ))
     }
 
-    fn compile_if(
-        &mut self,
-        branch_list: &[Branch],
-        otherwise: &Block,
-        depth: usize,
-    ) -> Result<(), Error> {
+    fn compile_if(&mut self, branch_list: &[Branch], otherwise: &Block, depth: usize) -> Result<(), Error> {
         if let Some(overflow) = branch_list.get(MAX_CHAIN) {
             return Err(self.limit_error(overflow.at, "if/else-if chain limit exceeded"));
         }
@@ -362,12 +324,7 @@ impl Compiler<'_> {
         Ok(())
     }
 
-    fn compile_expression(
-        &mut self,
-        expression_id: ExpressionId,
-        label: Option<&Arc<str>>,
-        depth: usize,
-    ) -> Result<(), Error> {
+    fn compile_expression(&mut self, expression_id: ExpressionId, label: Option<&Arc<str>>, depth: usize) -> Result<(), Error> {
         let node = &self.tree.expression_list[expression_id];
         let at = node.at;
         if depth >= MAX_NESTING {
@@ -381,11 +338,7 @@ impl Compiler<'_> {
             ExpressionKind::Variable(name) => self.read(name, at),
             ExpressionKind::Placeholder => {
                 let Some(pipe) = self.unit().pipe_stack.last_mut() else {
-                    let message = if self
-                        .unit_stack
-                        .iter()
-                        .any(|unit| !unit.pipe_stack.is_empty())
-                    {
+                    let message = if self.unit_stack.iter().any(|unit| !unit.pipe_stack.is_empty()) {
                         "cannot capture an outer pipe placeholder '$' in a function. \
                          Save the input in a variable first"
                     } else {
@@ -428,17 +381,10 @@ impl Compiler<'_> {
                 self.compile_expression(*else_value, None, next_depth)?;
                 self.patch(end, self.instruction_index());
             }
-            ExpressionKind::Binary(_, _, _)
-            | ExpressionKind::Pipe(_, _)
-            | ExpressionKind::Index(_, _)
-            | ExpressionKind::Call(_, _) => {
+            ExpressionKind::Binary(_, _, _) | ExpressionKind::Pipe(_, _) | ExpressionKind::Index(_, _) | ExpressionKind::Call(_, _) => {
                 self.compile_chain(expression_id, next_depth)?;
             }
-            ExpressionKind::Function {
-                name,
-                parameter_list,
-                body,
-            } => {
+            ExpressionKind::Function { name, parameter_list, body } => {
                 self.compile_function(name.as_ref(), parameter_list, body, label, at, next_depth)?;
             }
         }
@@ -447,10 +393,9 @@ impl Compiler<'_> {
 
     fn chain_left(&self, expression_id: ExpressionId) -> Option<ExpressionId> {
         match self.tree.expression_list[expression_id].kind {
-            ExpressionKind::Binary(_, left, _)
-            | ExpressionKind::Pipe(left, _)
-            | ExpressionKind::Index(left, _)
-            | ExpressionKind::Call(left, _) => Some(left),
+            ExpressionKind::Binary(_, left, _) | ExpressionKind::Pipe(left, _) | ExpressionKind::Index(left, _) | ExpressionKind::Call(left, _) => {
+                Some(left)
+            }
             _ => None,
         }
     }
@@ -486,18 +431,10 @@ impl Compiler<'_> {
             let step_node = &self.tree.expression_list[step_id];
             let step_at = step_node.at;
             match &step_node.kind {
-                ExpressionKind::Binary(operator, _, right)
-                    if let Some(condition) = BranchCondition::short_circuit(*operator) =>
-                {
+                ExpressionKind::Binary(operator, _, right) if let Some(condition) = BranchCondition::short_circuit(*operator) => {
                     // 短路时保留左值，否则弹出左值并求值右侧。
                     self.emit(Opcode::Duplicate, step_at);
-                    let jump = self.emit(
-                        Opcode::Branch {
-                            condition,
-                            target: 0,
-                        },
-                        step_at,
-                    );
+                    let jump = self.emit(Opcode::Branch { condition, target: 0 }, step_at);
                     self.emit(Opcode::Pop, step_at);
                     self.compile_expression(*right, None, depth)?;
                     self.patch(jump, self.instruction_index());
@@ -543,8 +480,7 @@ impl Compiler<'_> {
         if let [store, first, rest @ ..] = code
             && matches!(first.opcode, Opcode::Local(local_slot) if local_slot == slot)
             && !rest.iter().any(|instruction| {
-                matches!(instruction.opcode, Opcode::Local(local_slot) if local_slot == slot)
-                    || matches!(instruction.opcode, Opcode::Call(_))
+                matches!(instruction.opcode, Opcode::Local(local_slot) if local_slot == slot) || matches!(instruction.opcode, Opcode::Call(_))
             })
         {
             store.opcode = Opcode::Charge;
@@ -564,10 +500,7 @@ impl Compiler<'_> {
         depth: usize,
     ) -> Result<(), Error> {
         let source = self.unit().chunk.source.clone();
-        let display_name = name
-            .or(label)
-            .cloned()
-            .unwrap_or_else(|| "<closure>".into());
+        let display_name = name.or(label).cloned().unwrap_or_else(|| "<closure>".into());
         let mut unit = Unit::new(display_name, source, parameter_list);
         // 赋给变量的匿名函数可借用变量名显示诊断。只有具名声明建立递归自引用。
         if let Some(name) = name
@@ -586,20 +519,10 @@ impl Compiler<'_> {
 
     fn begin_loop(&mut self) {
         let start = self.instruction_index();
-        self.unit().loop_stack.push(Loop {
-            start,
-            break_list: vec![],
-        });
+        self.unit().loop_stack.push(Loop { start, break_list: vec![] });
     }
 
-    fn loop_body(
-        &mut self,
-        exit: usize,
-        body: &Block,
-        has_iterator: bool,
-        at: Location,
-        depth: usize,
-    ) -> Result<(), Error> {
+    fn loop_body(&mut self, exit: usize, body: &Block, has_iterator: bool, at: Location, depth: usize) -> Result<(), Error> {
         self.block(body, depth)?;
         let active = self.unit().loop_stack.pop().unwrap();
         self.emit(Opcode::Jump(active.start), at);
@@ -616,14 +539,7 @@ impl Compiler<'_> {
 
     // bind 留到右侧编译完毕，确保 x = () => x 可以捕获旧绑定。
     // 复合赋值和路径更新先解析根变量，以便复用已捕获的槽位。
-    fn assign(
-        &mut self,
-        place: ExpressionId,
-        operator: Option<Binary>,
-        value: ExpressionId,
-        at: Location,
-        depth: usize,
-    ) -> Result<(), Error> {
+    fn assign(&mut self, place: ExpressionId, operator: Option<Binary>, value: ExpressionId, at: Location, depth: usize) -> Result<(), Error> {
         let mut root = place;
         let mut path = vec![];
         while let ExpressionKind::Index(parent, key) = self.tree.expression_list[root].kind {

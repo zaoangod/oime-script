@@ -31,20 +31,11 @@ fn release_pipe_and_closure_input_after_last_use() {
         .unwrap();
     assert_eq!(
         result.as_list().unwrap(),
-        &[
-            Value::from(4),
-            0.into(),
-            true.into(),
-            0.into(),
-            1.into(),
-            0.into(),
-        ]
+        &[Value::from(4), 0.into(), true.into(), 0.into(), 1.into(), 0.into(),]
     );
     // 即使 $ 是第一条指令且只读取一次，后续宿主回调仍可观察到本级输入。
     let result = engine
-        .eval(
-            "n = load_row_list() |> ($[0].row || live_row_count()); return [n, live_row_count()];",
-        )
+        .eval("n = load_row_list() |> ($[0].row || live_row_count()); return [n, live_row_count()];")
         .unwrap();
     assert_eq!(result, Value::list([1.into(), 0.into()]));
     // 调用临时闭包时，帧不应在局部槽位被覆盖后继续持有原捕获值。
@@ -192,9 +183,7 @@ return [
     assert_eq!(tick_count.load(Ordering::Relaxed), 1);
 
     // Left-to-right evaluation order: left faults before evaluating right.
-    let division_error = engine
-        .eval("return 1 / 0 |> unknown_function($);")
-        .unwrap_err();
+    let division_error = engine.eval("return 1 / 0 |> unknown_function($);").unwrap_err();
     assert_eq!(division_error.kind, ErrorKind::Runtime);
     assert!(
         division_error.message.contains("division by zero"),
@@ -231,10 +220,7 @@ fn evaluate_pipe_argument_once_and_discard_call_result() {
     let log = Arc::new(Mutex::new(Vec::new()));
     let callback_log = log.clone();
     engine.register_fn("record", 1, move |argument_list| {
-        callback_log
-            .lock()
-            .unwrap()
-            .push(argument_list[0].to_string());
+        callback_log.lock().unwrap().push(argument_list[0].to_string());
         Ok(argument_list[0].clone())
     });
 

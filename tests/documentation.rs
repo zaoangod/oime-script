@@ -26,20 +26,14 @@ fn check_example(path: &str, markdown: &str) {
         let at = format!("{path}:{}", line + 1);
         let mut code = String::new();
         loop {
-            let (_, line) = line_iter
-                .next()
-                .unwrap_or_else(|| panic!("{at} unclosed code block"));
+            let (_, line) = line_iter.next().unwrap_or_else(|| panic!("{at} unclosed code block"));
             if line == "```" {
                 break;
             }
             code.push_str(line);
             code.push('\n');
         }
-        let eval = |source: &str| {
-            engine
-                .eval(source)
-                .unwrap_or_else(|error| panic!("{at} {error}"))
-        };
+        let eval = |source: &str| engine.eval(source).unwrap_or_else(|error| panic!("{at} {error}"));
         let actual = eval(&code);
         if let Some((_, result)) = code.rsplit_once("# => ") {
             let reference = eval(&format!("return {};", result.trim()));
@@ -91,11 +85,7 @@ fn offline_page_preserves_markdown_code() {
                     "ebnf" => "ebnf",
                     _ => panic!("{path}: unknown code block {language}"),
                 };
-                let (class, body) = block
-                    .next()
-                    .expect("missing code block")
-                    .split_once("\">")
-                    .unwrap();
+                let (class, body) = block.next().expect("missing code block").split_once("\">").unwrap();
                 assert_eq!(class, target_class, "{path}");
                 let text = body
                     .split_once("</code></pre>")

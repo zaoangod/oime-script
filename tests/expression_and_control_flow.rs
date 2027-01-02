@@ -217,9 +217,7 @@ fn preserve_conditional_value_and_apply_script_truthiness() {
         );
     }
 
-    let error = Engine::new()
-        .eval("return false ? 1 :\n  1 / 0;")
-        .unwrap_err();
+    let error = Engine::new().eval("return false ? 1 :\n  1 / 0;").unwrap_err();
     assert_eq!(error.kind, ErrorKind::Runtime);
     assert_eq!((error.location.line, error.location.column), (2, 5));
 }
@@ -241,16 +239,7 @@ return [
 "#;
     assert_eq!(
         eval(source),
-        Value::list([
-            false.into(),
-            2.into(),
-            2.into(),
-            4.into(),
-            6.into(),
-            9.into(),
-            "yes".into(),
-            8.into(),
-        ])
+        Value::list([false.into(), 2.into(), 2.into(), 4.into(), 6.into(), 9.into(), "yes".into(), 8.into(),])
     );
 }
 

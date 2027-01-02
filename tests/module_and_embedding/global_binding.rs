@@ -58,9 +58,7 @@ fn check_unreachable_binding_before_side_effect() {
         assert_eq!(error.kind, ErrorKind::Runtime);
         assert!(error.message.contains("read-only global"), "{error}");
     }
-    let error = engine
-        .eval("tick();\n  type = 1;\nlength = 2;")
-        .unwrap_err();
+    let error = engine.eval("tick();\n  type = 1;\nlength = 2;").unwrap_err();
     assert_eq!((error.location.line, error.location.column), (2, 3));
     assert!(error.message.contains("'type'"));
 }
@@ -107,9 +105,7 @@ fn check_definition_snapshot_and_preserve_call_site_on_entry() {
     assert!(error.trace.is_empty());
 
     client.register_module_export("rule", &module);
-    let call = client
-        .compile_with_name("import rule;\nrule.run();", "caller.ime")
-        .unwrap();
+    let call = client.compile_with_name("import rule;\nrule.run();", "caller.ime").unwrap();
     let error = client.run(&call).unwrap_err();
     assert_eq!(error.source_name.as_ref(), "provider.ime");
     assert_eq!((error.location.line, error.location.column), (3, 16));
@@ -117,9 +113,7 @@ fn check_definition_snapshot_and_preserve_call_site_on_entry() {
     assert_eq!(error.trace[0].source.as_ref(), "caller.ime");
     assert_eq!(error.trace[0].location.line, 2);
 
-    let local = client
-        .eval("return () => { count = 1; return count; };")
-        .unwrap();
+    let local = client.eval("return () => { count = 1; return count; };").unwrap();
     assert_eq!(engine.call(&local, &[]).unwrap(), 1.into());
 }
 
@@ -152,22 +146,13 @@ fn check_length_for_collection_string_and_range() {
     // Core `length` on all supported types & overflow on huge Range
     assert_eq!(
         engine
-            .eval("return [length(''), length('a🦀界'), length([1, 2]), length({a: 1, b: 2}), length(1..4), length(1..=4), length(4..1), length(2..2)];")
+            .eval(
+                "return [length(''), length('a🦀界'), length([1, 2]), length({a: 1, b: 2}), length(1..4), length(1..=4), length(4..1), length(2..2)];"
+            )
             .unwrap(),
-        Value::list([
-            0.into(),
-            3.into(),
-            2.into(),
-            2.into(),
-            3.into(),
-            4.into(),
-            3.into(),
-            0.into(),
-        ])
+        Value::list([0.into(), 3.into(), 2.into(), 2.into(), 3.into(), 4.into(), 3.into(), 0.into(),])
     );
-    let huge_len = engine
-        .eval("return length(-9223372036854775808..=9223372036854775807);")
-        .unwrap_err();
+    let huge_len = engine.eval("return length(-9223372036854775808..=9223372036854775807);").unwrap_err();
     assert_eq!(huge_len.kind, ErrorKind::Runtime);
     assert_eq!(huge_len.message, "length exceeds integer range");
 

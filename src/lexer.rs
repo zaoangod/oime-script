@@ -145,11 +145,7 @@ pub(crate) fn lex(source: &str, name: &Arc<str>) -> Result<Vec<Token>, Error> {
     Ok(token_list)
 }
 
-fn scan_token(
-    line: &mut Line<'_>,
-    delimiter_stack: &mut Vec<(char, Location)>,
-    name: &Arc<str>,
-) -> Result<Token, Error> {
+fn scan_token(line: &mut Line<'_>, delimiter_stack: &mut Vec<(char, Location)>, name: &Arc<str>) -> Result<Token, Error> {
     use TokenKind::*;
     let at = line.at;
     let start = line.byte;
@@ -266,12 +262,7 @@ fn syntax(name: &Arc<str>, at: Location, message: impl Into<String>) -> Error {
     Error::new(ErrorKind::Syntax, name, at, message)
 }
 
-fn number(
-    line: &mut Line<'_>,
-    start: usize,
-    name: &Arc<str>,
-    at: Location,
-) -> Result<TokenKind, Error> {
+fn number(line: &mut Line<'_>, start: usize, name: &Arc<str>, at: Location) -> Result<TokenKind, Error> {
     line.skip(|character| character.is_ascii_digit());
     let integer_end = line.byte;
     let mut float = false;
@@ -311,27 +302,18 @@ fn number(
     }
     let raw = &line.text[start..line.byte];
     if float {
-        let number: f64 = raw
-            .parse()
-            .map_err(|_| syntax(name, at, "invalid number"))?;
+        let number: f64 = raw.parse().map_err(|_| syntax(name, at, "invalid number"))?;
         if !number.is_finite() {
             return Err(syntax(name, at, "float literal is out of range"));
         }
         Ok(TokenKind::Float(number))
     } else {
-        let number = raw
-            .parse()
-            .map_err(|_| syntax(name, at, "integer literal is out of range"))?;
+        let number = raw.parse().map_err(|_| syntax(name, at, "integer literal is out of range"))?;
         Ok(TokenKind::Int(number))
     }
 }
 
-fn string(
-    line: &mut Line<'_>,
-    quote: char,
-    name: &Arc<str>,
-    at: Location,
-) -> Result<String, Error> {
+fn string(line: &mut Line<'_>, quote: char, name: &Arc<str>, at: Location) -> Result<String, Error> {
     let mut result = String::new();
     while let Some(character) = line.next() {
         if character == quote {

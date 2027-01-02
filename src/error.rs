@@ -71,12 +71,7 @@ pub struct Error {
 }
 
 impl Error {
-    pub(crate) fn new(
-        kind: ErrorKind,
-        source: &Arc<str>,
-        location: Location,
-        message: impl Into<String>,
-    ) -> Self {
+    pub(crate) fn new(kind: ErrorKind, source: &Arc<str>, location: Location, message: impl Into<String>) -> Self {
         Self {
             kind,
             message: message.into(),

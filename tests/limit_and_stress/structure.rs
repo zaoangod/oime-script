@@ -126,10 +126,9 @@ fn handle_invalid_and_boundary_input_without_panic() {
         ..Limit::default()
     });
     let token_list = [
-        "fn", "if", "else", "while", "for", "in", "return", "break", "continue", "import",
-        "export", "&&", "||", "!", "true", "false", "null", "as", "a", "0", "1.5", "'x'", "(", ")",
-        "[", "]", "{", "}", ",", ";", ":", ".", "..", "..=", "=", "==", "!=", "=>", "+", "-", "*",
-        "/", "%", "+=", "-=", "*=", "/=", "%=", "<", "<=", ">", ">=", "?", "??", "|>", "$", "#",
+        "fn", "if", "else", "while", "for", "in", "return", "break", "continue", "import", "export", "&&", "||", "!", "true", "false", "null", "as",
+        "a", "0", "1.5", "'x'", "(", ")", "[", "]", "{", "}", ",", ";", ":", ".", "..", "..=", "=", "==", "!=", "=>", "+", "-", "*", "/", "%", "+=",
+        "-=", "*=", "/=", "%=", "<", "<=", ">", ">=", "?", "??", "|>", "$", "#",
     ];
     // Test all single tokens and all 2-token combinations: compile/eval must return Ok or Err, never panic.
     for &first_token in &token_list {

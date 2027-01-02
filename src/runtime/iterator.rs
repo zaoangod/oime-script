@@ -10,18 +10,10 @@ use crate::{
 
 pub(crate) enum ValueIterator {
     List(Arc<Collection<Vec<Value>>>, usize),
-    Text {
-        text: Arc<str>,
-        byte_offset: usize,
-        char_index: usize,
-    },
+    Text { text: Arc<str>, byte_offset: usize, char_index: usize },
     MapKey(std::vec::IntoIter<Arc<str>>),
     MapEntry(std::vec::IntoIter<(Arc<str>, Value)>),
-    Range {
-        range: IntRange,
-        next: Option<i64>,
-        step_index: i64,
-    },
+    Range { range: IntRange, next: Option<i64>, step_index: i64 },
 }
 
 fn advance_range(range: IntRange, current: i64) -> Option<i64> {
@@ -78,9 +70,7 @@ impl ValueIterator {
                 *index += 1;
                 Some(value)
             }
-            Self::Text {
-                text, byte_offset, ..
-            } => {
+            Self::Text { text, byte_offset, .. } => {
                 let character = text[*byte_offset..].chars().next()?;
                 *byte_offset += character.len_utf8();
                 Some(Value::from_char(character))
@@ -113,15 +103,9 @@ impl ValueIterator {
                 *char_index += 1;
                 Some(((current as i64).into(), Value::from_char(character)))
             }
-            Self::MapEntry(entry_iter) => entry_iter
-                .next()
-                .map(|(key, value)| (Value::scalar(Data::String(key)), value)),
+            Self::MapEntry(entry_iter) => entry_iter.next().map(|(key, value)| (Value::scalar(Data::String(key)), value)),
             Self::MapKey(_) => unreachable!("single-variable map iterator used in paired loop"),
-            Self::Range {
-                range,
-                next,
-                step_index,
-            } => {
+            Self::Range { range, next, step_index } => {
                 let current = (*next)?;
                 let index = *step_index;
                 *next = advance_range(*range, current);

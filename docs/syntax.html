@@ -6,7 +6,7 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>oime-script 语法参考文档</title>
     <style>
-:root {
+        :root {
   --bg: #ffffff;
   --bg-panel: #ffffff;
   --bg-surface: #f7f5f1;
@@ -970,8 +970,7 @@ tr.highlight-row .priority-pill {
             <a class="mobile-doc-link" href="standard/index.html">标准库</a>
         </nav>
         <div class="sidebar-label">目录</div>
-        <ul class="toc-list" id="tocList">
-<li><a class="toc-link" href="#sec-1"><span class="toc-num">01</span><span>词法规则</span></a>
+        <ul class="toc-list" id="tocList"><li><a class="toc-link" href="#sec-1"><span class="toc-num">01</span><span>词法规则</span></a>
 <ul class="toc-sub">
 <li><a class="toc-link" href="#sec-1-1">文件、编码、空白与分号</a></li>
 <li><a class="toc-link" href="#sec-1-2">注释与标识符</a></li>
@@ -1012,17 +1011,14 @@ tr.highlight-row .priority-pill {
 <li><a class="toc-link" href="#sec-9"><span class="toc-num">09</span><span>错误类别与运行限制</span></a>
 </li>
 <li><a class="toc-link" href="#sec-10"><span class="toc-num">10</span><span>简明语法总览（EBNF）</span></a>
-</li>
-        </ul>
+</li></ul>
     </aside>
     <main class="main" id="top">
         <article class="content">
-            <header class="hero">
-<h1>oime-script 脚本语法参考</h1>
+            <header class="hero"><h1>oime-script 脚本语法参考</h1>
 <p>本文适用于 oime-script 0.0.1-alpha.0。脚本自上而下执行。用 <code>Engine::new().eval(...)</code> 运行示例，<code class="nowrap"># =&gt;</code> 标出顶层返回值。</p>
-<div class="meta-strip"><span>.ime 源文件</span><span>10 种值类型</span><span>15 个保留字</span><span>11 级优先级</span></div>
-            </header>
-<section class="doc-section" id="sec-1">
+<div class="meta-strip"><span>.ime 源文件</span><span>10 种值类型</span><span>15 个保留字</span><span>11 级优先级</span></div></header>
+            <section class="doc-section" id="sec-1">
 <h2><span class="sec-badge">01</span> <span>词法规则</span></h2>
 
 <h3 id="sec-1-1">1.1 文件、编码、空白与分号</h3>
@@ -1540,7 +1536,7 @@ if_statement              = &quot;if&quot; &quot;(&quot; expression &quot;)&quot
     </main>
 </div>
 <script>
-(function () {
+    (function () {
   // 1. Theme toggle
   const root = document.documentElement;
   const themeButton = document.getElementById('themeButton');

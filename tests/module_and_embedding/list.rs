@@ -54,7 +54,12 @@ fn preserve_item_order_and_call_group_key_once() {
             item,
             3 - callback_count.fetch_add(1, Ordering::Relaxed) as i64
         );
-        Ok(if item % 2 == 0 { "even" } else { "odd" }.into())
+        Ok(if item % 2 == 0 {
+            "even"
+        } else {
+            "odd"
+        }
+        .into())
     });
     let result = engine
         .eval("import list; return [list.group_by([3, 2, 1], key), list.group_by([], key)];")
@@ -85,9 +90,7 @@ fn reject_invalid_group_callback_and_propagate_error() {
             "cannot choose a key",
         ),
     ] {
-        let error = engine
-            .eval(&format!("import list; return {script};"))
-            .unwrap_err();
+        let error = engine.eval(&format!("import list; return {script};")).unwrap_err();
         assert_eq!(error.kind, kind);
         assert!(error.message.contains(message), "{error}");
     }
@@ -109,9 +112,7 @@ fn preserve_sum_type_and_check_each_addition() {
         ("[1, '2']", "expects all list items to be numbers"),
         ("[9223372036854775807, 1, 0.0]", "integer overflow"),
     ] {
-        let error = engine
-            .eval(&format!("import list; return list.sum({item_list});"))
-            .unwrap_err();
+        let error = engine.eval(&format!("import list; return list.sum({item_list});")).unwrap_err();
         assert_eq!(error.kind, ErrorKind::Runtime, "{error}");
         assert!(error.message.contains(message), "{error}");
     }
@@ -128,76 +129,47 @@ fn enforce_aggregation_step_budget() {
     let sum = engine.eval("import list; return list.sum;").unwrap();
     let item_list = Value::list([1.into(), 2.into()]);
     assert_eq!(
-        with_step_limit(3)
-            .call(&sum, std::slice::from_ref(&item_list))
-            .unwrap_err()
-            .kind,
+        with_step_limit(3).call(&sum, std::slice::from_ref(&item_list)).unwrap_err().kind,
         ErrorKind::Limit
     );
     assert_eq!(
-        with_step_limit(4)
-            .call(&sum, std::slice::from_ref(&item_list))
-            .unwrap(),
+        with_step_limit(4).call(&sum, std::slice::from_ref(&item_list)).unwrap(),
         3.into()
     );
 
-    let function_list = engine
-        .eval("import list; return [list.group_by, to_string];")
-        .unwrap();
+    let function_list = engine.eval("import list; return [list.group_by, to_string];").unwrap();
     let function_list = function_list.as_list().unwrap();
-    let argument_list = [
-        Value::list(["1".into(), "2".into()]),
-        function_list[1].clone(),
-    ];
+    let argument_list = [Value::list(["1".into(), "2".into()]), function_list[1].clone()];
     // 调用 3 步、列表 2 步，每项回调 2 步、顺序比较和创建分组各 1 步。
     assert_eq!(
-        with_step_limit(12)
-            .call(&function_list[0], &argument_list)
-            .unwrap_err()
-            .kind,
+        with_step_limit(12).call(&function_list[0], &argument_list).unwrap_err().kind,
         ErrorKind::Limit
     );
     assert_eq!(
-        with_step_limit(13)
-            .call(&function_list[0], &argument_list)
-            .unwrap(),
-        Value::map([
-            ("1", Value::list(["1".into()])),
-            ("2", Value::list(["2".into()]))
-        ])
+        with_step_limit(13).call(&function_list[0], &argument_list).unwrap(),
+        Value::map([("1", Value::list(["1".into()])), ("2", Value::list(["2".into()]))])
     );
 }
 
 #[test]
 fn charge_long_key_and_keep_group_before_order_inversion() {
     let engine = Engine::new();
-    let function_list = engine
-        .eval("import list; return [list.group_by, to_string];")
-        .unwrap();
+    let function_list = engine.eval("import list; return [list.group_by, to_string];").unwrap();
     let function_list = function_list.as_list().unwrap();
     let prefix = "a".repeat(32);
     let first_key = format!("{prefix}a");
     let second_key = format!("{prefix}b");
     let argument_list = [
-        Value::list([
-            second_key.as_str().into(),
-            first_key.as_str().into(),
-            second_key.as_str().into(),
-        ]),
+        Value::list([second_key.as_str().into(), first_key.as_str().into(), second_key.as_str().into()]),
         function_list[1].clone(),
     ];
     // 键跨两个 32 字节单位。乱序时还需转入树并按树的规模计查找费。
     assert_eq!(
-        with_step_limit(24)
-            .call(&function_list[0], &argument_list)
-            .unwrap_err()
-            .kind,
+        with_step_limit(24).call(&function_list[0], &argument_list).unwrap_err().kind,
         ErrorKind::Limit
     );
     assert_eq!(
-        with_step_limit(25)
-            .call(&function_list[0], &argument_list)
-            .unwrap(),
+        with_step_limit(25).call(&function_list[0], &argument_list).unwrap(),
         Value::map([
             (first_key.as_str(), Value::list([first_key.as_str().into()])),
             (
@@ -211,20 +183,12 @@ fn charge_long_key_and_keep_group_before_order_inversion() {
 #[test]
 fn group_by_distinct_key_within_default_budget() {
     let engine = Engine::new();
-    let function_list = engine
-        .eval("import list; return [list.group_by, (x) => x];")
-        .unwrap();
+    let function_list = engine.eval("import list; return [list.group_by, (x) => x];").unwrap();
     let function_list = function_list.as_list().unwrap();
-    let key_list: Vec<_> = (0..4096)
-        .map(|index| Value::from(format!("key-{index:04}")))
-        .collect();
+    let key_list: Vec<_> = (0..4096).map(|index| Value::from(format!("key-{index:04}"))).collect();
     let ascending_input = Value::list(key_list.iter().cloned());
     let descending_input = Value::list(key_list.iter().rev().cloned());
-    let group = |item_list| {
-        engine
-            .call(&function_list[0], &[item_list, function_list[1].clone()])
-            .unwrap()
-    };
+    let group = |item_list| engine.call(&function_list[0], &[item_list, function_list[1].clone()]).unwrap();
     let group_result = group(ascending_input);
     let result_map = group_result.as_map().unwrap();
     assert_eq!(result_map.len(), key_list.len());
@@ -232,10 +196,7 @@ fn group_by_distinct_key_within_default_budget() {
         result_map
             .iter()
             .zip(&key_list)
-            .all(|((key, value), target)| {
-                key.as_ref() == target.as_str().unwrap()
-                    && value.as_list().unwrap() == std::slice::from_ref(target)
-            })
+            .all(|((key, value), target)| { key.as_ref() == target.as_str().unwrap() && value.as_list().unwrap() == std::slice::from_ref(target) })
     );
     assert_eq!(group(descending_input), group_result);
 }
@@ -317,13 +278,9 @@ return [
 
 #[test]
 fn charge_join_traversal_before_item_validation() {
-    let join = Engine::new()
-        .eval("import list; return list.join;")
-        .unwrap();
+    let join = Engine::new().eval("import list; return list.join;").unwrap();
     let wrong_separator = [Value::list(["a".into()]), 0.into()];
-    let error = with_step_limit(3)
-        .call(&join, &wrong_separator)
-        .unwrap_err();
+    let error = with_step_limit(3).call(&join, &wrong_separator).unwrap_err();
     assert_eq!(error.kind, ErrorKind::Runtime);
     assert_eq!(error.message, "list.join expects a string separator");
 
@@ -373,10 +330,7 @@ return [builtin_result, library_result, host_result];
     );
     assert_eq!(
         part_list[1],
-        Value::list([
-            Value::list([2.into(), 1.into()]),
-            Value::list([4.into(), 3.into()]),
-        ]),
+        Value::list([Value::list([2.into(), 1.into()]), Value::list([4.into(), 3.into()]),]),
         "library_result"
     );
     assert_eq!(
@@ -403,27 +357,14 @@ return [truthy_list, sum_result, empty_result, flat_map_result];
     let part_list = output.as_list().unwrap();
     assert_eq!(
         part_list[0],
-        Value::list([
-            0.into(),
-            "".into(),
-            Value::list([]),
-            Value::map::<&str>([]),
-            1.into(),
-        ]),
+        Value::list([0.into(), "".into(), Value::list([]), Value::map::<&str>([]), 1.into(),]),
         "truthy_list"
     );
     assert_eq!(part_list[1], 20.into(), "sum_result");
     assert_eq!(part_list[2], "init".into(), "empty_result");
     assert_eq!(
         part_list[3],
-        Value::list([
-            1.into(),
-            10.into(),
-            2.into(),
-            20.into(),
-            3.into(),
-            30.into()
-        ]),
+        Value::list([1.into(), 10.into(), 2.into(), 20.into(), 3.into(), 30.into()]),
         "flat_map_result"
     );
 }
@@ -502,13 +443,8 @@ fn share_input_buffer_for_full_list_range() {
                              list.take(item_list, 99), list.drop(item_list, 0)];",
         )
         .unwrap();
-    for input in [
-        Value::list([1.into(), 2.into(), 3.into()]),
-        Value::from(Vec::with_capacity(4)),
-    ] {
-        let result_list = engine
-            .call(&range_function, std::slice::from_ref(&input))
-            .unwrap();
+    for input in [Value::list([1.into(), 2.into(), 3.into()]), Value::from(Vec::with_capacity(4))] {
+        let result_list = engine.call(&range_function, std::slice::from_ref(&input)).unwrap();
         for slice in result_list.as_list().unwrap() {
             assert_eq!(slice, &input);
             assert_eq!(
@@ -548,13 +484,7 @@ return [number_list, number_type_list, string_list, empty_result, single_result]
     );
     assert_eq!(
         part_list[1],
-        Value::list([
-            "Int".into(),
-            "Float".into(),
-            "Int".into(),
-            "Float".into(),
-            "Int".into(),
-        ]),
+        Value::list(["Int".into(), "Float".into(), "Int".into(), "Float".into(), "Int".into(),]),
         "number_type_list"
     );
     assert_eq!(
@@ -568,9 +498,7 @@ return [number_list, number_type_list, string_list, empty_result, single_result]
 
 #[test]
 fn charge_sort_traversal_before_key_validation() {
-    let sort = Engine::new()
-        .eval("import list; return list.sort;")
-        .unwrap();
+    let sort = Engine::new().eval("import list; return list.sort;").unwrap();
     let invalid = [Value::list([2.into(), "a".into()])];
     let error = with_step_limit(3).call(&sort, &invalid).unwrap_err();
     assert_eq!(error.kind, ErrorKind::Limit);
@@ -641,8 +569,7 @@ fn preserve_input_order_for_equal_sort_key() {
         }",
         "(x) => to_string(x % 7)",
     ] {
-        let source =
-            format!("import list; return list.sort_by(list.from(256..=0), {key_function});");
+        let source = format!("import list; return list.sort_by(list.from(256..=0), {key_function});");
         let sort_result = engine.eval(&source).unwrap();
         assert_eq!(sort_result.as_list().unwrap(), target.as_slice());
     }
@@ -660,9 +587,7 @@ fn evaluate_sort_key_once_per_item_in_order() {
         callback_log.lock().unwrap().push(number);
         Ok((number % 3).into())
     });
-    let sort = engine
-        .eval("import list; return (item_list) => list.sort_by(item_list, key);")
-        .unwrap();
+    let sort = engine.eval("import list; return (item_list) => list.sort_by(item_list, key);").unwrap();
     for number_list in [&[][..], &[9][..], &[8, 1, 4, 3, 5, 2, 6][..]] {
         visit_log.lock().unwrap().clear();
         let item_list = Value::list(number_list.iter().copied().map(Value::from));
@@ -696,15 +621,7 @@ return [
         .unwrap();
     assert_eq!(
         output,
-        Value::list([
-            true.into(),
-            true.into(),
-            false.into(),
-            0.into(),
-            true.into(),
-            Value::NULL,
-            1.into(),
-        ])
+        Value::list([true.into(), true.into(), false.into(), 0.into(), true.into(), Value::NULL, 1.into(),])
     );
 }
 
@@ -721,10 +638,7 @@ return [list.enumerate(['x', 'y']), list.enumerate([])];
     assert_eq!(
         output,
         Value::list([
-            Value::list([
-                Value::list([0.into(), "x".into()]),
-                Value::list([1.into(), "y".into()]),
-            ]),
+            Value::list([Value::list([0.into(), "x".into()]), Value::list([1.into(), "y".into()]),]),
             Value::list([]),
         ])
     );
@@ -786,18 +700,14 @@ fn short_circuit_predicate_and_call_sort_key_once_per_item() {
         Ok(argument_list[0].clone())
     });
     assert_eq!(
-        engine
-            .eval("import list; return list.find([1, 2, 3, 4], (x) => probe(x) == 2);")
-            .unwrap(),
+        engine.eval("import list; return list.find([1, 2, 3, 4], (x) => probe(x) == 2);").unwrap(),
         2.into()
     );
     assert_eq!(probe_count.load(Ordering::Relaxed), 2);
 
     probe_count.store(0, Ordering::Relaxed);
     assert_eq!(
-        engine
-            .eval("import list; return list.find([1, 2, 3], (x) => probe(x) > 3);")
-            .unwrap(),
+        engine.eval("import list; return list.find([1, 2, 3], (x) => probe(x) > 3);").unwrap(),
         Value::NULL
     );
     assert_eq!(probe_count.load(Ordering::Relaxed), 3);
@@ -822,9 +732,7 @@ fn short_circuit_predicate_and_call_sort_key_once_per_item() {
 
     probe_count.store(0, Ordering::Relaxed);
     assert_eq!(
-        engine
-            .eval("import list; return list.sort_by([3, 1, 4, 2, 5], probe);")
-            .unwrap(),
+        engine.eval("import list; return list.sort_by([3, 1, 4, 2, 5], probe);").unwrap(),
         Value::list([1.into(), 2.into(), 3.into(), 4.into(), 5.into()])
     );
     assert_eq!(probe_count.load(Ordering::Relaxed), 5);

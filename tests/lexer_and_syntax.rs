@@ -125,9 +125,7 @@ fn require_and_validate_each_conditional_branch() {
     assert_eq!((error.location.line, error.location.column), (2, 3));
     assert!(error.message.contains("':'"), "{error}");
 
-    let error = engine
-        .compile("return true ? '好'\n  |> length($) : 0;")
-        .unwrap_err();
+    let error = engine.compile("return true ? '好'\n  |> length($) : 0;").unwrap_err();
     assert_eq!(error.kind, ErrorKind::Syntax);
     assert_eq!((error.location.line, error.location.column), (2, 3));
     assert!(
@@ -186,9 +184,7 @@ fn allow_comparison_with_grouping_or_logical_operator() {
     assert_eq!(eval("return true == (1 != 2);"), true.into());
     assert_eq!(eval("return 1 == 1 && 1 != 2;"), true.into());
     assert_eq!(eval("return 1 == 2 || 3 in 2..4;"), true.into());
-    Engine::new()
-        .compile("return [(0 < 1) < 2, 0 < (1 < 2)];")
-        .unwrap();
+    Engine::new().compile("return [(0 < 1) < 2, 0 < (1 < 2)];").unwrap();
 }
 
 #[test]
@@ -331,16 +327,12 @@ return [
 fn reject_keyword_as_identifier_and_invalid_syntax() {
     let engine = Engine::new();
     let keyword_list = [
-        "null", "true", "false", "fn", "if", "else", "while", "for", "in", "break", "continue",
-        "return", "export", "import", "as",
+        "null", "true", "false", "fn", "if", "else", "while", "for", "in", "break", "continue", "return", "export", "import", "as",
     ];
     for word in keyword_list {
         let variable_declaration = format!("{word} = 1;");
         assert_eq!(
-            engine
-                .compile(&variable_declaration)
-                .expect_err(&variable_declaration)
-                .kind,
+            engine.compile(&variable_declaration).expect_err(&variable_declaration).kind,
             ErrorKind::Syntax,
             "{variable_declaration}"
         );
@@ -352,10 +344,7 @@ fn reject_keyword_as_identifier_and_invalid_syntax() {
         );
         let parameter_source = format!("fn f({word}) {{}}");
         assert_eq!(
-            engine
-                .compile(&parameter_source)
-                .expect_err(&parameter_source)
-                .kind,
+            engine.compile(&parameter_source).expect_err(&parameter_source).kind,
             ErrorKind::Syntax,
             "{parameter_source}"
         );
@@ -508,9 +497,7 @@ fn reject_keyword_as_identifier_and_invalid_syntax() {
 fn count_unicode_scalar_and_tab_in_error_location() {
     let engine = Engine::new();
 
-    let error = engine
-        .compile_with_name("名 = '🐈';\n答 = );", "bad.ime")
-        .unwrap_err();
+    let error = engine.compile_with_name("名 = '🐈';\n答 = );", "bad.ime").unwrap_err();
     assert_eq!(error.kind, ErrorKind::Syntax);
     assert_eq!(error.source_name.as_ref(), "bad.ime");
     assert_eq!((error.location.line, error.location.column), (2, 5));
@@ -520,15 +507,11 @@ fn count_unicode_scalar_and_tab_in_error_location() {
     assert_eq!(tab_error.kind, ErrorKind::Syntax);
     assert_eq!((tab_error.location.line, tab_error.location.column), (1, 3));
 
-    let pipe = engine
-        .compile("if (false) {\n\t\t1 |> f($);\n}")
-        .unwrap_err();
+    let pipe = engine.compile("if (false) {\n\t\t1 |> f($);\n}").unwrap_err();
     assert_eq!(pipe.kind, ErrorKind::Syntax);
     assert_eq!((pipe.location.line, pipe.location.column), (2, 3));
 
-    let duplicate_parameter = engine
-        .compile_with_name("f = (甲,\n  甲) => 甲;", "duplicate_parameter.ime")
-        .unwrap_err();
+    let duplicate_parameter = engine.compile_with_name("f = (甲,\n  甲) => 甲;", "duplicate_parameter.ime").unwrap_err();
     assert_eq!(duplicate_parameter.kind, ErrorKind::Syntax);
     assert_eq!(
         (
@@ -537,11 +520,7 @@ fn count_unicode_scalar_and_tab_in_error_location() {
         ),
         (2, 3)
     );
-    assert!(
-        duplicate_parameter
-            .message
-            .contains("duplicate function parameter")
-    );
+    assert!(duplicate_parameter.message.contains("duplicate function parameter"));
 
     let duplicate_loop_variable = engine
         .compile_with_name("for (甲,\n  甲 in [1]) {}", "duplicate_loop_variable.ime")
@@ -554,15 +533,9 @@ fn count_unicode_scalar_and_tab_in_error_location() {
         ),
         (2, 3)
     );
-    assert!(
-        duplicate_loop_variable
-            .message
-            .contains("duplicate loop variable")
-    );
+    assert!(duplicate_loop_variable.message.contains("duplicate loop variable"));
 
-    let delimiter_error = engine
-        .compile_with_name("fn f() {\n  return 1;\n", "missing_brace.ime")
-        .unwrap_err();
+    let delimiter_error = engine.compile_with_name("fn f() {\n  return 1;\n", "missing_brace.ime").unwrap_err();
     assert_eq!(delimiter_error.kind, ErrorKind::Syntax);
     assert_eq!(
         (
@@ -576,9 +549,7 @@ fn count_unicode_scalar_and_tab_in_error_location() {
 #[test]
 fn distinguish_missing_stray_and_outer_pipe_placeholder() {
     let engine = Engine::new();
-    let missing_placeholder = engine
-        .compile_with_name("return 1\n  |> 2\n  |> $ + 1;", "pipe.ime")
-        .unwrap_err();
+    let missing_placeholder = engine.compile_with_name("return 1\n  |> 2\n  |> $ + 1;", "pipe.ime").unwrap_err();
     assert_eq!(missing_placeholder.kind, ErrorKind::Syntax);
     assert_eq!(
         (
@@ -587,11 +558,7 @@ fn distinguish_missing_stray_and_outer_pipe_placeholder() {
         ),
         (2, 3)
     );
-    assert!(
-        missing_placeholder
-            .message
-            .contains("pipe right-hand side must reference '$'")
-    );
+    assert!(missing_placeholder.message.contains("pipe right-hand side must reference '$'"));
 
     let group_error = engine.compile("return ('x' |> (length()));").unwrap_err();
     assert_eq!(group_error.kind, ErrorKind::Syntax);
@@ -601,9 +568,7 @@ fn distinguish_missing_stray_and_outer_pipe_placeholder() {
     );
     assert_eq!(group_error.message, missing_placeholder.message);
 
-    let stray_placeholder = engine
-        .compile_with_name("x = 1;\nreturn $;", "stray.ime")
-        .unwrap_err();
+    let stray_placeholder = engine.compile_with_name("x = 1;\nreturn $;", "stray.ime").unwrap_err();
     assert_eq!(stray_placeholder.kind, ErrorKind::Syntax);
     assert_eq!(
         (
@@ -612,15 +577,9 @@ fn distinguish_missing_stray_and_outer_pipe_placeholder() {
         ),
         (2, 8)
     );
-    assert!(
-        stray_placeholder
-            .message
-            .contains("'$' can only be used on the right-hand side of '|>'")
-    );
+    assert!(stray_placeholder.message.contains("'$' can only be used on the right-hand side of '|>'"));
 
-    let function_boundary_error = engine
-        .compile_with_name("return 1 |> (\n  (v) => v + $\n)(2);", "cross.ime")
-        .unwrap_err();
+    let function_boundary_error = engine.compile_with_name("return 1 |> (\n  (v) => v + $\n)(2);", "cross.ime").unwrap_err();
     assert_eq!(function_boundary_error.kind, ErrorKind::Syntax);
     assert_eq!(
         (
@@ -630,9 +589,7 @@ fn distinguish_missing_stray_and_outer_pipe_placeholder() {
         (2, 14)
     );
     assert!(
-        function_boundary_error
-            .message
-            .contains("cannot capture an outer pipe placeholder '$'"),
+        function_boundary_error.message.contains("cannot capture an outer pipe placeholder '$'"),
         "{function_boundary_error}"
     );
     assert!(
@@ -640,9 +597,7 @@ fn distinguish_missing_stray_and_outer_pipe_placeholder() {
         "{function_boundary_error}"
     );
 
-    let inner_pipe_error = engine
-        .compile("return 1 |> [$, () => () => $];")
-        .unwrap_err();
+    let inner_pipe_error = engine.compile("return 1 |> [$, () => () => $];").unwrap_err();
     assert_eq!(inner_pipe_error.kind, ErrorKind::Syntax);
     assert_eq!(inner_pipe_error.message, function_boundary_error.message);
 

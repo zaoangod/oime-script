@@ -10,9 +10,7 @@ fn reuse_host_list_buffer_across_script_copy() {
 
     let mut engine = Engine::new();
     engine.set_global("item_list", value_list);
-    let result = engine
-        .eval("copy = item_list; copy[1] = 9; return [item_list, copy];")
-        .unwrap();
+    let result = engine.eval("copy = item_list; copy[1] = 9; return [item_list, copy];").unwrap();
     let result_list = result.as_list().unwrap();
     let original = result_list[0].as_list().unwrap();
     assert_eq!(original.as_ptr(), buffer);
@@ -92,9 +90,7 @@ fn preserve_snapshot_and_allow_self_reference_on_collection_update() {
         .unwrap();
     assert_eq!(
         result,
-        engine
-            .eval("return [[[1], {n: 1}], [1, 2, [1, 2]], {n: 2, old: {n: 2}}];")
-            .unwrap()
+        engine.eval("return [[[1], {n: 1}], [1, 2, [1, 2]], {n: 2, old: {n: 2}}];").unwrap()
     );
 }
 

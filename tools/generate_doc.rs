@@ -88,12 +88,7 @@ fn render(folder: &Path, name: &str, source: &str) -> Result<String> {
             "<div class=\"code-block\"><pre><code class=\"lang-ebnf\">",
         )
         .replace("<hr />", "");
-    if result.matches("class=\"code-block\"").count()
-        != source
-            .lines()
-            .filter(|line| line.starts_with("```"))
-            .count()
-            / 2
+    if result.matches("class=\"code-block\"").count() != source.lines().filter(|line| line.starts_with("```")).count() / 2
         || result.matches("class=\"table-wrap\"").count() != result.matches("<table>").count()
     {
         return Err(format!("{name}: 无法识别代码块或表格").into());
@@ -102,8 +97,7 @@ fn render(folder: &Path, name: &str, source: &str) -> Result<String> {
 }
 
 fn split<'a>(text: &'a str, marker: &str) -> Result<(&'a str, &'a str)> {
-    text.split_once(marker)
-        .ok_or_else(|| format!("文档中缺少 {marker}").into())
+    text.split_once(marker).ok_or_else(|| format!("文档中缺少 {marker}").into())
 }
 
 // rustdoc 的标题带有指向自动生成 ID 的 § 链接，离线页使用原有的稳定锚点。
@@ -122,10 +116,7 @@ fn callout(html: &str) -> Result<String> {
     for item in part {
         let (quote, tail) = split(item, "</blockquote>")?;
         let (title, body) = split(
-            quote
-                .trim_start()
-                .strip_prefix("<p><strong>")
-                .ok_or("引用块需要粗体标题")?,
+            quote.trim_start().strip_prefix("<p><strong>").ok_or("引用块需要粗体标题")?,
             "</strong>",
         )?;
         let (flag, content) = split(body, "</p>")?;
@@ -199,14 +190,7 @@ impl Page {
         Ok(())
     }
 
-    fn section(
-        &mut self,
-        number: usize,
-        id: &str,
-        title: &str,
-        body: &str,
-        standard: bool,
-    ) -> Result<()> {
+    fn section(&mut self, number: usize, id: &str, title: &str, body: &str, standard: bool) -> Result<()> {
         let mut part = body.split("<h3 id=\"");
         let intro = part.next().unwrap().trim();
         self.content.push_str(&format!(
@@ -223,49 +207,43 @@ impl Page {
         let mut sub = String::new();
         for (index, item) in part.enumerate() {
             let (heading, text) = heading(item, "</h3>")?;
-            let (name, anchor, display) =
-                if let Some((name, suffix)) = heading.split_once("<!-- id:") {
-                    let suffix = suffix.strip_suffix(" -->").ok_or("小节锚点缺少结束标记")?;
-                    if suffix.is_empty()
-                        || !suffix
-                            .bytes()
-                            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
-                    {
-                        return Err(format!("无效的小节锚点 {suffix}").into());
-                    }
-                    if standard {
-                        (
-                            name,
-                            format!("{id}-{suffix}"),
-                            format!("{number}.{} {name}", index + 1),
-                        )
-                    } else {
-                        (name, suffix.to_owned(), name.to_owned())
-                    }
-                } else if !standard
-                    && let Some((prefix, name)) = heading.split_once(' ')
-                    && let Some(suffix) = prefix.strip_prefix(&format!("{number}."))
-                    && suffix.parse::<usize>().is_ok()
-                {
+            let (name, anchor, display) = if let Some((name, suffix)) = heading.split_once("<!-- id:") {
+                let suffix = suffix.strip_suffix(" -->").ok_or("小节锚点缺少结束标记")?;
+                if suffix.is_empty() || !suffix.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-') {
+                    return Err(format!("无效的小节锚点 {suffix}").into());
+                }
+                if standard {
                     (
                         name,
-                        format!("sec-{}", prefix.replace('.', "-")),
-                        heading.to_owned(),
+                        format!("{id}-{suffix}"),
+                        format!("{number}.{} {name}", index + 1),
                     )
-                } else if !standard {
-                    self.content.push_str(&format!("<h3>{heading}</h3>{text}"));
-                    continue;
                 } else {
-                    return Err(format!("小节缺少编号或锚点 {heading}").into());
-                };
+                    (name, suffix.to_owned(), name.to_owned())
+                }
+            } else if !standard
+                && let Some((prefix, name)) = heading.split_once(' ')
+                && let Some(suffix) = prefix.strip_prefix(&format!("{number}."))
+                && suffix.parse::<usize>().is_ok()
+            {
+                (
+                    name,
+                    format!("sec-{}", prefix.replace('.', "-")),
+                    heading.to_owned(),
+                )
+            } else if !standard {
+                self.content.push_str(&format!("<h3>{heading}</h3>{text}"));
+                continue;
+            } else {
+                return Err(format!("小节缺少编号或锚点 {heading}").into());
+            };
             let module = if standard {
                 id.trim_start_matches("sec-")
             } else {
                 ""
             };
             self.anchor(item, &anchor, module)?;
-            self.content
-                .push_str(&format!("<h3 id=\"{anchor}\">{display}</h3>{text}"));
+            self.content.push_str(&format!("<h3 id=\"{anchor}\">{display}</h3>{text}"));
             // 语法页只在原有四章展开二级目录，其他小节仍可搜索和跳转。
             if standard || matches!(number, 1 | 2 | 3 | 5) {
                 let short = match anchor.as_str() {
@@ -281,8 +259,7 @@ impl Page {
             }
         }
         if !sub.is_empty() {
-            self.toc
-                .push_str(&format!("<ul class=\"toc-sub\">\n{sub}</ul>\n"));
+            self.toc.push_str(&format!("<ul class=\"toc-sub\">\n{sub}</ul>\n"));
         }
         self.toc.push_str("</li>\n");
         self.content.push_str("</section>\n");
@@ -297,8 +274,7 @@ impl Page {
             if count == 0 {
                 return Err(format!("{id} 缺少函数表").into());
             }
-            self.meta
-                .push_str(&format!("<a href=\"#{id}\">{module} {count}</a>\n"));
+            self.meta.push_str(&format!("<a href=\"#{id}\">{module} {count}</a>\n"));
         }
         Ok(())
     }
@@ -353,10 +329,7 @@ impl Page {
             ));
         } else {
             let (_, type_section) = split(&page.content, "id=\"sec-2\"")?;
-            let type_count = split(type_section, "</tbody>")?
-                .0
-                .matches("<tr><td>")
-                .count();
+            let type_count = split(type_section, "</tbody>")?.0.matches("<tr><td>").count();
             let keyword_count = page.content.matches("class=\"chip\"").count();
             let priority_count = page.content.matches("class=\"priority-pill\"").count();
             page.hero.push_str(&format!(
@@ -371,7 +344,14 @@ impl Page {
     fn layout(self, standard: bool, version: &str) -> Result<String> {
         let mut html = read("docs/template/layout.html")?;
         for (name, value) in [
-            ("page", if standard { "standard" } else { "syntax" }),
+            (
+                "page",
+                if standard {
+                    "standard"
+                } else {
+                    "syntax"
+                },
+            ),
             (
                 "title",
                 if standard {
@@ -381,11 +361,29 @@ impl Page {
                 },
             ),
             ("version", version),
-            ("syntax_active", if standard { "" } else { " active" }),
-            ("standard_active", if standard { " active" } else { "" }),
+            (
+                "syntax_active",
+                if standard {
+                    ""
+                } else {
+                    " active"
+                },
+            ),
+            (
+                "standard_active",
+                if standard {
+                    " active"
+                } else {
+                    ""
+                },
+            ),
             (
                 "syntax_link",
-                if standard { "../syntax.html" } else { "#top" },
+                if standard {
+                    "../syntax.html"
+                } else {
+                    "#top"
+                },
             ),
             (
                 "standard_link",
@@ -395,7 +393,14 @@ impl Page {
                     "standard/index.html"
                 },
             ),
-            ("search", if standard { "函数" } else { "语法" }),
+            (
+                "search",
+                if standard {
+                    "函数"
+                } else {
+                    "语法"
+                },
+            ),
             ("style", read("docs/template/style.css")?.trim_end()),
             ("script", read("docs/template/script.js")?.trim_end()),
             ("toc", self.toc.trim_end()),
@@ -449,10 +454,7 @@ fn generate(folder: &Path) -> Result<[String; 2]> {
     let manifest = read("Cargo.toml")?;
     let version = manifest
         .lines()
-        .find_map(|line| {
-            line.strip_prefix("version = \"")
-                .and_then(|v| v.strip_suffix('"'))
-        })
+        .find_map(|line| line.strip_prefix("version = \"").and_then(|v| v.strip_suffix('"')))
         .ok_or("Cargo.toml 中缺少版本号")?;
     let syntax = markdown("docs/syntax.md", false)?;
     let mut standard = markdown("docs/standard/README.md", false)?;
@@ -463,9 +465,7 @@ fn generate(folder: &Path) -> Result<[String; 2]> {
     let mut standard = Page::build(&render(folder, "standard", &standard)?, true)?;
     // 只改 rustdoc 生成的链接属性，示例和行内代码中的路径保留原文。
     for (href, id) in &syntax.anchor_list {
-        syntax.content = syntax
-            .content
-            .replace(&format!("href=\"{href}\""), &format!("href=\"#{id}\""));
+        syntax.content = syntax.content.replace(&format!("href=\"{href}\""), &format!("href=\"#{id}\""));
         standard.content = standard.content.replace(
             &format!("href=\"../syntax.md{href}\""),
             &format!("href=\"../syntax.html#{id}\""),

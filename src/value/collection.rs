@@ -30,12 +30,7 @@ impl Value {
                 non_finite: !number.is_finite(),
                 ..ValueBound::EMPTY
             },
-            Data::Null
-            | Data::Bool(_)
-            | Data::Int(_)
-            | Data::Range(_)
-            | Data::Native(_)
-            | Data::Builtin(_) => ValueBound::EMPTY,
+            Data::Null | Data::Bool(_) | Data::Int(_) | Data::Range(_) | Data::Native(_) | Data::Builtin(_) => ValueBound::EMPTY,
         }
     }
 }
@@ -73,13 +68,8 @@ impl ValueBound {
         self.non_finite |= bound.non_finite;
     }
 
-    fn replace_child<I>(
-        &mut self,
-        before: Self,
-        next: Self,
-        length: usize,
-        make_child_iter: impl FnOnce() -> I,
-    ) where
+    fn replace_child<I>(&mut self, before: Self, next: Self, length: usize, make_child_iter: impl FnOnce() -> I)
+    where
         I: DoubleEndedIterator<Item = Self>,
     {
         if before == next {
@@ -115,10 +105,7 @@ impl ValueBound {
         *self = candidate_bound;
     }
 
-    pub(super) fn from_child_iter<'a>(
-        child_iter: impl Iterator<Item = &'a Value>,
-        length: usize,
-    ) -> Self {
+    pub(super) fn from_child_iter<'a>(child_iter: impl Iterator<Item = &'a Value>, length: usize) -> Self {
         let mut bound = Self::container(length);
         for child in child_iter {
             bound.include(child.bound());
@@ -132,9 +119,7 @@ impl ValueBound {
     }
 
     fn map_child_bound_iter(inner: &ValueMap) -> impl DoubleEndedIterator<Item = Self> {
-        inner
-            .iter()
-            .map(|(key, value)| value.bound().with_key(key.len()))
+        inner.iter().map(|(key, value)| value.bound().with_key(key.len()))
     }
 
     #[inline]
@@ -176,10 +161,9 @@ impl Collection<Vec<Value>> {
         let next = value.bound();
         let old = std::mem::replace(&mut self.inner[index], value);
         let before = previous.unwrap_or_else(|| old.bound());
-        self.bound
-            .replace_child(before, next, self.inner.len(), || {
-                self.inner.iter().map(Value::bound)
-            });
+        self.bound.replace_child(before, next, self.inner.len(), || {
+            self.inner.iter().map(Value::bound)
+        });
     }
 }
 
@@ -200,10 +184,9 @@ impl Collection<ValueMap> {
         let old = self.inner.insert(key, value);
         let before = previous.or_else(|| old.as_ref().map(Value::bound));
         if let Some(before) = before {
-            self.bound
-                .replace_child(before.with_key(key_len), next, self.inner.len(), || {
-                    ValueBound::map_child_bound_iter(&self.inner)
-                });
+            self.bound.replace_child(before.with_key(key_len), next, self.inner.len(), || {
+                ValueBound::map_child_bound_iter(&self.inner)
+            });
         } else {
             self.bound.include(next);
             self.bound.collection_len = self.bound.collection_len.max(self.inner.len());
@@ -244,14 +227,15 @@ mod test {
         for index in 0..item_list.len() {
             let before = std::mem::replace(&mut item_list[index], "b".into()).bound();
             bound.replace_child(before, item_list[index].bound(), item_list.len(), || {
-                item_list
-                    .iter()
-                    .map(Value::bound)
-                    .inspect(|_| visit_count += 1)
+                item_list.iter().map(Value::bound).inspect(|_| visit_count += 1)
             });
             assert_eq!(
                 bound.string_byte,
-                if index == item_list.len() - 1 { 1 } else { 2 }
+                if index == item_list.len() - 1 {
+                    1
+                } else {
+                    2
+                }
             );
         }
         assert!(visit_count <= 2 * item_list.len());
@@ -259,9 +243,7 @@ mod test {
 
     #[test]
     fn compare_list_bound_with_full_scan_after_push_and_replace() {
-        let Data::List(mut list) = Value::list([]).data else {
-            unreachable!()
-        };
+        let Data::List(mut list) = Value::list([]).data else { unreachable!() };
         let list = Arc::get_mut(&mut list).unwrap();
         let child_list = Value::list([Value::from(f64::NAN), "long".into(), 0.into(), 1.into()]);
         for value in [child_list.clone(), "abc".into(), child_list] {

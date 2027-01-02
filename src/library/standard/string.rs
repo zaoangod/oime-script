@@ -1,6 +1,6 @@
 //! 标准库 `string` 模块，提供不可变字符串的裁剪、大小写转换、查询、切分、替换、填充与数值解析操作。
 
-use super::{clamp_slice_index, collect_char_list, expect_int};
+use super::{clamp_slice_index, collect_char_list, expect_non_negative, expect_slice_index};
 use crate::{
     Arity, Value,
     library::{BuiltinFunction, builtin},
@@ -8,15 +8,20 @@ use crate::{
     vm::Context,
 };
 
-// 三种裁剪操作共用 trim_with，错误消息沿用各自的注册名。
-static TRIM: BuiltinFunction = builtin("string.trim", Arity::Exact(1), trim);
-static TRIM_START: BuiltinFunction = builtin("string.trim_start", Arity::Exact(1), trim_start);
-static TRIM_END: BuiltinFunction = builtin("string.trim_end", Arity::Exact(1), trim_end);
-
 pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
-    &TRIM,
-    &TRIM_START,
-    &TRIM_END,
+    &builtin("string.trim", Arity::Exact(1), |context, argument_list| {
+        trim_with(context, &argument_list[0], str::trim)
+    }),
+    &builtin(
+        "string.trim_start",
+        Arity::Exact(1),
+        |context, argument_list| trim_with(context, &argument_list[0], str::trim_start),
+    ),
+    &builtin(
+        "string.trim_end",
+        Arity::Exact(1),
+        |context, argument_list| trim_with(context, &argument_list[0], str::trim_end),
+    ),
     &builtin("string.upper", Arity::Exact(1), upper),
     &builtin("string.lower", Arity::Exact(1), lower),
     &builtin("string.has_prefix", Arity::Exact(2), has_prefix),
@@ -39,36 +44,15 @@ pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
 ];
 
 fn expect_first_str<'a>(value: &'a Value, name: &str) -> RuntimeResult<&'a str> {
-    value
-        .as_str()
-        .ok_or_else(|| Fault::runtime(format!("{name} expects a string as first argument")))
+    expect_string_argument(value, name, "as first argument")
 }
 
 fn expect_string_argument<'a>(value: &'a Value, name: &str, role: &str) -> RuntimeResult<&'a str> {
-    value
-        .as_str()
-        .ok_or_else(|| Fault::runtime(format!("{name} expects a string {role}")))
+    value.as_str().ok_or_else(|| Fault::runtime(format!("{name} expects a string {role}")))
 }
 
-fn trim(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    trim_with(context, &argument_list[0], TRIM.name, str::trim)
-}
-
-fn trim_start(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    trim_with(context, &argument_list[0], TRIM_START.name, str::trim_start)
-}
-
-fn trim_end(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    trim_with(context, &argument_list[0], TRIM_END.name, str::trim_end)
-}
-
-fn trim_with(
-    context: &mut Context<'_, '_>,
-    value: &Value,
-    name: &str,
-    operation: impl FnOnce(&str) -> &str,
-) -> RuntimeResult<Value> {
-    let text = expect_first_str(value, name)?;
+fn trim_with(context: &mut Context<'_, '_>, value: &Value, operation: impl FnOnce(&str) -> &str) -> RuntimeResult<Value> {
+    let text = expect_first_str(value, context.name)?;
     context.budget().check_byte(text.len())?;
     let result = operation(text);
     if result.len() == text.len() {
@@ -79,7 +63,7 @@ fn trim_with(
 }
 
 fn upper(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.upper")?;
+    let text = expect_first_str(&argument_list[0], context.name)?;
     context.budget().check_byte(text.len())?;
     if text.is_ascii() {
         context.budget().check_byte(text.len())?;
@@ -107,66 +91,63 @@ fn upper(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResul
 }
 
 fn lower(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.lower")?;
+    let text = expect_first_str(&argument_list[0], context.name)?;
     context.budget().check_byte(text.len())?;
     let output = text.to_lowercase();
     context.budget().check_byte(output.len())?;
     Ok(output.into())
 }
 
+// 前后缀的比较只按较短一方的字节数计费，生成结果的费用另计。
+fn affix_argument<'a>(context: &mut Context<'_, '_>, argument_list: &'a [Value], role: &str) -> RuntimeResult<(&'a str, &'a str)> {
+    let text = expect_first_str(&argument_list[0], context.name)?;
+    let affix = expect_string_argument(&argument_list[1], context.name, role)?;
+    context.budget().check_byte(affix.len().min(text.len()))?;
+    Ok((text, affix))
+}
+
 fn has_prefix(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.has_prefix")?;
-    let prefix = expect_string_argument(&argument_list[1], "string.has_prefix", "prefix")?;
-    context.budget().check_byte(prefix.len().min(text.len()))?;
+    let (text, prefix) = affix_argument(context, argument_list, "prefix")?;
     Ok(text.starts_with(prefix).into())
 }
 
 fn has_suffix(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.has_suffix")?;
-    let suffix = expect_string_argument(&argument_list[1], "string.has_suffix", "suffix")?;
-    context.budget().check_byte(suffix.len().min(text.len()))?;
+    let (text, suffix) = affix_argument(context, argument_list, "suffix")?;
     Ok(text.ends_with(suffix).into())
 }
 
-fn index(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.index")?;
-    let substring = expect_string_argument(&argument_list[1], "string.index", "substring")?;
+fn index_with<'a>(
+    context: &mut Context<'_, '_>,
+    argument_list: &'a [Value],
+    search: impl FnOnce(&'a str, &'a str) -> Option<usize>,
+) -> RuntimeResult<Value> {
+    let text = expect_first_str(&argument_list[0], context.name)?;
+    let substring = expect_string_argument(&argument_list[1], context.name, "substring")?;
     context.budget().check_byte(text.len())?;
     context.budget().check_byte(substring.len())?;
-    match text.find(substring) {
+    // Rust 返回字节偏移，脚本下标按 Unicode 标量计数。
+    match search(text, substring) {
         Some(byte_index) => Ok((text[..byte_index].chars().count() as i64).into()),
         None => Ok(Value::NULL),
     }
+}
+
+fn index(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+    index_with(context, argument_list, str::find)
 }
 
 fn last_index(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.last_index")?;
-    let substring = expect_string_argument(&argument_list[1], "string.last_index", "substring")?;
-    context.budget().check_byte(text.len())?;
-    context.budget().check_byte(substring.len())?;
-    match text.rfind(substring) {
-        Some(byte_index) => Ok((text[..byte_index].chars().count() as i64).into()),
-        None => Ok(Value::NULL),
-    }
+    index_with(context, argument_list, str::rfind)
 }
 
 fn slice(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.slice")?;
-    let start_raw = expect_int(
-        &argument_list[1],
-        "string.slice expects integer start index",
-    )?;
-    let end_raw = argument_list
-        .get(2)
-        .map(|value| expect_int(value, "string.slice expects integer end index"))
-        .transpose()?;
+    let text = expect_first_str(&argument_list[0], context.name)?;
+    let (start_raw, end_raw) = expect_slice_index(argument_list, context.name)?;
     context.budget().check_byte(text.len())?;
 
     let magnitude = |index: i64| usize::try_from(index.unsigned_abs()).unwrap_or(usize::MAX);
     let (start, end) = match (start_raw < 0, end_raw.map(|end| end < 0)) {
-        (false, None | Some(false)) => {
-            slice_boundary(text, magnitude(start_raw), end_raw.map(magnitude), false)
-        }
+        (false, None | Some(false)) => slice_boundary(text, magnitude(start_raw), end_raw.map(magnitude), false),
         (true, None | Some(true)) => slice_boundary(
             text,
             end_raw.map_or(0, magnitude),
@@ -208,8 +189,7 @@ fn slice_boundary(text: &str, first: usize, last: Option<usize>, from_end: bool)
         if byte_slice[byte_count - probe..].is_ascii() {
             return (byte_count - probe, byte_count - first.min(byte_count));
         }
-        let offset_iter =
-            std::iter::once(byte_count).chain(text.char_indices().rev().map(|(byte, _)| byte));
+        let offset_iter = std::iter::once(byte_count).chain(text.char_indices().rev().map(|(byte, _)| byte));
         let (end, start) = boundary_pair(offset_iter, first, last, 0);
         (start, end)
     } else {
@@ -225,24 +205,17 @@ fn slice_boundary(text: &str, first: usize, last: Option<usize>, from_end: bool)
     }
 }
 
-fn boundary_pair(
-    mut offset_iter: impl Iterator<Item = usize>,
-    first: usize,
-    last: Option<usize>,
-    outer: usize,
-) -> (usize, usize) {
+fn boundary_pair(mut offset_iter: impl Iterator<Item = usize>, first: usize, last: Option<usize>, outer: usize) -> (usize, usize) {
     let Some(first_byte) = offset_iter.nth(first) else {
         return (outer, outer);
     };
-    let last_byte = last
-        .and_then(|last| offset_iter.nth(last - first - 1))
-        .unwrap_or(outer);
+    let last_byte = last.and_then(|last| offset_iter.nth(last - first - 1)).unwrap_or(outer);
     (first_byte, last_byte)
 }
 
 fn split(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.split")?;
-    let separator = expect_string_argument(&argument_list[1], "string.split", "separator")?;
+    let text = expect_first_str(&argument_list[0], context.name)?;
+    let separator = expect_string_argument(&argument_list[1], context.name, "separator")?;
     context.budget().check_byte(text.len())?;
     context.budget().check_byte(separator.len())?;
     if separator.is_empty() {
@@ -258,7 +231,7 @@ fn split(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResul
 }
 
 fn line_list(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.line_list")?;
+    let text = expect_first_str(&argument_list[0], context.name)?;
     context.budget().check_byte(text.len())?;
     collect_string_part(
         context.budget(),
@@ -291,52 +264,43 @@ fn collect_string_part<'a>(
 }
 
 fn char_list(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.char_list")?;
+    let text = expect_first_str(&argument_list[0], context.name)?;
     context.budget().check_byte(text.len())?;
     collect_char_list(context.budget(), text)
 }
 
+fn strip_with<'a>(
+    context: &mut Context<'_, '_>,
+    argument_list: &'a [Value],
+    role: &str,
+    strip: impl FnOnce(&'a str, &'a str) -> Option<&'a str>,
+) -> RuntimeResult<Value> {
+    let (text, affix) = affix_argument(context, argument_list, role)?;
+    // 空前后缀和未命中都复用输入，只有实际截短时才为结果扣费。
+    if !affix.is_empty()
+        && let Some(rest) = strip(text, affix)
+    {
+        context.budget().check_byte(rest.len())?;
+        return Ok(rest.into());
+    }
+    Ok(argument_list[0].clone())
+}
+
 fn strip_prefix(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.strip_prefix")?;
-    let prefix = expect_string_argument(&argument_list[1], "string.strip_prefix", "prefix")?;
-    context.budget().check_byte(prefix.len().min(text.len()))?;
-    if prefix.is_empty() {
-        return Ok(argument_list[0].clone());
-    }
-    match text.strip_prefix(prefix) {
-        Some(rest) => {
-            context.budget().check_byte(rest.len())?;
-            Ok(rest.into())
-        }
-        None => Ok(argument_list[0].clone()),
-    }
+    strip_with(context, argument_list, "prefix", str::strip_prefix)
 }
 
 fn strip_suffix(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.strip_suffix")?;
-    let suffix = expect_string_argument(&argument_list[1], "string.strip_suffix", "suffix")?;
-    context.budget().check_byte(suffix.len().min(text.len()))?;
-    if suffix.is_empty() {
-        return Ok(argument_list[0].clone());
-    }
-    match text.strip_suffix(suffix) {
-        Some(rest) => {
-            context.budget().check_byte(rest.len())?;
-            Ok(rest.into())
-        }
-        None => Ok(argument_list[0].clone()),
-    }
+    strip_with(context, argument_list, "suffix", str::strip_suffix)
 }
 
 fn reverse(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.reverse")?;
+    let text = expect_first_str(&argument_list[0], context.name)?;
     context.budget().check_byte(text.len())?;
     if text.is_ascii() {
         let mut byte_buffer = text.as_bytes().to_vec();
         byte_buffer.reverse();
-        return Ok(String::from_utf8(byte_buffer)
-            .expect("reversed ASCII is valid UTF-8")
-            .into());
+        return Ok(String::from_utf8(byte_buffer).expect("reversed ASCII is valid UTF-8").into());
     }
     let mut output = String::with_capacity(text.len());
     output.extend(text.chars().rev());
@@ -344,17 +308,12 @@ fn reverse(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeRes
 }
 
 fn replace(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.replace")?;
-    let pattern = expect_string_argument(&argument_list[1], "string.replace", "search pattern")?;
-    let replacement = expect_string_argument(&argument_list[2], "string.replace", "replacement")?;
+    let text = expect_first_str(&argument_list[0], context.name)?;
+    let pattern = expect_string_argument(&argument_list[1], context.name, "search pattern")?;
+    let replacement = expect_string_argument(&argument_list[2], context.name, "replacement")?;
     let limit = match argument_list.get(3) {
         Some(value) => {
-            let count = expect_int(value, "string.replace expects a non-negative integer count")?;
-            if count < 0 {
-                return Err(Fault::runtime(
-                    "string.replace expects a non-negative integer count",
-                ));
-            }
+            let count = expect_non_negative(value, context.name, "count")?;
             usize::try_from(count).unwrap_or(usize::MAX)
         }
         None => usize::MAX,
@@ -370,10 +329,7 @@ fn replace(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeRes
         return Ok(argument_list[0].clone());
     }
 
-    let mut match_iter = text
-        .match_indices(pattern)
-        .map(|(start, _)| start)
-        .take(limit);
+    let mut match_iter = text.match_indices(pattern).map(|(start, _)| start).take(limit);
     let Some(first) = match_iter.next() else {
         return Ok(argument_list[0].clone());
     };
@@ -397,13 +353,11 @@ fn replace(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeRes
             second = match_iter.next();
             let count = match second {
                 None => 1,
-                Some(second) if pattern.len() == 1 && second - first <= DENSE_MATCH_BYTE => {
-                    count_replacement(
-                        &text[first..],
-                        pattern.as_bytes()[0],
-                        limit.min(match_limit.saturating_add(1)),
-                    )
-                }
+                Some(second) if pattern.len() == 1 && second - first <= DENSE_MATCH_BYTE => count_replacement(
+                    &text[first..],
+                    pattern.as_bytes()[0],
+                    limit.min(match_limit.saturating_add(1)),
+                ),
                 Some(_) => {
                     // 在多字节或稀疏匹配时单次扫描，按已知增长量扩充缓冲区。
                     return grow_replacement(
@@ -490,13 +444,7 @@ fn dense_byte_offset(byte_slice: &[u8], needle: u8) -> impl Iterator<Item = usiz
         )
 }
 
-fn write_replacement(
-    output: &mut String,
-    text: &str,
-    pattern_byte_count: usize,
-    replacement: &str,
-    start_iter: impl Iterator<Item = usize>,
-) {
+fn write_replacement(output: &mut String, text: &str, pattern_byte_count: usize, replacement: &str, start_iter: impl Iterator<Item = usize>) {
     let mut last_end = 0;
     for start in start_iter {
         output.push_str(&text[last_end..start]);
@@ -524,11 +472,7 @@ fn grow_replacement(
         }
         result_byte_count += growth;
         if result_byte_count > output.capacity() {
-            let capacity = output
-                .capacity()
-                .saturating_mul(2)
-                .min(byte_limit)
-                .max(result_byte_count);
+            let capacity = output.capacity().saturating_mul(2).min(byte_limit).max(result_byte_count);
             output
                 .try_reserve_exact(capacity - output.len())
                 .map_err(|_| Fault::limit("string byte limit exceeded"))?;
@@ -544,9 +488,7 @@ fn grow_replacement(
 
 fn count_replacement(text: &str, byte: u8, limit: usize) -> usize {
     if limit >= text.len() {
-        text.as_bytes()
-            .iter()
-            .fold(0, |count, &item| count + usize::from(item == byte))
+        text.as_bytes().iter().fold(0, |count, &item| count + usize::from(item == byte))
     } else {
         text.matches(char::from(byte)).take(limit).count()
     }
@@ -576,25 +518,13 @@ fn append_repeat(output: &mut String, text: &str, count: usize) {
 }
 
 fn repeat(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.repeat")?;
-    let count_raw = expect_int(
-        &argument_list[1],
-        "string.repeat expects a non-negative integer count",
-    )?;
-    if count_raw < 0 {
-        return Err(Fault::runtime(
-            "string.repeat expects a non-negative integer count",
-        ));
-    }
+    let text = expect_first_str(&argument_list[0], context.name)?;
+    let count_raw = expect_non_negative(&argument_list[1], context.name, "count")?;
     if count_raw == 0 || text.is_empty() {
         return Ok("".into());
     }
-    let count =
-        usize::try_from(count_raw).map_err(|_| Fault::limit("string byte limit exceeded"))?;
-    let total_byte_count = text
-        .len()
-        .checked_mul(count)
-        .ok_or_else(|| Fault::limit("string byte limit exceeded"))?;
+    let count = usize::try_from(count_raw).map_err(|_| Fault::limit("string byte limit exceeded"))?;
+    let total_byte_count = text.len().checked_mul(count).ok_or_else(|| Fault::limit("string byte limit exceeded"))?;
     context.budget().check_byte(total_byte_count)?;
     if count == 1 {
         return Ok(argument_list[0].clone());
@@ -604,17 +534,10 @@ fn repeat(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResu
     Ok(output.into())
 }
 
-fn pad(
-    context: &mut Context<'_, '_>,
-    argument_list: &[Value],
-    name: &str,
-    at_start: bool,
-) -> RuntimeResult<Value> {
+fn pad(context: &mut Context<'_, '_>, argument_list: &[Value], at_start: bool) -> RuntimeResult<Value> {
+    let name = context.name;
     let text = expect_first_str(&argument_list[0], name)?;
-    let width_raw = argument_list[1]
-        .as_i64()
-        .filter(|&width| width >= 0)
-        .ok_or_else(|| Fault::runtime(format!("{name} expects a non-negative integer width")))?;
+    let width_raw = expect_non_negative(&argument_list[1], name, "width")?;
     let fill = match argument_list.get(2) {
         Some(value) => expect_string_argument(value, name, "fill")?,
         None => " ",
@@ -662,21 +585,20 @@ fn pad(
 }
 
 fn pad_start(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    pad(context, argument_list, "string.pad_start", true)
+    pad(context, argument_list, true)
 }
 
 fn pad_end(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    pad(context, argument_list, "string.pad_end", false)
+    pad(context, argument_list, false)
 }
 
 fn to_int(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.to_int")?;
+    let text = expect_first_str(&argument_list[0], context.name)?;
     let radix = match argument_list.get(1) {
         Some(value) => {
-            let raw_radix = expect_int(
-                value,
-                "string.to_int expects an integer radix between 2 and 36",
-            )?;
+            let raw_radix = value
+                .as_i64()
+                .ok_or_else(|| Fault::runtime("string.to_int expects an integer radix between 2 and 36"))?;
             if !(2..=36).contains(&raw_radix) {
                 return Err(Fault::runtime(
                     "string.to_int radix must be between 2 and 36",
@@ -694,7 +616,7 @@ fn to_int(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResu
 }
 
 fn to_float(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
-    let text = expect_first_str(&argument_list[0], "string.to_float")?;
+    let text = expect_first_str(&argument_list[0], context.name)?;
     context.budget().check_byte(text.len())?;
     match text.parse::<f64>() {
         Ok(number) if number.is_finite() => Ok(number.into()),

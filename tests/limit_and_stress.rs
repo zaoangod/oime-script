@@ -91,12 +91,8 @@ fn charge_only_active_conditional_branch() {
         ..Limit::default()
     });
     let expensive = "1 + ".repeat(100) + "0";
-    for (condition, then_value, else_value) in [
-        (true, "7", expensive.as_str()),
-        (false, expensive.as_str(), "7"),
-    ] {
-        let run =
-            |flag: bool| engine.eval(&format!("return {flag} ? {then_value} : {else_value};"));
+    for (condition, then_value, else_value) in [(true, "7", expensive.as_str()), (false, expensive.as_str(), "7")] {
+        let run = |flag: bool| engine.eval(&format!("return {flag} ? {then_value} : {else_value};"));
         assert_eq!(run(condition).unwrap(), 7.into());
         assert_eq!(run(!condition).unwrap_err().kind, ErrorKind::Limit);
     }
@@ -147,9 +143,7 @@ fn short_circuit_membership_and_charge_for_search() {
 
 #[test]
 fn charge_list_index_only_through_first_match() {
-    let index = Engine::new()
-        .eval("import list; return list.index;")
-        .unwrap();
+    let index = Engine::new().eval("import list; return list.index;").unwrap();
     let list = Value::list([1.into(), 2.into(), 2.into()]);
     let run = |max_step, target: i64| {
         Engine::with_limit(Limit {
@@ -198,9 +192,7 @@ fn charge_shorter_string_length_for_min_and_max() {
         for argument_list in [[short.clone(), long.clone()], [long.clone(), short.clone()]] {
             assert_eq!(&engine.call(function, &argument_list).unwrap(), target);
         }
-        let error = engine
-            .call(function, &[long.clone(), long.clone()])
-            .unwrap_err();
+        let error = engine.call(function, &[long.clone(), long.clone()]).unwrap_err();
         assert_eq!(error.kind, ErrorKind::Limit);
         assert!(error.message.contains("step"), "{error}");
     }
@@ -224,18 +216,14 @@ fn enforce_step_and_depth_limit_then_recover() {
     assert_eq!(depth_error.message, "script call depth limit exceeded");
 
     // Script callbacks use the same frame limit as direct script calls.
-    let callback_depth_error = engine
-        .eval("import list; fn f(x) { return list.map([x], f); } f(1);")
-        .unwrap_err();
+    let callback_depth_error = engine.eval("import list; fn f(x) { return list.map([x], f); } f(1);").unwrap_err();
     assert_eq!(callback_depth_error.kind, ErrorKind::Limit);
     assert_eq!(
         callback_depth_error.message,
         "script call depth limit exceeded"
     );
 
-    let apply_depth_error = engine
-        .eval("import list; fn f(x) { return list.apply([x], f); } f(1);")
-        .unwrap_err();
+    let apply_depth_error = engine.eval("import list; fn f(x) { return list.apply([x], f); } f(1);").unwrap_err();
     assert_eq!(apply_depth_error.kind, ErrorKind::Limit);
 
     let map_depth_error = engine
@@ -277,9 +265,7 @@ fn enforce_step_and_depth_limit_then_recover() {
     let default_engine = Engine::new();
     assert_eq!(
         default_engine
-            .eval(
-                "import list; return 1..=1000 |> list.from($) |> list.filter($, (x) => x % 2 == 0) |> list.map($, (x) => x * 2) |> length($);"
-            )
+            .eval("import list; return 1..=1000 |> list.from($) |> list.filter($, (x) => x % 2 == 0) |> list.map($, (x) => x * 2) |> length($);")
             .unwrap(),
         500.into()
     );
@@ -292,9 +278,7 @@ fn count_only_script_frame_depth() {
         ..Limit::default()
     });
     assert_eq!(
-        top_level_only
-            .eval("import list; return list.map(['ab', ''], length);")
-            .unwrap(),
+        top_level_only.eval("import list; return list.map(['ab', ''], length);").unwrap(),
         Value::list([2.into(), 0.into()])
     );
     let error = top_level_only
@@ -357,9 +341,7 @@ export fn batch(item_list) {
 #[test]
 fn count_idle_recursion_slot_in_call_budget() {
     let engine = Engine::new();
-    let function = engine
-        .eval("fn identity(value) { return value; } return identity;")
-        .unwrap();
+    let function = engine.eval("fn identity(value) { return value; } return identity;").unwrap();
     let run = |max_step| {
         Engine::with_limit(Limit {
             max_step,
@@ -410,9 +392,7 @@ fn preserve_index_and_write_cost_for_unique_container() {
 fn charge_key_size_and_result_length_for_map_write() {
     let engine = Engine::new();
     let set = engine.eval("import map; return map.set;").unwrap();
-    let assign = engine
-        .eval("return (m, k, v) => { m[k] = v; return m; };")
-        .unwrap();
+    let assign = engine.eval("return (m, k, v) => { m[k] = v; return m; };").unwrap();
     let key = "🦀".repeat(9);
     // 两种调用都需 4 步。脚本函数另有 3 个局部槽位和 6 条指令。
     for (function, overhead) in [(set, 4), (assign, 13)] {
@@ -506,14 +486,8 @@ fn charge_each_input_pair_and_distinct_output_key_in_map_from() {
 #[test]
 fn charge_input_byte_count_and_scalar_count_in_string_to_list() {
     let text = "e\u{301}界🦀🦀🦀🦀🦀🦀🦀🦀";
-    let target = Value::list(
-        text.chars()
-            .map(|character| Value::from(character.to_string())),
-    );
-    for source in [
-        "import list; return list.from;",
-        "import string; return string.char_list;",
-    ] {
+    let target = Value::list(text.chars().map(|character| Value::from(character.to_string())));
+    for source in ["import list; return list.from;", "import string; return string.char_list;"] {
         let function = Engine::new().eval(source).unwrap();
         let run = |max_step, max_collection_len| {
             Engine::with_limit(Limit {
@@ -539,9 +513,7 @@ fn charge_input_byte_count_and_scalar_count_in_string_to_list() {
 
 #[test]
 fn check_suffix_and_charge_output_on_replace_with_limit() {
-    let replace = Engine::new()
-        .eval("import string; return string.replace;")
-        .unwrap();
+    let replace = Engine::new().eval("import string; return string.replace;").unwrap();
     let run = |count: i64, max_step, max_string_byte| {
         Engine::with_limit(Limit {
             max_step,
@@ -562,5 +534,62 @@ fn check_suffix_and_charge_output_on_replace_with_limit() {
     for error in [run(1, 9, 10).unwrap_err(), run(2, 9, 11).unwrap_err()] {
         assert_eq!(error.kind, ErrorKind::Limit);
         assert!(error.message.contains("string byte"), "{error}");
+    }
+}
+
+#[test]
+fn charge_only_for_each_predicate_call_until_short_circuit() {
+    let mut engine = Engine::new();
+    engine.register_fn("is_null", 1, |argument_list| {
+        Ok(argument_list[0].is_null().into())
+    });
+    let function_list = engine.eval("import list; return [list.find, list.any, list.all, is_null];").unwrap();
+    let [find, any, all, predicate] = function_list.as_list().unwrap() else {
+        unreachable!()
+    };
+    // 外层调用三步，每项遍历一步、调用宿主谓词两步。匹配项本身可以是 null。
+    for (function, first, target) in [
+        (find, Value::NULL, Value::NULL),
+        (any, Value::NULL, true.into()),
+        (all, false.into(), false.into()),
+    ] {
+        let argument_list = [Value::list([first, 1.into()]), predicate.clone()];
+        let run = |max_step| {
+            Engine::with_limit(Limit {
+                max_step,
+                ..Limit::default()
+            })
+            .call(function, &argument_list)
+        };
+        assert_eq!(run(6).unwrap(), target);
+        assert_eq!(run(5).unwrap_err().kind, ErrorKind::Limit);
+    }
+}
+
+#[test]
+fn charge_for_affix_comparison_and_actual_removal() {
+    let module = Engine::new().eval("import string; return string;").unwrap();
+    let member_map = module.as_module().unwrap();
+    let text = "a".repeat(34);
+    for side in ["prefix", "suffix"] {
+        for (operation, pattern, step, target) in [
+            ("has", "", 3, true.into()),
+            ("has", "a", 4, true.into()),
+            ("strip", "", 3, text.clone().into()),
+            ("strip", "z", 4, text.clone().into()),
+            ("strip", "a", 6, "a".repeat(33).into()),
+        ] {
+            let name = format!("{operation}_{side}");
+            let function = &member_map[name.as_str()];
+            let run = |max_step| {
+                Engine::with_limit(Limit {
+                    max_step,
+                    ..Limit::default()
+                })
+                .call(function, &[text.clone().into(), pattern.into()])
+            };
+            assert_eq!(run(step).unwrap(), target, "{name}");
+            assert_eq!(run(step - 1).unwrap_err().kind, ErrorKind::Limit, "{name}");
+        }
     }
 }

@@ -69,9 +69,7 @@ impl Budget<'_> {
                 let is_member = match (&left.data, &right.data) {
                     (_, Data::List(list)) => self.list_index(list, &left)?.is_some(),
                     (Data::String(key), Data::Map(map)) => self.map_has(map, key)?,
-                    (Data::String(substring), Data::String(text)) => {
-                        self.string_has(text, substring)?
-                    }
+                    (Data::String(substring), Data::String(text)) => self.string_has(text, substring)?,
                     (Data::Int(integer), Data::Range(range)) => {
                         // 升序和降序的半开范围都只排除原来的终点。
                         let low = range.start.min(range.end);
@@ -134,11 +132,7 @@ fn numeric_binary(operator: Binary, left: &Value, right: &Value) -> Option<Runti
             Remainder => left_number.checked_rem(right_number),
             _ => return None,
         };
-        return Some(
-            result
-                .map(Into::into)
-                .ok_or_else(|| Fault::runtime("integer overflow")),
-        );
+        return Some(result.map(Into::into).ok_or_else(|| Fault::runtime("integer overflow")));
     }
     let (left_number, right_number) = (left.as_f64()?, right.as_f64()?);
     let value = match operator {
@@ -169,10 +163,7 @@ fn finite(number: f64) -> RuntimeResult<Value> {
 pub(crate) fn unary(operator: Unary, value: &Value) -> RuntimeResult<Value> {
     match (operator, &value.data) {
         (Unary::Not, _) => Ok((!value.truthy()).into()),
-        (Unary::Negate, Data::Int(integer)) => Ok(integer
-            .checked_neg()
-            .ok_or_else(|| Fault::runtime("integer overflow"))?
-            .into()),
+        (Unary::Negate, Data::Int(integer)) => Ok(integer.checked_neg().ok_or_else(|| Fault::runtime("integer overflow"))?.into()),
         (Unary::Negate, Data::Float(float)) => Ok((-float).into()),
         _ => Err(Fault::runtime(format!(
             "cannot negate {}",

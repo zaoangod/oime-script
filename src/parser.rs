@@ -5,10 +5,7 @@ use std::{collections::HashSet, sync::Arc};
 use crate::{
     Error, ErrorKind, Location, MAX_NESTING, Value,
     lexer::{Token, TokenKind},
-    syntax::{
-        Binary, Binding, Block, Branch, Expression, ExpressionId, ExpressionKind, Statement,
-        StatementKind, Tree, Unary,
-    },
+    syntax::{Binary, Binding, Block, Branch, Expression, ExpressionId, ExpressionKind, Statement, StatementKind, Tree, Unary},
     value::Data,
 };
 
@@ -181,10 +178,7 @@ impl Parser<'_> {
             module.clone()
         };
         self.expect(&TokenKind::Semicolon, "expected ';' after import")?;
-        Ok(StatementKind::Import {
-            module: module.name,
-            alias,
-        })
+        Ok(StatementKind::Import { module: module.name, alias })
     }
 
     fn for_statement(&mut self) -> Result<StatementKind, Error> {
@@ -261,11 +255,7 @@ impl Parser<'_> {
         let value = self.expression(0)?;
         self.expect(&TokenKind::Semicolon, "expected ';' after assignment")?;
         Ok(Statement {
-            kind: StatementKind::Assign {
-                place,
-                operator,
-                value,
-            },
+            kind: StatementKind::Assign { place, operator, value },
             at,
         })
     }
@@ -298,8 +288,7 @@ impl Parser<'_> {
         loop {
             let at = self.token().at;
             if self.take(&TokenKind::LeftParen) {
-                let argument_list =
-                    self.parse_item_list(TokenKind::RightParen, |parser| parser.expression(0))?;
+                let argument_list = self.parse_item_list(TokenKind::RightParen, |parser| parser.expression(0))?;
                 left = self.add_expression(at, ExpressionKind::Call(left, argument_list));
             } else if self.take(&TokenKind::LeftBracket) {
                 let index = self.parse_inner_expression(TokenKind::RightBracket)?;
@@ -322,9 +311,9 @@ impl Parser<'_> {
                 // 两个分支都能继续解析同级的条件表达式，使 `? :` 右结合。
                 let then_value = self.expression(CONDITIONAL_PRECEDENCE)?;
                 if self.is_token(&TokenKind::Pipe) {
-                    return Err(self.error(
-                        "expected ':' in conditional expression. Use parentheses to pipe within a branch, as in 'ok ? (x |> f($)) : y'",
-                    ));
+                    return Err(
+                        self.error("expected ':' in conditional expression. Use parentheses to pipe within a branch, as in 'ok ? (x |> f($)) : y'")
+                    );
                 }
                 self.expect(&TokenKind::Colon, "expected ':' in conditional expression")?;
                 let else_value = self.expression(CONDITIONAL_PRECEDENCE)?;
@@ -380,19 +369,11 @@ impl Parser<'_> {
                 self.advance();
                 ExpressionKind::Literal(i64::MIN.into())
             }
-            TokenKind::Minus => {
-                ExpressionKind::Unary(Unary::Negate, self.expression(PREFIX_PRECEDENCE)?)
-            }
-            TokenKind::Not => {
-                ExpressionKind::Unary(Unary::Not, self.expression(PREFIX_PRECEDENCE)?)
-            }
+            TokenKind::Minus => ExpressionKind::Unary(Unary::Negate, self.expression(PREFIX_PRECEDENCE)?),
+            TokenKind::Not => ExpressionKind::Unary(Unary::Not, self.expression(PREFIX_PRECEDENCE)?),
             TokenKind::LeftParen if self.is_arrow_parameter() => return self.arrow_function(at),
-            TokenKind::LeftParen => {
-                ExpressionKind::Group(self.parse_inner_expression(TokenKind::RightParen)?)
-            }
-            TokenKind::LeftBracket => ExpressionKind::List(
-                self.parse_item_list(TokenKind::RightBracket, |parser| parser.expression(0))?,
-            ),
+            TokenKind::LeftParen => ExpressionKind::Group(self.parse_inner_expression(TokenKind::RightParen)?),
+            TokenKind::LeftBracket => ExpressionKind::List(self.parse_item_list(TokenKind::RightBracket, |parser| parser.expression(0))?),
             TokenKind::LeftBrace => ExpressionKind::Map(self.map()?),
             TokenKind::Fn => {
                 return Err(self.error_at(
@@ -482,11 +463,7 @@ impl Parser<'_> {
         let otherwise = loop {
             let condition = self.condition("expected '(' after 'if'")?;
             let body = self.block("expected '{' after if condition")?;
-            branch_list.push(Branch {
-                condition,
-                body,
-                at,
-            });
+            branch_list.push(Branch { condition, body, at });
             if self.take(&TokenKind::Else) {
                 if self.is_token(&TokenKind::If) {
                     at = self.token().at;
@@ -498,10 +475,7 @@ impl Parser<'_> {
             break vec![];
         };
         Ok(Statement {
-            kind: StatementKind::If {
-                branch_list,
-                otherwise,
-            },
+            kind: StatementKind::If { branch_list, otherwise },
             at: start,
         })
     }
@@ -510,11 +484,7 @@ impl Parser<'_> {
         self.expect(&end, "expected closing delimiter")?;
         Ok(value)
     }
-    fn parse_item_list<T>(
-        &mut self,
-        end: TokenKind,
-        mut item: impl FnMut(&mut Self) -> Result<T, Error>,
-    ) -> Result<Vec<T>, Error> {
+    fn parse_item_list<T>(&mut self, end: TokenKind, mut item: impl FnMut(&mut Self) -> Result<T, Error>) -> Result<Vec<T>, Error> {
         let mut item_list = vec![];
         while !self.take(&end) {
             item_list.push(item(self)?);
@@ -557,15 +527,11 @@ const PREFIX_PRECEDENCE: u8 = 10;
 fn chain_error(previous: Binary, next: Binary) -> Option<&'static str> {
     use Binary::*;
     match (previous, next) {
-        (Range(_), Range(_)) => {
-            Some("range operators cannot be chained; write each range with its own start and end")
-        }
+        (Range(_), Range(_)) => Some("range operators cannot be chained; write each range with its own start and end"),
         (
             Equal | NotEqual | LessThan | LessOrEqual | GreaterThan | GreaterOrEqual | In,
             Equal | NotEqual | LessThan | LessOrEqual | GreaterThan | GreaterOrEqual | In,
-        ) => Some(
-            "comparisons cannot be chained; use parentheses or combine comparisons with '&&' or '||', for example '0 <= n && n < 10'",
-        ),
+        ) => Some("comparisons cannot be chained; use parentheses or combine comparisons with '&&' or '||', for example '0 <= n && n < 10'"),
         _ => None,
     }
 }

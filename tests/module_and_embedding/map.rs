@@ -139,12 +139,7 @@ return [base, insert_result, replace_result, remove_result, missing_key_result =
     );
     assert_eq!(
         part_list[1],
-        Value::map([
-            ("a", 1.into()),
-            ("b", 2.into()),
-            ("c", 3.into()),
-            ("nil", Value::NULL),
-        ]),
+        Value::map([("a", 1.into()), ("b", 2.into()), ("c", 3.into()), ("nil", Value::NULL),]),
         "insert_result"
     );
     assert_eq!(
@@ -210,10 +205,7 @@ fn preserve_merge_and_comparison_cost_on_key_overlap() {
         ([empty, map.clone()], 7),
         ([map.clone(), map.clone()], 7),
         (
-            [
-                Value::map([("a", 10.into()), ("b", 20.into())]),
-                map.clone(),
-            ],
+            [Value::map([("a", 10.into()), ("b", 20.into())]), map.clone()],
             7,
         ),
         ([Value::map([("b", 99.into())]), map.clone()], 7),
@@ -247,10 +239,7 @@ fn keep_left_key_and_right_value_on_large_merge() {
     let merge = engine.eval("import map; return map.merge;").unwrap();
     let left_key = Arc::<str>::from("shared");
     let right_key = Arc::<str>::from("shared");
-    let left = Value::map([
-        (left_key.clone(), Value::map([("old", 1.into())])),
-        ("left_only".into(), 2.into()),
-    ]);
+    let left = Value::map([(left_key.clone(), Value::map([("old", 1.into())])), ("left_only".into(), 2.into())]);
     let right = Value::map(
         (0..16)
             .map(|index| (Arc::<str>::from(format!("key_{index:02}")), index.into()))
@@ -327,14 +316,9 @@ return [pick_result, omit_result];
 fn preserve_input_and_budget_on_sparse_omit() {
     let engine = Engine::new();
     let omit = engine.eval("import map; return map.omit;").unwrap();
-    let pair_list: Vec<_> = (0..16)
-        .map(|index| (format!("key_{index:02}"), Value::from(index)))
-        .collect();
+    let pair_list: Vec<_> = (0..16).map(|index| (format!("key_{index:02}"), Value::from(index))).collect();
     let source = Value::map(pair_list.iter().cloned());
-    let argument_list = [
-        source.clone(),
-        Value::list(["key_03".into(), "missing".into(), "key_03".into()]),
-    ];
+    let argument_list = [source.clone(), Value::list(["key_03".into(), "missing".into(), "key_03".into()])];
     let call = |max_step, argument_list: &[Value]| {
         Engine::with_limit(Limit {
             max_step,
@@ -421,11 +405,7 @@ return [config, default_config];
     );
     assert_eq!(
         part_list[1],
-        Value::map([
-            ("debug", false.into()),
-            ("lang", "zh".into()),
-            ("theme", "light".into()),
-        ]),
+        Value::map([("debug", false.into()), ("lang", "zh".into()), ("theme", "light".into()),]),
         "default_config"
     );
 }

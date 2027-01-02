@@ -12,34 +12,30 @@ use crate::{
 
 pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
     &builtin("math.min", Arity::Exact(2), |context, argument_list| {
-        extremum(context, argument_list, Ordering::Greater, "math.min")
+        extremum(context, argument_list, Ordering::Greater)
     }),
     &builtin("math.max", Arity::Exact(2), |context, argument_list| {
-        extremum(context, argument_list, Ordering::Less, "math.max")
+        extremum(context, argument_list, Ordering::Less)
     }),
     &builtin("math.clamp", Arity::Exact(3), clamp),
     &builtin("math.abs", Arity::Exact(1), abs),
-    &builtin("math.floor", Arity::Exact(1), |_, argument_list| {
-        round_number(&argument_list[0], f64::floor, "math.floor")
+    &builtin("math.floor", Arity::Exact(1), |context, argument_list| {
+        round_number(&argument_list[0], f64::floor, context.name)
     }),
-    &builtin("math.ceil", Arity::Exact(1), |_, argument_list| {
-        round_number(&argument_list[0], f64::ceil, "math.ceil")
+    &builtin("math.ceil", Arity::Exact(1), |context, argument_list| {
+        round_number(&argument_list[0], f64::ceil, context.name)
     }),
-    &builtin("math.round", Arity::Exact(1), |_, argument_list| {
-        round_number(&argument_list[0], f64::round, "math.round")
+    &builtin("math.round", Arity::Exact(1), |context, argument_list| {
+        round_number(&argument_list[0], f64::round, context.name)
     }),
 ];
 
-fn extremum(
-    context: &mut Context<'_, '_>,
-    argument_list: &[Value],
-    select_right_if: Ordering,
-    name: &str,
-) -> RuntimeResult<Value> {
+fn extremum(context: &mut Context<'_, '_>, argument_list: &[Value], select_right_if: Ordering) -> RuntimeResult<Value> {
     let (left, right) = (&argument_list[0], &argument_list[1]);
     let order = context.budget().compare(left, right)?.ok_or_else(|| {
         Fault::runtime(format!(
-            "{name} cannot compare {} and {}",
+            "{} cannot compare {} and {}",
+            context.name,
             left.type_name(),
             right.type_name()
         ))
@@ -73,10 +69,7 @@ fn clamp(_context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResu
 
 fn abs(_context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     match argument_list[0].data {
-        Data::Int(value) => value
-            .checked_abs()
-            .map(Into::into)
-            .ok_or_else(|| Fault::runtime("integer overflow")),
+        Data::Int(value) => value.checked_abs().map(Into::into).ok_or_else(|| Fault::runtime("integer overflow")),
         Data::Float(value) => Ok(value.abs().into()),
         _ => Err(Fault::runtime("math.abs expects a number")),
     }

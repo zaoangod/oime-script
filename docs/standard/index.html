@@ -6,7 +6,7 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>oime-script 标准库文档</title>
     <style>
-:root {
+        :root {
   --bg: #ffffff;
   --bg-panel: #ffffff;
   --bg-surface: #f7f5f1;
@@ -970,8 +970,7 @@ tr.highlight-row .priority-pill {
             <a class="mobile-doc-link active" href="#top">标准库</a>
         </nav>
         <div class="sidebar-label">目录</div>
-        <ul class="toc-list" id="tocList">
-<li><a class="toc-link" href="#sec-global"><span class="toc-num">01</span><span>全局函数（免导入）</span></a>
+        <ul class="toc-list" id="tocList"><li><a class="toc-link" href="#sec-global"><span class="toc-num">01</span><span>全局函数（免导入）</span></a>
 </li>
 <li><a class="toc-link" href="#sec-list"><span class="toc-num">02</span><span>标准库 list</span></a>
 <ul class="toc-sub">
@@ -1000,13 +999,11 @@ tr.highlight-row .priority-pill {
 </ul>
 </li>
 <li><a class="toc-link" href="#sec-math"><span class="toc-num">05</span><span>标准库 math</span></a>
-</li>
-        </ul>
+</li></ul>
     </aside>
     <main class="main" id="top">
         <article class="content">
-            <header class="hero">
-<h1>oime-script <span class="nowrap">全局函数</span>与标准库参考</h1>
+            <header class="hero"><h1>oime-script <span class="nowrap">全局函数</span>与标准库参考</h1>
 <p>新建引擎提供四个全局函数和四个标准库模块。全局函数可直接调用。模块需在脚本开头导入，例如 <code>import list as sequence;</code> 后即可调用 <code>sequence.map</code>。表中方括号表示可省略的实参。</p>
 <p>导入别名只改变脚本中的模块名。例如 <code>import list as sequence;</code> 后，<code>to_string(sequence.slice)</code> 仍返回 <code>'&lt;builtin list.slice&gt;'</code>，参数数量错误也会显示 <code>list.slice</code>。</p>
 <nav aria-label="模块速览" class="meta-strip">
@@ -1015,9 +1012,8 @@ tr.highlight-row .priority-pill {
 <a href="#sec-map">map 12</a>
 <a href="#sec-string">string 22</a>
 <a href="#sec-math">math 7</a>
-</nav>
-            </header>
-<section class="doc-section" id="sec-global">
+</nav></header>
+            <section class="doc-section" id="sec-global">
 <h2><span class="sec-badge">01</span> <span>全局函数（免导入）</span></h2>
 <p>以下函数可按名称调用，也可作为回调传入。内置和宿主注册的全局函数名均为只读，脚本不能重新赋值或声明同名函数。宿主可注册模块和全局绑定，也可用 <code>Engine::remove_module</code> 移除模块。</p>
 <div class="table-wrap"><table><thead><tr><th>调用</th><th>参数</th><th>返回</th><th>说明</th></tr></thead><tbody>
@@ -1046,12 +1042,12 @@ return [sequence.join(part_list, &#39;, &#39;), to_string(part_list), length(&#3
 <li>列表操作保留原列表的值。要保留修改结果，将返回值赋给变量，例如 <code>item_list = list.push(item_list, value);</code>。</li>
 <li>当 <code>item_list</code> 独占存储时，<code>item_list = list.push(item_list, value)</code> 可以复用列表。每次追加仍按结果长度扣费。批量生成连续整数可用 <code>list.from(0..n)</code>，只需一次展开。</li>
 <li><code>list.join</code> 和 <code>list.sort</code> 校验顶层参数后先扣除遍历所需的步数。若步数不足，直接返回 <code>Limit</code>，不会继续检查各元素的类型或拼接长度。</li>
-<li><code>list.sort_by</code> 按输入顺序计算所有排序键，随后检查键能否相互比较。若某次回调本身报错，执行立即停止。</li>
+<li><code>list.map</code> 和 <code>list.sort_by</code> 按输入顺序对每项调用一次回调。回调报错时立即停止。<code>list.sort_by</code> 拿到全部排序键后再检查它们能否相互比较。</li>
 <li><code>slice</code>、<code>take</code> 和 <code>drop</code> 选中整个列表时，共享原列表的存储。执行预算仍按选中的元素数扣除。</li>
 <li><code>list.from(range)</code> 在展开整数范围前检查长度和步数。若无法为这些元素预留列表缓冲区，返回 <code>Limit</code> 错误。</li>
 <li><strong>首参统一为列表</strong>：除 <code>list.from(iterable)</code> 外，所有函数均将 <code>List</code> 作为第一个参数。</li>
 <li>回调可以是脚本、内置或宿主函数。逐项操作传入一个元素，<code>reduce</code> 传入累积值和当前元素，<code>apply</code> 把整个列表展开成一次调用的实参。谓词结果仅在 <code>false</code> 或 <code>null</code> 时为假。回调出错时，宿主先读 <code>Error::location</code> 定位错误，再查看外层脚本调用者。没有外层调用者时，<code>Error::trace</code> 为空。</li>
-<li><code>list.index</code> 返回下标或 <code>null</code>，其中下标 <code>0</code> 为真。<code>list.find</code> 返回匹配的元素。当元素本身为 <code>false</code> 或 <code>null</code> 时，要判断是否存在匹配项可用 <code>list.any</code>。</li>
+<li><code>list.index</code> 返回下标或 <code>null</code>，其中下标 <code>0</code> 为真。<code>find</code>、<code>any</code> 和 <code>all</code> 逐项扣费，结果一旦确定就停止。<code>find</code> 返回匹配的元素，即使该元素是 <code>false</code> 或 <code>null</code>。只需判断是否匹配时用 <code>any</code>。</li>
 <li>即使列表为空，逐项回调也必须是函数，参数个数只在实际调用时检查。<code>list.map([], () =&gt; 1)</code> 返回 <code>[]</code>。<code>list.apply([], f)</code> 仍会调用一次 <code>f()</code>。</li>
 <li><strong>预算与上限</strong>：遍历、排序、深比较、拼接与高阶回调共用本次执行的 <code>Budget</code>，并遵守 <code>max_collection_len</code> 与 <code>max_string_byte</code>。脚本回调占用 <code>max_call_depth</code> 中的一帧。内置调用单独计数，最多同时活跃 64 层。</li>
 </ul>
@@ -1149,7 +1145,7 @@ return map.transform(group_map, (category, row_list) =&gt; list.sum(list.map(row
 <li>当 <code>m</code> 独占存储时，<code>m = map.set(m, key, value)</code> 可以复用映射。每次更新仍按结果键数扣费。需要一次构造多个键时，可用 <code>map.from(pair_list)</code>。</li>
 <li><code>map.merge(a, b)</code> 校验两个映射后，先按 <code>b</code> 的键数扣除遍历所需的步数。若步数不足，直接返回 <code>Limit</code>。随后按合并结果的键数扣费。右侧的键数达到左侧两倍时，可以复制右侧映射，再合入左侧条目。</li>
 <li><code>map.omit(m, key_list)</code> 排除少量键时复制原映射，再逐个删除请求的不同键。扣费包含请求的键及其字节数、原映射和结果映射的键数。</li>
-<li><code>map.pick</code> 和 <code>map.omit</code> 都忽略缺失键。重复请求同一个键只影响一次结果，但每次请求都要检查键类型并按键的字节数扣费。</li>
+<li><code>map.pick</code> 和 <code>map.omit</code> 都忽略缺失键。先按请求的键数扣费，再依次检查每个键的类型并按其字节数扣费。重复键逐次计费，只影响一次结果。</li>
 <li><strong>首参统一为映射</strong>：除 <code>map.from(source)</code> 外，所有函数均将 <code>Map</code> 作为第一个参数，适合与 <code>|&gt;</code> + <code>$</code> 管道组合。</li>
 <li><strong>高阶回调</strong>：<code>map.filter</code> 与 <code>map.transform</code> 按键字典序依次调用回调，统一传入双参 <code>(k, v)</code>（与 <code>for (k, v in m)</code> 一致；不关心键时可写作 <code>(_, v) =&gt; ...</code>）；谓词按语言统一真值规则判断；回调出错时保留完整脚本调用栈。</li>
 <li>即使映射为空，回调也必须是函数。只有实际传入键值对时才检查回调的参数个数。</li>
@@ -1246,6 +1242,7 @@ return [map.get(config, &#39;theme&#39;), &#39;extra&#39; in config, pass_map, f
 <tr><td><code>string.lower(s)</code></td><td><code>1</code></td><td><code>String</code></td><td>转为 Unicode 小写（支持希腊词尾西格玛等规则，受 <code>max_string_byte</code> 限制）</td></tr>
 </tbody></table>
 </div><h3 id="sec-string-query">4.2 查询与判断</h3>
+<p><code>has_prefix</code>、<code>has_suffix</code>、<code>strip_prefix</code> 和 <code>strip_suffix</code> 比较时按原文与前后缀中较短者的字节数扣费。空前后缀总能匹配。两个 <code>strip</code> 函数仅在实际移除内容时按结果字节数额外扣费，否则复用原字符串。</p>
 <p>用 <code>substring in s</code> 判断字符串是否包含子串，无需导入模块。空串总能匹配。</p>
 <div class="table-wrap"><table><thead><tr><th>调用</th><th>参数</th><th>返回</th><th>说明</th></tr></thead><tbody>
 <tr><td><code>string.has_prefix(s, prefix)</code></td><td><code>2</code></td><td><code>Bool</code></td><td>判断 <code>s</code> 是否以 <code>prefix</code> 开头</td></tr>
@@ -1354,7 +1351,7 @@ return [
     </main>
 </div>
 <script>
-(function () {
+    (function () {
   // 1. Theme toggle
   const root = document.documentElement;
   const themeButton = document.getElementById('themeButton');

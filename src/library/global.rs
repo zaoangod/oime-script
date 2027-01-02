@@ -9,9 +9,9 @@ use crate::{
 };
 
 pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
+    &builtin("type", Arity::Exact(1), type_of),
     &builtin("length", Arity::Exact(1), length),
     &builtin("to_string", Arity::Exact(1), to_string),
-    &builtin("type", Arity::Exact(1), type_of),
     &builtin("assert", Arity::Range(1, 2), assert_condition),
 ];
 
@@ -31,9 +31,7 @@ fn length(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResu
             ));
         }
     };
-    Ok(i64::try_from(count)
-        .map_err(|_| Fault::runtime("length exceeds integer range"))?
-        .into())
+    Ok(i64::try_from(count).map_err(|_| Fault::runtime("length exceeds integer range"))?.into())
 }
 
 fn to_string(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
@@ -50,14 +48,9 @@ fn type_of(_context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeRe
     Ok(argument_list[0].type_name().into())
 }
 
-fn assert_condition(
-    context: &mut Context<'_, '_>,
-    argument_list: &[Value],
-) -> RuntimeResult<Value> {
+fn assert_condition(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let message = match argument_list.get(1) {
-        Some(value) => value
-            .as_str()
-            .ok_or_else(|| Fault::runtime("assert expects a string message"))?,
+        Some(value) => value.as_str().ok_or_else(|| Fault::runtime("assert expects a string message"))?,
         None => "assertion failed",
     };
     if argument_list[0].truthy() {

@@ -172,13 +172,7 @@ fn reject_old_global_name() {
 #[test]
 fn report_assert_failure_at_call_site() {
     let engine = Engine::new();
-    for call in [
-        "assert(true)",
-        "assert(0, 'ok')",
-        "assert('')",
-        "assert([])",
-        "assert({})",
-    ] {
+    for call in ["assert(true)", "assert(0, 'ok')", "assert('')", "assert([])", "assert({})"] {
         assert_eq!(
             engine.eval(&format!("return {call};")).unwrap(),
             Value::NULL,
@@ -295,10 +289,7 @@ fn isolate_sibling_on_child_update() {
     );
     assert_eq!(
         result,
-        Value::list([
-            Value::list([1.into(), 5.into()]),
-            Value::list([3.into(), 2.into()]),
-        ])
+        Value::list([Value::list([1.into(), 5.into()]), Value::list([3.into(), 2.into()]),])
     );
 }
 
@@ -380,9 +371,7 @@ fn update_local_copy_of_global_in_loop() {
         Value::list([10.into(), 10.into(), 13.into(), 13.into()])
     );
     assert_eq!(
-        engine
-            .eval("return [base, summary.score_list[0]];")
-            .unwrap(),
+        engine.eval("return [base, summary.score_list[0]];").unwrap(),
         Value::list([10.into(), 10.into()])
     );
 }

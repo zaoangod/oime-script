@@ -42,7 +42,7 @@ return scale(3);
 
 `Engine::with_limit` 分别构建[全局函数表](../src/library/global.rs)和[模块表](../src/library/standard.rs)。初始模块表包含 `list`、`map`、`math` 和 `string`。虚拟机执行 `import` 时才查找模块，因此宿主可以在编译后、运行前注册或移除模块。
 
-每个库的 `FUNCTION_LIST` 集中声明函数全名、参数数量和回调。[function_map](../src/library.rs) 用全名的最后一段作为查找键。例如 `list.slice` 用 `slice` 注册，诊断仍显示 `list.slice`。各引擎独立构建映射，共享静态函数对象。`list.push` 和 `map.set` 保留具名静态对象，供虚拟机识别可复用集合存储的调用。
+每个库的 `FUNCTION_LIST` 集中声明函数全名、参数数量和回调。[function_map](../src/library.rs) 用全名的最后一段作为查找键。例如 `list.slice` 用 `slice` 注册，诊断仍显示 `list.slice`。内置回调通过 `Context::name` 取得注册全名，参数错误沿用该名称。各引擎独立构建映射，共享静态函数对象。`list.push` 和 `map.set` 保留具名静态对象，供虚拟机识别可复用集合存储的调用。
 
 `Program` 的入口闭包在运行时从引擎取得全局表。每次 `Engine::run` 都创建新的虚拟机，初始化操作数栈、帧栈、预算与导出表。示例的执行顺序如下。[运行入口](../src/lib.rs) · [指令执行](../src/vm.rs)
 
@@ -62,6 +62,8 @@ return scale(3);
 ## 值、限额与错误
 
 **路径更新。** 列表和映射通过 `Arc` 共享底层存储。例如 `row.item_list[i].price += n;` 先读取根值 `row`，从左到右求出路径中的键，再求右侧的值。此时虚拟机释放局部槽位对旧根值的引用，操作数栈仍持有根值。`Budget::update` 沿路径从独占的父容器中暂时移出子值，保留键和子值的原边界。遇到共享容器时只克隆子值的引用。完成加法后从叶到根写回，独占容器复用存储，共享容器按需复制，两者按相同的集合长度扣费。全部检查成功后，`Update` 写回新根。失败时丢弃临时路径，持有旧值的变量和闭包始终能读取原价格。[值表示](../src/value.rs) · [路径更新](../src/runtime/update.rs) · [写回指令](../src/vm.rs)
+
+**标准库参数。** [公共校验函数](../src/library/standard.rs) 检查切片端点、非负整数和回调。列表按元素数换算下标，字符串按 Unicode 标量换算。`take` 和 `drop` 把数量限制在列表长度内，`repeat` 则在分配前检查结果字节数。短路遍历与完整遍历分别计费，`list.find`、`list.any` 和 `list.all` 只为实际访问的元素及相应回调扣费。
 
 **标准库更新。** 对 `item_list = list.push(item_list, item)` 和 `m = m |> map.set($, key, value)` 这类调用，虚拟机在所有参数求值后按内置函数的身份选择更新路径。`Frame::release_input_before_store` 只查看接下来连续的 `ClearPipe` 和紧随其后的一条 `Store`。当槽位与输入共享同一块存储时，虚拟机可以提前释放这个引用。只要还有快照或其他参数持有旧值，写入就会复制。两条路径都按完整结果长度扣费。`map.set` 与路径赋值共用 [Budget::set_map_entry](../src/runtime/update.rs)，先检查键的字节数，再按写入后的映射长度扣费。[列表](../src/library/standard/list.rs) · [映射](../src/library/standard/map.rs)
 

@@ -32,14 +32,7 @@ return [alias(6), echo(41), noop(), fallthrough(), early(true), early(false)];
 "#;
     assert_eq!(
         eval(source),
-        Value::list([
-            720.into(),
-            42.into(),
-            Value::NULL,
-            Value::NULL,
-            Value::NULL,
-            9.into(),
-        ])
+        Value::list([720.into(), 42.into(), Value::NULL, Value::NULL, Value::NULL, 9.into(),])
     );
 }
 
@@ -141,9 +134,7 @@ return [
     );
     // Single-parameter arrow with trailing comma & expression comparisons
     assert_eq!(
-        eval(
-            "identity = (a,) => a; is_one = (a) => a == 1; return [identity(9), is_one(1), is_one(2)];"
-        ),
+        eval("identity = (a,) => a; is_one = (a) => a == 1; return [identity(9), is_one(1), is_one(2)];"),
         Value::list([9.into(), true.into(), false.into()])
     );
     // Compound path assignment evaluates index expression exactly once
@@ -151,14 +142,11 @@ return [
     let pick_count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let callback_pick_count = pick_count.clone();
     engine.register_fn("pick", 0, move |_| {
-        let call_number =
-            callback_pick_count.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+        let call_number = callback_pick_count.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
         Ok((call_number as i64).into())
     });
     assert_eq!(
-        engine
-            .eval("m = {a: [10, 20, 30]}; m.a[pick()] += 5; return m.a;")
-            .unwrap(),
+        engine.eval("m = {a: [10, 20, 30]}; m.a[pick()] += 5; return m.a;").unwrap(),
         Value::list([10.into(), 25.into(), 30.into()])
     );
     assert_eq!(pick_count.load(std::sync::atomic::Ordering::Relaxed), 1);
@@ -271,9 +259,7 @@ fn check_function_scope_initialization_and_call_order() {
     assert!(error.message.contains("uninitialized"), "{error}");
 
     // Closure capturing an uninitialized slot fails when called, even if assigned later
-    let error = engine
-        .eval("if (false) { x = 1; } f = () => x; x = 99; return f();")
-        .unwrap_err();
+    let error = engine.eval("if (false) { x = 1; } f = () => x; x = 99; return f();").unwrap_err();
     assert_eq!(error.kind, ErrorKind::Runtime);
     assert!(error.message.contains("uninitialized"), "{error}");
 
@@ -304,10 +290,7 @@ fn check_function_scope_initialization_and_call_order() {
     let log = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
     let callback_log = log.clone();
     order_engine.register_fn("record", 1, move |argument_list| {
-        let label = argument_list[0]
-            .as_str()
-            .ok_or("expected string")?
-            .to_owned();
+        let label = argument_list[0].as_str().ok_or("expected string")?.to_owned();
         callback_log.lock().unwrap().push(label.clone());
         Ok(label.into())
     });

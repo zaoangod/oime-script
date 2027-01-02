@@ -19,9 +19,7 @@ mod math;
 mod string;
 
 fn assert_module_member_list(name: &str, target: &[&str]) {
-    let module = Engine::new()
-        .eval(&format!("import {name}; return {name};"))
-        .unwrap();
+    let module = Engine::new().eval(&format!("import {name}; return {name};")).unwrap();
     assert!(module.is_module());
     let member_map = module.as_module().unwrap();
     let member_name_list: Vec<_> = member_map.keys().map(AsRef::as_ref).collect();
@@ -43,9 +41,7 @@ fn preserve_builtin_identity_and_name_across_engine_and_alias() {
             .eval("import list; import map; return [length, list.push, map.set, list.map];")
             .unwrap()
     );
-    let error = engine
-        .eval("import list as sequence; sequence.slice([]);")
-        .unwrap_err();
+    let error = engine.eval("import list as sequence; sequence.slice([]);").unwrap_err();
     assert_eq!(error.kind, ErrorKind::Runtime);
     assert_eq!(error.message, "list.slice expects 2 to 3 arguments, got 1");
 }
@@ -58,10 +54,7 @@ fn remove_one_standard_module_in_isolation() {
         assert!(engine.has_module(module_to_remove));
         assert!(engine.remove_module(module_to_remove));
         assert_eq!(
-            engine
-                .eval(&format!("import {module_to_remove};"))
-                .unwrap_err()
-                .kind,
+            engine.eval(&format!("import {module_to_remove};")).unwrap_err().kind,
             ErrorKind::Runtime
         );
         for name in name_list {
@@ -157,9 +150,7 @@ return 'init-ok';
         "B:2?".into()
     );
     assert_eq!(
-        engine
-            .call(first_module.get("get_version").unwrap(), &[])
-            .unwrap(),
+        engine.call(first_module.get("get_version").unwrap(), &[]).unwrap(),
         2.into()
     );
     assert_eq!(tick_count.load(Ordering::Relaxed), 2);
@@ -185,11 +176,7 @@ return 'init-ok';
 
     // Early top-level return preserves exports registered before returning.
     let early = engine
-        .run(
-            &engine
-                .compile("export a = 1; if (true) { return 99; } export b = 2;")
-                .unwrap(),
-        )
+        .run(&engine.compile("export a = 1; if (true) { return 99; } export b = 2;").unwrap())
         .unwrap();
     assert_eq!(early.value(), &99.into());
     assert_eq!(early.get("a"), Some(&1.into()));
@@ -208,23 +195,13 @@ fn run_score_report_within_default_budget() {
         .unwrap();
     engine.register_module_export("text", &engine.run(&text).unwrap());
     engine.register_module("rule", |rule| {
-        rule.set("pass_score", 60)
-            .set("pass_label", "pass")
-            .set("fail_label", "retry");
+        rule.set("pass_score", 60).set("pass_label", "pass").set("fail_label", "retry");
     });
-    let program = engine
-        .compile_with_name(include_str!("../examples/report.ime"), "report.ime")
-        .unwrap();
+    let program = engine.compile_with_name(include_str!("../examples/report.ime"), "report.ime").unwrap();
     let module = engine.run(&program).unwrap();
 
     let score_list = Value::list([85, 52, 60].into_iter().cycle().take(500).map(Value::from));
-    let target = Value::list(
-        ["PASS-85", "RETRY-52", "PASS-60"]
-            .into_iter()
-            .cycle()
-            .take(500)
-            .map(Value::from),
-    );
+    let target = Value::list(["PASS-85", "RETRY-52", "PASS-60"].into_iter().cycle().take(500).map(Value::from));
     assert_eq!(module.call("report", &[score_list]).unwrap(), target);
 
     let range = engine.eval("return 59..=60;").unwrap();
@@ -294,11 +271,7 @@ export numeric;
 
     // Removing module doesn't affect already-initialized modules, only future imports.
     let consumer_module = consumer
-        .run(
-            &consumer
-                .compile("import helper; export fn run() { return helper.compute(2); }")
-                .unwrap(),
-        )
+        .run(&consumer.compile("import helper; export fn run() { return helper.compute(2); }").unwrap())
         .unwrap();
     assert!(consumer.remove_module("helper"));
     assert!(!consumer.has_module("helper"));
@@ -360,12 +333,7 @@ return [with_parameter(5), with_local(), with_loop_pair(), type(math)];
 "#,
             )
             .unwrap(),
-        Value::list([
-            6.into(),
-            10.into(),
-            Value::list(["a".into(), 10.into()]),
-            "Module".into(),
-        ])
+        Value::list([6.into(), 10.into(), Value::list(["a".into(), 10.into()]), "Module".into(),])
     );
 
     // Runtime module errors
@@ -387,24 +355,15 @@ return [with_parameter(5), with_local(), with_loop_pair(), type(math)];
 
     // Flexible arity errors
     assert_eq!(
-        provider
-            .eval("import arithmetic; arithmetic.add(1);")
-            .unwrap_err()
-            .kind,
+        provider.eval("import arithmetic; arithmetic.add(1);").unwrap_err().kind,
         ErrorKind::Runtime
     );
     assert_eq!(
-        provider
-            .eval("import arithmetic; arithmetic.add(1, 2, 3, 4);")
-            .unwrap_err()
-            .kind,
+        provider.eval("import arithmetic; arithmetic.add(1, 2, 3, 4);").unwrap_err().kind,
         ErrorKind::Runtime
     );
     assert_eq!(
-        provider
-            .eval("import arithmetic; arithmetic.sum();")
-            .unwrap_err()
-            .kind,
+        provider.eval("import arithmetic; arithmetic.sum();").unwrap_err().kind,
         ErrorKind::Runtime
     );
 }
@@ -460,18 +419,12 @@ fn check_trace_host_error_and_value_accessor() {
         3.into()
     );
     assert_eq!(
-        engine
-            .call(&length_function, &[])
-            .unwrap_err()
-            .source_name
-            .as_ref(),
+        engine.call(&length_function, &[]).unwrap_err().source_name.as_ref(),
         "<host>"
     );
     engine.set_global("config", Value::map([("a", 1.into())]));
     assert_eq!(
-        engine
-            .eval("copy = config; copy.a = 9; return copy.a;")
-            .unwrap(),
+        engine.eval("copy = config; copy.a = 9; return copy.a;").unwrap(),
         9.into()
     );
     assert_eq!(engine.eval("return config.a;").unwrap(), 1.into());
@@ -516,4 +469,44 @@ fn panic_on_invalid_module_arity_range() {
     engine.register_module("m", |builder| {
         builder.register_fn_with_arity("bad", Arity::Range(2, 0), |_| Ok(Value::NULL));
     });
+}
+
+#[test]
+fn preserve_argument_error_order_and_builtin_name_under_alias() {
+    let engine = Engine::new();
+    for (module, call, requirement) in [
+        ("list", "take([], -1)", "a non-negative integer count"),
+        ("list", "drop([], 1.0)", "a non-negative integer count"),
+        ("list", "slice([], null, false)", "integer start index"),
+        ("list", "all([], 1)", "a callable function, got Int"),
+        ("string", "slice('', 0, false)", "integer end index"),
+        ("string", "repeat('', -1)", "a non-negative integer count"),
+        (
+            "string",
+            "replace('', '', '', -1)",
+            "a non-negative integer count",
+        ),
+        (
+            "string",
+            "pad_end('', -1, '')",
+            "a non-negative integer width",
+        ),
+        ("string", "strip_suffix('', 1)", "a string suffix"),
+        ("string", "has_prefix(0, 1)", "a string as first argument"),
+        ("string", "last_index('', 1)", "a string substring"),
+        ("map", "remove({}, 0)", "a string key"),
+        ("map", "pick({}, [0])", "a list of string keys"),
+        ("map", "omit({}, false)", "a list of string keys"),
+        ("math", "round('1')", "a number"),
+    ] {
+        let source = format!("import {module} as lib; lib.{call};");
+        let error = engine.eval(&source).expect_err(call);
+        let (name, _) = call.split_once('(').unwrap();
+        assert_eq!(error.kind, ErrorKind::Runtime, "{call}");
+        assert_eq!(
+            error.message,
+            format!("{module}.{name} expects {requirement}"),
+            "{call}"
+        );
+    }
 }

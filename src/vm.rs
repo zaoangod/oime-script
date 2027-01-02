@@ -17,6 +17,8 @@ const MAX_BUILTIN_DEPTH: usize = 64;
 /// 供内置函数访问当前执行预算并回调脚本/宿主函数的受限上下文。
 pub(crate) struct Context<'vm, 'engine> {
     vm: &'vm mut VirtualMachine<'engine>,
+    /// 当前内置函数的注册全名。导入别名和嵌套回调不改变各自的诊断名称。
+    pub(crate) name: &'static str,
 }
 
 impl<'engine> Context<'_, 'engine> {
@@ -24,11 +26,7 @@ impl<'engine> Context<'_, 'engine> {
         &mut self.vm.budget
     }
 
-    pub(crate) fn call(
-        &mut self,
-        function: &Value,
-        argument_list: &[Value],
-    ) -> RuntimeResult<Value> {
+    pub(crate) fn call(&mut self, function: &Value, argument_list: &[Value]) -> RuntimeResult<Value> {
         self.vm.call(function, argument_list)
     }
 }
@@ -78,12 +76,7 @@ impl Frame {
     }
 }
 
-pub(crate) fn execute(
-    engine: &Engine,
-    function: &Value,
-    argument_list: &[Value],
-    origin: &Arc<str>,
-) -> Result<(Value, ValueMap), Error> {
+pub(crate) fn execute(engine: &Engine, function: &Value, argument_list: &[Value], origin: &Arc<str>) -> Result<(Value, ValueMap), Error> {
     let mut machine = VirtualMachine {
         engine,
         budget: Budget::new(&engine.limit),
@@ -94,9 +87,7 @@ pub(crate) fn execute(
         builtin_depth: 0,
         export_map: ValueMap::new(),
     };
-    let value = machine
-        .call(function, argument_list)
-        .map_err(|fault| machine.diagnostic(fault, origin))?;
+    let value = machine.call(function, argument_list).map_err(|fault| machine.diagnostic(fault, origin))?;
     Ok((value, machine.export_map))
 }
 
@@ -149,12 +140,7 @@ impl VirtualMachine<'_> {
         error
     }
 
-    fn prepare_call(
-        &mut self,
-        name: &str,
-        arity: Arity,
-        argument_list: &[Value],
-    ) -> RuntimeResult<()> {
+    fn prepare_call(&mut self, name: &str, arity: Arity, argument_list: &[Value]) -> RuntimeResult<()> {
         if !arity.is_valid_count(argument_list.len()) {
             return Err(Fault::runtime(format!(
                 "{name} expects {}, got {}",
@@ -169,12 +155,7 @@ impl VirtualMachine<'_> {
         Ok(())
     }
 
-    fn push_frame(
-        &mut self,
-        function: &Value,
-        closure: &Closure,
-        argument_list: &[Value],
-    ) -> RuntimeResult<()> {
+    fn push_frame(&mut self, function: &Value, closure: &Closure, argument_list: &[Value]) -> RuntimeResult<()> {
         if self.frame_stack.len() >= self.budget.limit.max_call_depth {
             return Err(Fault::limit("script call depth limit exceeded"));
         }
@@ -190,12 +171,7 @@ impl VirtualMachine<'_> {
         for (slot, argument) in local_slot_list.iter_mut().zip(argument_list) {
             *slot = Some(argument.clone());
         }
-        for ((_, slot), value) in closure
-            .chunk
-            .capture_slot_list
-            .iter()
-            .zip(&closure.capture_list)
-        {
+        for ((_, slot), value) in closure.chunk.capture_slot_list.iter().zip(&closure.capture_list) {
             local_slot_list[*slot] = value.clone();
         }
         if let Some(slot) = closure.chunk.self_slot {
@@ -231,22 +207,14 @@ impl VirtualMachine<'_> {
         Ok(())
     }
 
-    fn prepare_builtin(
-        &mut self,
-        builtin: &BuiltinFunction,
-        argument_list: &[Value],
-    ) -> RuntimeResult<()> {
+    fn prepare_builtin(&mut self, builtin: &BuiltinFunction, argument_list: &[Value]) -> RuntimeResult<()> {
         if self.builtin_depth >= MAX_BUILTIN_DEPTH {
             return Err(Fault::limit("builtin call depth limit exceeded"));
         }
         self.prepare_call(builtin.name, builtin.arity, argument_list)
     }
 
-    fn invoke_with_input_transfer(
-        &mut self,
-        function: &Value,
-        argument_list: &mut [Value],
-    ) -> RuntimeResult<()> {
+    fn invoke_with_input_transfer(&mut self, function: &Value, argument_list: &mut [Value]) -> RuntimeResult<()> {
         let Data::Builtin(builtin) = function.data else {
             return self.invoke(function, argument_list);
         };
@@ -273,15 +241,17 @@ impl VirtualMachine<'_> {
             }
             Data::Native(native) => {
                 self.prepare_call(&native.name, native.arity, argument_list)?;
-                let value = (native.call)(argument_list).map_err(|message| {
-                    Fault(ErrorKind::Host, format!("{}: {message}", native.name))
-                })?;
+                let value = (native.call)(argument_list).map_err(|message| Fault(ErrorKind::Host, format!("{}: {message}", native.name)))?;
                 self.push(value)?;
             }
             Data::Builtin(builtin) => {
                 self.prepare_builtin(builtin, argument_list)?;
                 self.builtin_depth += 1;
-                let result = (builtin.call)(&mut Context { vm: self }, argument_list);
+                let mut context = Context {
+                    vm: self,
+                    name: builtin.name,
+                };
+                let result = (builtin.call)(&mut context, argument_list);
                 self.builtin_depth -= 1;
                 let value = result?;
                 self.push(value)?;
@@ -393,11 +363,7 @@ impl VirtualMachine<'_> {
                 let value = self.budget.index(&object, &key)?;
                 self.push(value)?;
             }
-            Opcode::Update {
-                slot,
-                key_count,
-                operator,
-            } => {
+            Opcode::Update { slot, key_count, operator } => {
                 let right_value = self.pop();
                 // 键与右侧都已求值，释放原槽对根容器的引用，使独占值可复用存储。
                 // 更新失败会结束本次执行。
@@ -450,9 +416,7 @@ impl VirtualMachine<'_> {
                 let value = self.pop();
                 let frame = self.frame_stack.pop().unwrap();
                 self.stack.truncate(frame.base);
-                if (!self.frame_stack.is_empty() || self.builtin_depth > 0)
-                    && frame.local_slot_list.capacity() > self.spare_slot_list.capacity()
-                {
+                if (!self.frame_stack.is_empty() || self.builtin_depth > 0) && frame.local_slot_list.capacity() > self.spare_slot_list.capacity() {
                     let mut local_slot_list = frame.local_slot_list;
                     local_slot_list.clear();
                     self.spare_slot_list = local_slot_list;

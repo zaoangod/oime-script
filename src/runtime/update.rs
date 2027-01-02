@@ -12,9 +12,7 @@ use crate::{
 impl Budget<'_> {
     #[inline]
     fn map_key<'k>(&mut self, key: &'k Value) -> RuntimeResult<&'k str> {
-        let key = key
-            .as_str()
-            .ok_or_else(|| Fault::runtime("map key must be a string"))?;
+        let key = key.as_str().ok_or_else(|| Fault::runtime("map key must be a string"))?;
         self.check_byte(key.len())?;
         Ok(key)
     }
@@ -26,13 +24,12 @@ impl Budget<'_> {
                 map.get(key).cloned().ok_or_else(|| missing_map_key(key))
             }
             Data::Module(module) => {
-                let key = key
-                    .as_str()
-                    .ok_or_else(|| Fault::runtime("module member name must be a string"))?;
+                let key = key.as_str().ok_or_else(|| Fault::runtime("module member name must be a string"))?;
                 self.check_byte(key.len())?;
-                let member = module.member_map.get(key).ok_or_else(|| {
-                    Fault::runtime(format!("module '{}' has no member '{key}'", module.name))
-                })?;
+                let member = module
+                    .member_map
+                    .get(key)
+                    .ok_or_else(|| Fault::runtime(format!("module '{}' has no member '{key}'", module.name)))?;
                 // 模块成员按需检查，路径更新和复合赋值读取的成员不会经过虚拟机入栈检查。
                 self.check(member)?;
                 Ok(member.clone())
@@ -83,13 +80,7 @@ impl Budget<'_> {
         Ok(())
     }
 
-    fn replace(
-        &mut self,
-        mut object: Value,
-        key: Value,
-        value: Value,
-        previous: Option<ValueBound>,
-    ) -> RuntimeResult<Value> {
+    fn replace(&mut self, mut object: Value, key: Value, value: Value, previous: Option<ValueBound>) -> RuntimeResult<Value> {
         // 共享与独占的容器按同一规则扣费，实际写入时才按需复制。
         match &mut object.data {
             Data::List(list) => {
@@ -119,9 +110,7 @@ impl Budget<'_> {
         operator: Option<Binary>,
         right_value: Value,
     ) -> RuntimeResult<Value> {
-        let last = key_iter
-            .next_back()
-            .expect("a compiled assignment path has a key");
+        let last = key_iter.next_back().expect("a compiled assignment path has a key");
         let mut parent_stack = Vec::with_capacity(key_iter.len());
         for key in key_iter {
             let next = self.take_child(&mut object, &key)?;
@@ -152,8 +141,7 @@ fn missing_map_key(key: &str) -> Fault {
 }
 
 fn integer_index(key: &Value) -> RuntimeResult<i64> {
-    key.as_i64()
-        .ok_or_else(|| Fault::runtime("index must be an integer"))
+    key.as_i64().ok_or_else(|| Fault::runtime("index must be an integer"))
 }
 
 fn invalid_index(index: i64, length: usize) -> Fault {
@@ -163,9 +151,7 @@ fn invalid_index(index: i64, length: usize) -> Fault {
 fn string_char(text: &str, key: &Value) -> RuntimeResult<char> {
     let index = integer_index(key)?;
     let character = match index {
-        0.. => usize::try_from(index)
-            .ok()
-            .and_then(|position| text.chars().nth(position)),
+        0.. => usize::try_from(index).ok().and_then(|position| text.chars().nth(position)),
         -32..=-1 => text.chars().nth_back((-index - 1) as usize),
         _ => {
             // 一个 Unicode 标量至多占 4 字节。只统计能覆盖目标的后缀，

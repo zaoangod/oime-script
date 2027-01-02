@@ -5,12 +5,12 @@
 - 列表操作保留原列表的值。要保留修改结果，将返回值赋给变量，例如 `item_list = list.push(item_list, value);`。
 - 当 `item_list` 独占存储时，`item_list = list.push(item_list, value)` 可以复用列表。每次追加仍按结果长度扣费。批量生成连续整数可用 `list.from(0..n)`，只需一次展开。
 - `list.join` 和 `list.sort` 校验顶层参数后先扣除遍历所需的步数。若步数不足，直接返回 `Limit`，不会继续检查各元素的类型或拼接长度。
-- `list.sort_by` 按输入顺序计算所有排序键，随后检查键能否相互比较。若某次回调本身报错，执行立即停止。
+- `list.map` 和 `list.sort_by` 按输入顺序对每项调用一次回调。回调报错时立即停止。`list.sort_by` 拿到全部排序键后再检查它们能否相互比较。
 - `slice`、`take` 和 `drop` 选中整个列表时，共享原列表的存储。执行预算仍按选中的元素数扣除。
 - `list.from(range)` 在展开整数范围前检查长度和步数。若无法为这些元素预留列表缓冲区，返回 `Limit` 错误。
 - **首参统一为列表**：除 `list.from(iterable)` 外，所有函数均将 `List` 作为第一个参数。
 - 回调可以是脚本、内置或宿主函数。逐项操作传入一个元素，`reduce` 传入累积值和当前元素，`apply` 把整个列表展开成一次调用的实参。谓词结果仅在 `false` 或 `null` 时为假。回调出错时，宿主先读 `Error::location` 定位错误，再查看外层脚本调用者。没有外层调用者时，`Error::trace` 为空。
-- `list.index` 返回下标或 `null`，其中下标 `0` 为真。`list.find` 返回匹配的元素。当元素本身为 `false` 或 `null` 时，要判断是否存在匹配项可用 `list.any`。
+- `list.index` 返回下标或 `null`，其中下标 `0` 为真。`find`、`any` 和 `all` 逐项扣费，结果一旦确定就停止。`find` 返回匹配的元素，即使该元素是 `false` 或 `null`。只需判断是否匹配时用 `any`。
 - 即使列表为空，逐项回调也必须是函数，参数个数只在实际调用时检查。`list.map([], () => 1)` 返回 `[]`。`list.apply([], f)` 仍会调用一次 `f()`。
 - **预算与上限**：遍历、排序、深比较、拼接与高阶回调共用本次执行的 `Budget`，并遵守 `max_collection_len` 与 `max_string_byte`。脚本回调占用 `max_call_depth` 中的一帧。内置调用单独计数，最多同时活跃 64 层。
 

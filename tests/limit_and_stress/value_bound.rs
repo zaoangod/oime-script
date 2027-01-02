@@ -14,9 +14,7 @@ fn propagate_child_limit_to_host_call() {
         ("b", Value::NULL),
     ]));
     assert_eq!(
-        engine
-            .call(&identity, std::slice::from_ref(&valid))
-            .unwrap(),
+        engine.call(&identity, std::slice::from_ref(&valid)).unwrap(),
         valid
     );
 
@@ -113,9 +111,7 @@ fn enforce_depth_limit_across_list_and_map() {
 fn apply_receiver_collection_limit_to_closure_capture() {
     let producer = Engine::new();
     let closure = producer
-        .eval(
-            "record = {v: [1, 2, 3]}; return (read) => { if (read) { return record; } return 0; };",
-        )
+        .eval("record = {v: [1, 2, 3]}; return (read) => { if (read) { return record; } return 0; };")
         .unwrap();
     assert_eq!(producer.call(&closure, &[false.into()]).unwrap(), 0.into());
     let receiver = Engine::with_limit(Limit {
@@ -142,18 +138,12 @@ fn check_module_member_on_assignment_read() {
             .set("ok", Value::list([1.into()]));
     });
     let check = |statement: &str, kind, message: &str| {
-        let error = engine
-            .eval(&format!("import config;\n{statement}"))
-            .unwrap_err();
+        let error = engine.eval(&format!("import config;\n{statement}")).unwrap_err();
         assert_eq!(error.kind, kind, "{statement}");
         assert_eq!(error.message, message, "{statement}");
         assert_eq!(error.location.line, 2, "{statement}");
     };
-    for statement in [
-        "return config.data;",
-        "config.data[0] /= 0;",
-        "config.data[3] = 0;",
-    ] {
+    for statement in ["return config.data;", "config.data[0] /= 0;", "config.data[3] = 0;"] {
         check(
             statement,
             ErrorKind::Limit,
@@ -177,36 +167,22 @@ fn validate_host_value_depth_and_equality_with_subtree_reuse() {
     let engine = Engine::new();
 
     // Lists up to depth 64 succeed; depth 65 hits Limit.
-    assert!(
-        engine
-            .eval("v = 0; for (i in 0..64) { v = [v]; } return v;")
-            .is_ok()
-    );
+    assert!(engine.eval("v = 0; for (i in 0..64) { v = [v]; } return v;").is_ok());
     assert_eq!(
-        engine
-            .eval("v = 0; for (i in 0..65) { v = [v]; } return v;")
-            .unwrap_err()
-            .kind,
+        engine.eval("v = 0; for (i in 0..65) { v = [v]; } return v;").unwrap_err().kind,
         ErrorKind::Limit
     );
 
     // Closures capturing closures also count toward MAX_VALUE_DEPTH (64).
     assert_eq!(
-        engine
-            .eval("f = 0; for (i in 0..65) { f = () => f; } return f;")
-            .unwrap_err()
-            .kind,
+        engine.eval("f = 0; for (i in 0..65) { f = () => f; } return f;").unwrap_err().kind,
         ErrorKind::Limit
     );
 
     // Modules propagate member nesting depth.
     let mut module_engine = Engine::new();
     let depth_50_module = module_engine
-        .run(
-            &module_engine
-                .compile("v = 0; for (i in 0..50) { v = [v]; } export v;")
-                .unwrap(),
-        )
+        .run(&module_engine.compile("v = 0; for (i in 0..50) { v = [v]; } export v;").unwrap())
         .unwrap();
     module_engine.register_module_export("depth_50_module", &depth_50_module);
     assert!(
@@ -240,17 +216,11 @@ fn validate_host_value_depth_and_equality_with_subtree_reuse() {
         true.into()
     );
     assert_eq!(
-        tight
-            .eval("import list; return list.sort(list.from(1..=1000));")
-            .unwrap_err()
-            .kind,
+        tight.eval("import list; return list.sort(list.from(1..=1000));").unwrap_err().kind,
         ErrorKind::Limit
     );
     assert_eq!(
-        tight
-            .eval("s = 'a'; while (true) { s += s; }")
-            .unwrap_err()
-            .kind,
+        tight.eval("s = 'a'; while (true) { s += s; }").unwrap_err().kind,
         ErrorKind::Limit
     );
 
@@ -279,31 +249,18 @@ fn validate_host_value_depth_and_equality_with_subtree_reuse() {
         ..Limit::default()
     });
     member_limit_engine.register_module("big", |builder| {
-        builder
-            .set("a", 1)
-            .set("b", 2)
-            .set("c", 3)
-            .set("long", "12345")
-            .set("inf", f64::INFINITY);
+        builder.set("a", 1).set("b", 2).set("c", 3).set("long", "12345").set("inf", f64::INFINITY);
     });
     assert_eq!(
-        member_limit_engine
-            .eval("import big; return big.c;")
-            .unwrap(),
+        member_limit_engine.eval("import big; return big.c;").unwrap(),
         3.into()
     );
     assert_eq!(
-        member_limit_engine
-            .eval("import big; return big.long;")
-            .unwrap_err()
-            .kind,
+        member_limit_engine.eval("import big; return big.long;").unwrap_err().kind,
         ErrorKind::Limit
     );
     assert_eq!(
-        member_limit_engine
-            .eval("import big; return big.inf;")
-            .unwrap_err()
-            .kind,
+        member_limit_engine.eval("import big; return big.inf;").unwrap_err().kind,
         ErrorKind::Runtime
     );
 }

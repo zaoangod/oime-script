@@ -17,16 +17,11 @@ fn enforce_collection_string_and_source_size_limit() {
 
     // Updating an existing map key at capacity succeeds; adding a 4th key fails.
     assert_eq!(
-        engine
-            .eval("m = {a: 1, b: 2, c: 3}; m.a = 9; return m.a;")
-            .unwrap(),
+        engine.eval("m = {a: 1, b: 2, c: 3}; m.a = 9; return m.a;").unwrap(),
         9.into()
     );
     assert_eq!(
-        engine
-            .eval("m = {a: 1, b: 2, c: 3}; m.d = 4;")
-            .unwrap_err()
-            .kind,
+        engine.eval("m = {a: 1, b: 2, c: 3}; m.d = 4;").unwrap_err().kind,
         ErrorKind::Limit
     );
 
@@ -53,16 +48,11 @@ fn enforce_collection_string_and_source_size_limit() {
 
     // Member names count toward the four-byte string limit.
     assert_eq!(
-        engine
-            .eval("import list; return list.take([1], 1);")
-            .unwrap(),
+        engine.eval("import list; return list.take([1], 1);").unwrap(),
         Value::list([1.into()])
     );
     assert_eq!(
-        engine
-            .eval("import list; return list.slice([1], 0);")
-            .unwrap_err()
-            .kind,
+        engine.eval("import list; return list.slice([1], 0);").unwrap_err().kind,
         ErrorKind::Limit
     );
 
@@ -119,15 +109,9 @@ fn enforce_collection_string_and_source_size_limit() {
     });
     assert_eq!(
         string_twelve
-            .eval(
-                "import string; return [string.repeat('ab', 6), string.pad_start('ab', 12, '0'), string.replace('aaa', 'a', '1234')];"
-            )
+            .eval("import string; return [string.repeat('ab', 6), string.pad_start('ab', 12, '0'), string.replace('aaa', 'a', '1234')];")
             .unwrap(),
-        Value::list([
-            "abababababab".into(),
-            "0000000000ab".into(),
-            "123412341234".into(),
-        ])
+        Value::list(["abababababab".into(), "0000000000ab".into(), "123412341234".into(),])
     );
     for over in [
         "import string; string.repeat('ab', 7);",

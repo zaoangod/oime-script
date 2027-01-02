@@ -6,7 +6,7 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>oime-script {{title}}</title>
     <style>
-{{style}}
+        {{style}}
     </style>
 </head>
 <body class="{{page}}">
@@ -65,21 +65,17 @@
             <a class="mobile-doc-link{{standard_active}}" href="{{standard_link}}">标准库</a>
         </nav>
         <div class="sidebar-label">目录</div>
-        <ul class="toc-list" id="tocList">
-{{toc}}
-        </ul>
+        <ul class="toc-list" id="tocList">{{toc}}</ul>
     </aside>
     <main class="main" id="top">
         <article class="content">
-            <header class="hero">
-{{hero}}
-            </header>
-{{content}}
+            <header class="hero">{{hero}}</header>
+            {{content}}
         </article>
     </main>
 </div>
 <script>
-{{script}}
+    {{script}}
 </script>
 </body>
 </html>

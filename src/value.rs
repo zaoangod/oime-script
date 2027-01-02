@@ -236,9 +236,7 @@ impl Value {
     }
     /// 构造字符串键的映射。宿主提供重复键时保留该键最后一个值。
     pub fn map<K: Into<Arc<str>>>(pair_list: impl IntoIterator<Item = (K, Value)>) -> Self {
-        let entry_iter = pair_list
-            .into_iter()
-            .map(|(key, value)| (key.into(), value));
+        let entry_iter = pair_list.into_iter().map(|(key, value)| (key.into(), value));
         if matches!(entry_iter.size_hint().1, Some(0..=2)) {
             // 小记录直接建表，省去批量收集的临时缓冲。
             let mut map = BTreeMap::new();
@@ -259,11 +257,7 @@ impl Value {
     }
     pub(crate) fn module(name: impl Into<Arc<str>>, member_map: ValueMap) -> Self {
         // 嵌套深度包含成员。成员的长度和数值有效性留到实际读取该成员时检查。
-        let depth = member_map
-            .values()
-            .map(|value| value.bound().depth + 1)
-            .max()
-            .unwrap_or(1);
+        let depth = member_map.values().map(|value| value.bound().depth + 1).max().unwrap_or(1);
         Self {
             data: Data::Module(Arc::new(ModuleObject {
                 name: name.into(),
@@ -291,11 +285,7 @@ impl Value {
             call: Box::new(function),
         })))
     }
-    pub(crate) fn function(
-        chunk: Arc<Chunk>,
-        capture_list: Vec<Option<Value>>,
-        global_map: Option<Arc<ValueMap>>,
-    ) -> Self {
+    pub(crate) fn function(chunk: Arc<Chunk>, capture_list: Vec<Option<Value>>, global_map: Option<Arc<ValueMap>>) -> Self {
         let bound = ValueBound::from_child_iter(capture_list.iter().flatten(), 0);
         Self {
             data: Data::Closure(Arc::new(Closure {
@@ -365,7 +355,11 @@ impl fmt::Display for Value {
             Data::Bool(value) => write!(formatter, "{value}"),
             Data::Int(value) => write!(formatter, "{value}"),
             Data::Float(value) => {
-                let value = if *value == 0.0 { 0.0 } else { *value };
+                let value = if *value == 0.0 {
+                    0.0
+                } else {
+                    *value
+                };
                 if value.is_finite() && value.fract() == 0.0 {
                     write!(formatter, "{value}.0")
                 } else {
@@ -379,7 +373,11 @@ impl fmt::Display for Value {
                 formatter,
                 "{}..{}{}",
                 range.start,
-                if range.inclusive { "=" } else { "" },
+                if range.inclusive {
+                    "="
+                } else {
+                    ""
+                },
                 range.end
             ),
             Data::Module(module) => write!(formatter, "<module {}>", module.name),

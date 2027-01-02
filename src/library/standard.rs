@@ -19,8 +19,7 @@ use crate::{
 
 type CollectionUpdate = fn(&mut Budget<'_>, Value, &[Value]) -> RuntimeResult<Value>;
 
-static ASCII_CHAR_TABLE: LazyLock<[Value; 128]> =
-    LazyLock::new(|| array::from_fn(|byte| Value::from_char(char::from(byte as u8))));
+static ASCII_CHAR_TABLE: LazyLock<[Value; 128]> = LazyLock::new(|| array::from_fn(|byte| Value::from_char(char::from(byte as u8))));
 
 // 仅允许无需回调脚本或宿主的标准函数接管首个实参。别名仍指向同一个静态对象。
 pub(crate) fn collection_update(function: &BuiltinFunction) -> Option<CollectionUpdate> {
@@ -90,13 +89,28 @@ fn collect_char_list(budget: &mut Budget<'_>, text: &str) -> RuntimeResult<Value
 fn collect_key_list(budget: &mut Budget<'_>, map: &ValueMap) -> RuntimeResult<Value> {
     budget.check_item(map.len())?;
     Ok(Value::list(
-        map.keys()
-            .map(|key| Value::scalar(Data::String(key.clone()))),
+        map.keys().map(|key| Value::scalar(Data::String(key.clone()))),
     ))
 }
 
-fn expect_int(value: &Value, message: &str) -> RuntimeResult<i64> {
-    value.as_i64().ok_or_else(|| Fault::runtime(message))
+// 保留原始整数。切片按各自的长度单位处理负下标，省略终点时字符串无需先统计标量数。
+fn expect_slice_index(argument_list: &[Value], name: &str) -> RuntimeResult<(i64, Option<i64>)> {
+    let index = |value: &Value, role: &str| {
+        value
+            .as_i64()
+            .ok_or_else(|| Fault::runtime(format!("{name} expects integer {role} index")))
+    };
+    let start = index(&argument_list[1], "start")?;
+    let end = argument_list.get(2).map(|value| index(value, "end")).transpose()?;
+    Ok((start, end))
+}
+
+// 只验证类型和符号。截断到集合长度或检查输出大小由调用方决定。
+fn expect_non_negative(value: &Value, name: &str, role: &str) -> RuntimeResult<i64> {
+    value
+        .as_i64()
+        .filter(|&number| number >= 0)
+        .ok_or_else(|| Fault::runtime(format!("{name} expects a non-negative integer {role}")))
 }
 
 // 空集合也要检查可调用性。实参数量由虚拟机在真正调用时检查。

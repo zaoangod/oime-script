@@ -10,18 +10,12 @@ impl Value {
             (Data::Int(left), Data::Int(right)) => Some(left.cmp(right)),
             (Data::Float(left), Data::Float(right)) => left.partial_cmp(right),
             (Data::Int(left), Data::Float(right)) => compare_int_float(*left, *right),
-            (Data::Float(left), Data::Int(right)) => {
-                compare_int_float(*right, *left).map(Ordering::reverse)
-            }
+            (Data::Float(left), Data::Int(right)) => compare_int_float(*right, *left).map(Ordering::reverse),
             _ => None,
         }
     }
 
-    pub(crate) fn equal_with<E>(
-        &self,
-        other: &Self,
-        charge: &mut impl FnMut(usize) -> Result<(), E>,
-    ) -> Result<bool, E> {
+    pub(crate) fn equal_with<E>(&self, other: &Self, charge: &mut impl FnMut(usize) -> Result<(), E>) -> Result<bool, E> {
         self.equal_inner(other, charge, &mut HashSet::new())
     }
 
@@ -36,9 +30,7 @@ impl Value {
         Ok(match (&self.data, &other.data) {
             (Data::Null, Data::Null) => true,
             (Data::Bool(left), Data::Bool(right)) => left == right,
-            (Data::Int(_) | Data::Float(_), Data::Int(_) | Data::Float(_)) => {
-                self.compare_number(other) == Some(Ordering::Equal)
-            }
+            (Data::Int(_) | Data::Float(_), Data::Int(_) | Data::Float(_)) => self.compare_number(other) == Some(Ordering::Equal),
             (Data::Range(left), Data::Range(right)) => left == right,
             (Data::String(left), Data::String(right)) => {
                 if left.len() != right.len() {
@@ -68,13 +60,9 @@ impl Value {
                 if !comparison_set.insert((Arc::as_ptr(left).cast(), Arc::as_ptr(right).cast())) {
                     return Ok(true);
                 }
-                for ((left_key, left_value), (right_key, right_value)) in
-                    left.iter().zip(right.iter())
-                {
+                for ((left_key, left_value), (right_key, right_value)) in left.iter().zip(right.iter()) {
                     charge(left_key.len().min(right_key.len()) / 32)?;
-                    if left_key != right_key
-                        || !left_value.equal_inner(right_value, charge, comparison_set)?
-                    {
+                    if left_key != right_key || !left_value.equal_inner(right_value, charge, comparison_set)? {
                         return Ok(false);
                     }
                 }

@@ -23,13 +23,31 @@ fn assert_module_member_list(name: &str, target: &[&str]) {
         .eval(&format!("import {name}; return {name};"))
         .unwrap();
     assert!(module.is_module());
-    let member_name_list: Vec<_> = module
-        .as_module()
-        .unwrap()
-        .keys()
-        .map(AsRef::as_ref)
-        .collect();
+    let member_map = module.as_module().unwrap();
+    let member_name_list: Vec<_> = member_map.keys().map(AsRef::as_ref).collect();
     assert_eq!(member_name_list, target);
+    for (member, function) in member_map {
+        assert_eq!(function.to_string(), format!("<builtin {name}.{member}>"));
+    }
+}
+
+#[test]
+fn preserve_builtin_identity_and_name_across_engine_and_alias() {
+    let value = Engine::new()
+        .eval("import list as sequence; import map; return [length, sequence.push, map.set, sequence.map];")
+        .unwrap();
+    let engine = Engine::new();
+    assert_eq!(
+        value,
+        engine
+            .eval("import list; import map; return [length, list.push, map.set, list.map];")
+            .unwrap()
+    );
+    let error = engine
+        .eval("import list as sequence; sequence.slice([]);")
+        .unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Runtime);
+    assert_eq!(error.message, "list.slice expects 2 to 3 arguments, got 1");
 }
 
 #[test]

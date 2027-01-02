@@ -2,181 +2,42 @@
 
 use std::{cmp::Ordering, collections::btree_map::Entry, ops::Range, slice, sync::Arc};
 
-use super::{
-    build_module, clamp_slice_index, collect_char_list, collect_key_list, expect_callable,
-    expect_int,
-};
+use super::{clamp_slice_index, collect_char_list, collect_key_list, expect_callable, expect_int};
 use crate::{
     Arity, Value,
-    library::BuiltinFunction,
+    library::{BuiltinFunction, builtin},
     runtime::{Budget, Fault, RuntimeResult, ValueIterator},
     syntax::Binary,
     value::{Data, ValueMap},
     vm::Context,
 };
 
-pub(crate) const NAME: &str = "list";
+pub(super) static PUSH: BuiltinFunction = builtin("list.push", Arity::Exact(2), push);
 
-static FROM: BuiltinFunction = BuiltinFunction {
-    name: "list.from",
-    arity: Arity::Exact(1),
-    call: from_iterable,
-};
-
-static JOIN: BuiltinFunction = BuiltinFunction {
-    name: "list.join",
-    arity: Arity::Exact(2),
-    call: join,
-};
-
-static MAP: BuiltinFunction = BuiltinFunction {
-    name: "list.map",
-    arity: Arity::Exact(2),
-    call: map,
-};
-
-static FILTER: BuiltinFunction = BuiltinFunction {
-    name: "list.filter",
-    arity: Arity::Exact(2),
-    call: filter,
-};
-
-static REDUCE: BuiltinFunction = BuiltinFunction {
-    name: "list.reduce",
-    arity: Arity::Exact(3),
-    call: reduce,
-};
-
-static GROUP_BY: BuiltinFunction = BuiltinFunction {
-    name: "list.group_by",
-    arity: Arity::Exact(2),
-    call: group_by,
-};
-
-static SUM: BuiltinFunction = BuiltinFunction {
-    name: "list.sum",
-    arity: Arity::Exact(1),
-    call: sum,
-};
-
-static FLAT_MAP: BuiltinFunction = BuiltinFunction {
-    name: "list.flat_map",
-    arity: Arity::Exact(2),
-    call: flat_map,
-};
-
-static FIND: BuiltinFunction = BuiltinFunction {
-    name: "list.find",
-    arity: Arity::Exact(2),
-    call: find,
-};
-
-static ANY: BuiltinFunction = BuiltinFunction {
-    name: "list.any",
-    arity: Arity::Exact(2),
-    call: any,
-};
-
-static ALL: BuiltinFunction = BuiltinFunction {
-    name: "list.all",
-    arity: Arity::Exact(2),
-    call: all,
-};
-
-pub(super) static PUSH: BuiltinFunction = BuiltinFunction {
-    name: "list.push",
-    arity: Arity::Exact(2),
-    call: push,
-};
-
-static SLICE: BuiltinFunction = BuiltinFunction {
-    name: "list.slice",
-    arity: Arity::Range(2, 3),
-    call: slice_item,
-};
-
-static TAKE: BuiltinFunction = BuiltinFunction {
-    name: "list.take",
-    arity: Arity::Exact(2),
-    call: take,
-};
-
-static DROP: BuiltinFunction = BuiltinFunction {
-    name: "list.drop",
-    arity: Arity::Exact(2),
-    call: drop_item,
-};
-
-static REVERSE: BuiltinFunction = BuiltinFunction {
-    name: "list.reverse",
-    arity: Arity::Exact(1),
-    call: reverse,
-};
-
-static FLATTEN: BuiltinFunction = BuiltinFunction {
-    name: "list.flatten",
-    arity: Arity::Exact(1),
-    call: flatten,
-};
-
-static SORT: BuiltinFunction = BuiltinFunction {
-    name: "list.sort",
-    arity: Arity::Exact(1),
-    call: sort,
-};
-
-static SORT_BY: BuiltinFunction = BuiltinFunction {
-    name: "list.sort_by",
-    arity: Arity::Exact(2),
-    call: sort_by,
-};
-
-static INDEX: BuiltinFunction = BuiltinFunction {
-    name: "list.index",
-    arity: Arity::Exact(2),
-    call: index,
-};
-
-static ENUMERATE: BuiltinFunction = BuiltinFunction {
-    name: "list.enumerate",
-    arity: Arity::Exact(1),
-    call: enumerate,
-};
-
-static APPLY: BuiltinFunction = BuiltinFunction {
-    name: "list.apply",
-    arity: Arity::Exact(2),
-    call: apply,
-};
-
-const MEMBER_LIST: &[(&str, &BuiltinFunction)] = &[
-    ("from", &FROM),
-    ("join", &JOIN),
-    ("map", &MAP),
-    ("filter", &FILTER),
-    ("reduce", &REDUCE),
-    ("group_by", &GROUP_BY),
-    ("sum", &SUM),
-    ("flat_map", &FLAT_MAP),
-    ("find", &FIND),
-    ("any", &ANY),
-    ("all", &ALL),
-    ("push", &PUSH),
-    ("slice", &SLICE),
-    ("take", &TAKE),
-    ("drop", &DROP),
-    ("reverse", &REVERSE),
-    ("flatten", &FLATTEN),
-    ("sort", &SORT),
-    ("sort_by", &SORT_BY),
-    ("index", &INDEX),
-    ("enumerate", &ENUMERATE),
-    ("apply", &APPLY),
+pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
+    &builtin("list.from", Arity::Exact(1), from_iterable),
+    &builtin("list.join", Arity::Exact(2), join),
+    &builtin("list.map", Arity::Exact(2), map),
+    &builtin("list.filter", Arity::Exact(2), filter),
+    &builtin("list.reduce", Arity::Exact(3), reduce),
+    &builtin("list.group_by", Arity::Exact(2), group_by),
+    &builtin("list.sum", Arity::Exact(1), sum),
+    &builtin("list.flat_map", Arity::Exact(2), flat_map),
+    &builtin("list.find", Arity::Exact(2), find),
+    &builtin("list.any", Arity::Exact(2), any),
+    &builtin("list.all", Arity::Exact(2), all),
+    &PUSH,
+    &builtin("list.slice", Arity::Range(2, 3), slice_item),
+    &builtin("list.take", Arity::Exact(2), take),
+    &builtin("list.drop", Arity::Exact(2), drop_item),
+    &builtin("list.reverse", Arity::Exact(1), reverse),
+    &builtin("list.flatten", Arity::Exact(1), flatten),
+    &builtin("list.sort", Arity::Exact(1), sort),
+    &builtin("list.sort_by", Arity::Exact(2), sort_by),
+    &builtin("list.index", Arity::Exact(2), index),
+    &builtin("list.enumerate", Arity::Exact(1), enumerate),
+    &builtin("list.apply", Arity::Exact(2), apply),
 ];
-
-pub(crate) fn module() -> Value {
-    build_module(NAME, MEMBER_LIST)
-}
 
 fn expect_list<'a>(value: &'a Value, name: &str) -> RuntimeResult<&'a [Value]> {
     value

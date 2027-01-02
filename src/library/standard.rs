@@ -12,7 +12,7 @@ use std::{
 
 use crate::{
     Value,
-    library::BuiltinFunction,
+    library::{BuiltinFunction, function_map},
     runtime::{Budget, Fault, RuntimeResult},
     value::{Data, ValueMap},
 };
@@ -34,12 +34,20 @@ pub(crate) fn collection_update(function: &BuiltinFunction) -> Option<Collection
 }
 
 pub(super) fn build() -> ValueMap {
-    let mut module_map = ValueMap::new();
-    module_map.insert(Arc::from(list::NAME), list::module());
-    module_map.insert(Arc::from(map::NAME), map::module());
-    module_map.insert(Arc::from(math::NAME), math::module());
-    module_map.insert(Arc::from(string::NAME), string::module());
-    module_map
+    [
+        ("list", list::FUNCTION_LIST),
+        ("map", map::FUNCTION_LIST),
+        ("math", math::FUNCTION_LIST),
+        ("string", string::FUNCTION_LIST),
+    ]
+    .into_iter()
+    .map(|(name, function_list)| {
+        (
+            Arc::from(name),
+            Value::module(name, function_map(function_list)),
+        )
+    })
+    .collect()
 }
 
 fn clamp_slice_index(index: i64, length: usize) -> usize {
@@ -101,15 +109,4 @@ fn expect_callable<'a>(value: &'a Value, name: &str) -> RuntimeResult<&'a Value>
             value.type_name()
         )))
     }
-}
-
-fn build_module(
-    name: &'static str,
-    member_list: &[(&'static str, &'static BuiltinFunction)],
-) -> Value {
-    let map = member_list
-        .iter()
-        .map(|&(member, function)| (Arc::from(member), Value::builtin(function)))
-        .collect();
-    Value::module(name, map)
 }

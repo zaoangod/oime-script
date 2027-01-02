@@ -1,175 +1,42 @@
 //! 标准库 `string` 模块，提供不可变字符串的裁剪、大小写转换、查询、切分、替换、填充与数值解析操作。
 
-use super::{build_module, clamp_slice_index, collect_char_list, expect_int};
+use super::{clamp_slice_index, collect_char_list, expect_int};
 use crate::{
     Arity, Value,
-    library::BuiltinFunction,
+    library::{BuiltinFunction, builtin},
     runtime::{Budget, Fault, RuntimeResult},
     vm::Context,
 };
 
-pub(crate) const NAME: &str = "string";
+// 三种裁剪操作共用 trim_with，错误消息沿用各自的注册名。
+static TRIM: BuiltinFunction = builtin("string.trim", Arity::Exact(1), trim);
+static TRIM_START: BuiltinFunction = builtin("string.trim_start", Arity::Exact(1), trim_start);
+static TRIM_END: BuiltinFunction = builtin("string.trim_end", Arity::Exact(1), trim_end);
 
-static TRIM: BuiltinFunction = BuiltinFunction {
-    name: "string.trim",
-    arity: Arity::Exact(1),
-    call: trim,
-};
-
-static TRIM_START: BuiltinFunction = BuiltinFunction {
-    name: "string.trim_start",
-    arity: Arity::Exact(1),
-    call: trim_start,
-};
-
-static TRIM_END: BuiltinFunction = BuiltinFunction {
-    name: "string.trim_end",
-    arity: Arity::Exact(1),
-    call: trim_end,
-};
-
-static UPPER: BuiltinFunction = BuiltinFunction {
-    name: "string.upper",
-    arity: Arity::Exact(1),
-    call: upper,
-};
-
-static LOWER: BuiltinFunction = BuiltinFunction {
-    name: "string.lower",
-    arity: Arity::Exact(1),
-    call: lower,
-};
-
-static HAS_PREFIX: BuiltinFunction = BuiltinFunction {
-    name: "string.has_prefix",
-    arity: Arity::Exact(2),
-    call: has_prefix,
-};
-
-static HAS_SUFFIX: BuiltinFunction = BuiltinFunction {
-    name: "string.has_suffix",
-    arity: Arity::Exact(2),
-    call: has_suffix,
-};
-
-static INDEX: BuiltinFunction = BuiltinFunction {
-    name: "string.index",
-    arity: Arity::Exact(2),
-    call: index,
-};
-
-static LAST_INDEX: BuiltinFunction = BuiltinFunction {
-    name: "string.last_index",
-    arity: Arity::Exact(2),
-    call: last_index,
-};
-
-static SLICE: BuiltinFunction = BuiltinFunction {
-    name: "string.slice",
-    arity: Arity::Range(2, 3),
-    call: slice,
-};
-
-static SPLIT: BuiltinFunction = BuiltinFunction {
-    name: "string.split",
-    arity: Arity::Exact(2),
-    call: split,
-};
-
-static LINE_LIST: BuiltinFunction = BuiltinFunction {
-    name: "string.line_list",
-    arity: Arity::Exact(1),
-    call: line_list,
-};
-
-static CHAR_LIST: BuiltinFunction = BuiltinFunction {
-    name: "string.char_list",
-    arity: Arity::Exact(1),
-    call: char_list,
-};
-
-static STRIP_PREFIX: BuiltinFunction = BuiltinFunction {
-    name: "string.strip_prefix",
-    arity: Arity::Exact(2),
-    call: strip_prefix,
-};
-
-static STRIP_SUFFIX: BuiltinFunction = BuiltinFunction {
-    name: "string.strip_suffix",
-    arity: Arity::Exact(2),
-    call: strip_suffix,
-};
-
-static REVERSE: BuiltinFunction = BuiltinFunction {
-    name: "string.reverse",
-    arity: Arity::Exact(1),
-    call: reverse,
-};
-
-static REPLACE: BuiltinFunction = BuiltinFunction {
-    name: "string.replace",
-    arity: Arity::Range(3, 4),
-    call: replace,
-};
-
-static REPEAT: BuiltinFunction = BuiltinFunction {
-    name: "string.repeat",
-    arity: Arity::Exact(2),
-    call: repeat,
-};
-
-static PAD_START: BuiltinFunction = BuiltinFunction {
-    name: "string.pad_start",
-    arity: Arity::Range(2, 3),
-    call: pad_start,
-};
-
-static PAD_END: BuiltinFunction = BuiltinFunction {
-    name: "string.pad_end",
-    arity: Arity::Range(2, 3),
-    call: pad_end,
-};
-
-static TO_INT: BuiltinFunction = BuiltinFunction {
-    name: "string.to_int",
-    arity: Arity::Range(1, 2),
-    call: to_int,
-};
-
-static TO_FLOAT: BuiltinFunction = BuiltinFunction {
-    name: "string.to_float",
-    arity: Arity::Exact(1),
-    call: to_float,
-};
-
-const MEMBER_LIST: &[(&str, &BuiltinFunction)] = &[
-    ("trim", &TRIM),
-    ("trim_start", &TRIM_START),
-    ("trim_end", &TRIM_END),
-    ("upper", &UPPER),
-    ("lower", &LOWER),
-    ("has_prefix", &HAS_PREFIX),
-    ("has_suffix", &HAS_SUFFIX),
-    ("index", &INDEX),
-    ("last_index", &LAST_INDEX),
-    ("slice", &SLICE),
-    ("split", &SPLIT),
-    ("line_list", &LINE_LIST),
-    ("char_list", &CHAR_LIST),
-    ("strip_prefix", &STRIP_PREFIX),
-    ("strip_suffix", &STRIP_SUFFIX),
-    ("reverse", &REVERSE),
-    ("replace", &REPLACE),
-    ("repeat", &REPEAT),
-    ("pad_start", &PAD_START),
-    ("pad_end", &PAD_END),
-    ("to_int", &TO_INT),
-    ("to_float", &TO_FLOAT),
+pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
+    &TRIM,
+    &TRIM_START,
+    &TRIM_END,
+    &builtin("string.upper", Arity::Exact(1), upper),
+    &builtin("string.lower", Arity::Exact(1), lower),
+    &builtin("string.has_prefix", Arity::Exact(2), has_prefix),
+    &builtin("string.has_suffix", Arity::Exact(2), has_suffix),
+    &builtin("string.index", Arity::Exact(2), index),
+    &builtin("string.last_index", Arity::Exact(2), last_index),
+    &builtin("string.slice", Arity::Range(2, 3), slice),
+    &builtin("string.split", Arity::Exact(2), split),
+    &builtin("string.line_list", Arity::Exact(1), line_list),
+    &builtin("string.char_list", Arity::Exact(1), char_list),
+    &builtin("string.strip_prefix", Arity::Exact(2), strip_prefix),
+    &builtin("string.strip_suffix", Arity::Exact(2), strip_suffix),
+    &builtin("string.reverse", Arity::Exact(1), reverse),
+    &builtin("string.replace", Arity::Range(3, 4), replace),
+    &builtin("string.repeat", Arity::Exact(2), repeat),
+    &builtin("string.pad_start", Arity::Range(2, 3), pad_start),
+    &builtin("string.pad_end", Arity::Range(2, 3), pad_end),
+    &builtin("string.to_int", Arity::Range(1, 2), to_int),
+    &builtin("string.to_float", Arity::Exact(1), to_float),
 ];
-
-pub(crate) fn module() -> Value {
-    build_module(NAME, MEMBER_LIST)
-}
 
 fn expect_first_str<'a>(value: &'a Value, name: &str) -> RuntimeResult<&'a str> {
     value

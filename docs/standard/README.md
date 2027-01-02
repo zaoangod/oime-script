@@ -38,6 +38,8 @@ return [sequence.join(part_list, ', '), to_string(part_list), length('🦀'), ty
 
 在脚本开头写 `import name;` 或 `import name as alias;`，再通过 `name.member` 或 `alias.member` 调用。表中方括号表示可省略的实参，例如 `string.slice(s, start[, end])` 可以写作 `string.slice(s, 1)` 或 `string.slice(s, 1, 3)`。
 
+导入别名只改变脚本中的模块名。例如 `import list as sequence;` 后，`to_string(sequence.slice)` 仍返回 `'<builtin list.slice>'`，参数数量错误也会显示 `list.slice`。
+
 | 模块     | 导入方式         | 说明                                                                  | 文档                   |
 |----------|------------------|-----------------------------------------------------------------------|------------------------|
 | `list`   | `import list;`   | 不可变列表的构造、高阶变换、聚合、切片、稳定排序与查询（22 个函数）   | [list.md](list.md)     |

@@ -42,6 +42,8 @@ return scale(3);
 
 `Engine::with_limit` 分别构建[全局函数表](../src/library/global.rs)和[模块表](../src/library/standard.rs)。初始模块表包含 `list`、`map`、`math` 和 `string`。虚拟机执行 `import` 时才查找模块，因此宿主可以在编译后、运行前注册或移除模块。
 
+每个库的 `FUNCTION_LIST` 集中声明函数全名、参数数量和回调。[function_map](../src/library.rs) 用全名的最后一段作为查找键。例如 `list.slice` 用 `slice` 注册，诊断仍显示 `list.slice`。各引擎独立构建映射，共享静态函数对象。`list.push` 和 `map.set` 保留具名静态对象，供虚拟机识别可复用集合存储的调用。
+
 `Program` 的入口闭包在运行时从引擎取得全局表。每次 `Engine::run` 都创建新的虚拟机，初始化操作数栈、帧栈、预算与导出表。示例的执行顺序如下。[运行入口](../src/lib.rs) · [指令执行](../src/vm.rs)
 
 | 顶层操作                   | 虚拟机内的变化                                                                                                                       |

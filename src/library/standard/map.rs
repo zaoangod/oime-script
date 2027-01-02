@@ -2,107 +2,31 @@
 
 use std::{collections::HashSet, sync::Arc};
 
-use super::{build_module, collect_key_list, expect_callable};
+use super::{collect_key_list, expect_callable};
 use crate::{
     Arity, Value,
-    library::BuiltinFunction,
+    library::{BuiltinFunction, builtin},
     runtime::{Budget, Fault, RuntimeResult},
     value::{Data, ValueMap},
     vm::Context,
 };
 
-pub(crate) const NAME: &str = "map";
+pub(super) static SET: BuiltinFunction = builtin("map.set", Arity::Exact(3), set);
 
-static FROM: BuiltinFunction = BuiltinFunction {
-    name: "map.from",
-    arity: Arity::Exact(1),
-    call: from_entry,
-};
-
-static KEY_LIST: BuiltinFunction = BuiltinFunction {
-    name: "map.key_list",
-    arity: Arity::Exact(1),
-    call: key_list,
-};
-
-static VALUE_LIST: BuiltinFunction = BuiltinFunction {
-    name: "map.value_list",
-    arity: Arity::Exact(1),
-    call: value_list,
-};
-
-static ENTRY_LIST: BuiltinFunction = BuiltinFunction {
-    name: "map.entry_list",
-    arity: Arity::Exact(1),
-    call: entry_list,
-};
-
-static GET: BuiltinFunction = BuiltinFunction {
-    name: "map.get",
-    arity: Arity::Range(2, 3),
-    call: get,
-};
-
-pub(super) static SET: BuiltinFunction = BuiltinFunction {
-    name: "map.set",
-    arity: Arity::Exact(3),
-    call: set,
-};
-
-static REMOVE: BuiltinFunction = BuiltinFunction {
-    name: "map.remove",
-    arity: Arity::Exact(2),
-    call: remove,
-};
-
-static MERGE: BuiltinFunction = BuiltinFunction {
-    name: "map.merge",
-    arity: Arity::Exact(2),
-    call: merge,
-};
-
-static PICK: BuiltinFunction = BuiltinFunction {
-    name: "map.pick",
-    arity: Arity::Exact(2),
-    call: pick,
-};
-
-static OMIT: BuiltinFunction = BuiltinFunction {
-    name: "map.omit",
-    arity: Arity::Exact(2),
-    call: omit,
-};
-
-static FILTER: BuiltinFunction = BuiltinFunction {
-    name: "map.filter",
-    arity: Arity::Exact(2),
-    call: filter,
-};
-
-static TRANSFORM: BuiltinFunction = BuiltinFunction {
-    name: "map.transform",
-    arity: Arity::Exact(2),
-    call: transform,
-};
-
-const MEMBER_LIST: &[(&str, &BuiltinFunction)] = &[
-    ("from", &FROM),
-    ("key_list", &KEY_LIST),
-    ("value_list", &VALUE_LIST),
-    ("entry_list", &ENTRY_LIST),
-    ("get", &GET),
-    ("set", &SET),
-    ("remove", &REMOVE),
-    ("merge", &MERGE),
-    ("pick", &PICK),
-    ("omit", &OMIT),
-    ("filter", &FILTER),
-    ("transform", &TRANSFORM),
+pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
+    &builtin("map.from", Arity::Exact(1), from_entry),
+    &builtin("map.key_list", Arity::Exact(1), key_list),
+    &builtin("map.value_list", Arity::Exact(1), value_list),
+    &builtin("map.entry_list", Arity::Exact(1), entry_list),
+    &builtin("map.get", Arity::Range(2, 3), get),
+    &SET,
+    &builtin("map.remove", Arity::Exact(2), remove),
+    &builtin("map.merge", Arity::Exact(2), merge),
+    &builtin("map.pick", Arity::Exact(2), pick),
+    &builtin("map.omit", Arity::Exact(2), omit),
+    &builtin("map.filter", Arity::Exact(2), filter),
+    &builtin("map.transform", Arity::Exact(2), transform),
 ];
-
-pub(crate) fn module() -> Value {
-    build_module(NAME, MEMBER_LIST)
-}
 
 fn expect_map<'a>(value: &'a Value, name: &str, position: &str) -> RuntimeResult<&'a ValueMap> {
     value

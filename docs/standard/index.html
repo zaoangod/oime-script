@@ -951,6 +951,7 @@
                 <p>
                     新建引擎提供四个全局函数和四个标准库模块。全局函数可直接调用。模块需在脚本开头导入，例如 <code>import list as sequence;</code> 后即可调用 <code>sequence.map</code>。表中方括号表示可省略的实参。
                 </p>
+                <p>导入别名只改变脚本中的模块名。例如 <code>import list as sequence;</code> 后，<code>to_string(sequence.slice)</code> 仍返回 <code>'&lt;builtin list.slice&gt;'</code>，参数数量错误也会显示 <code>list.slice</code>。</p>
                 <nav aria-label="模块速览" class="meta-strip">
                     <a href="#sec-global">全局 4</a>
                     <a href="#sec-list">list 22</a>

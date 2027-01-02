@@ -2,72 +2,33 @@
 
 use std::cmp::Ordering;
 
-use super::build_module;
 use crate::{
     Arity, Value,
-    library::BuiltinFunction,
+    library::{BuiltinFunction, builtin},
     runtime::{Fault, RuntimeResult},
     value::Data,
     vm::Context,
 };
 
-pub(crate) const NAME: &str = "math";
-
-static MIN: BuiltinFunction = BuiltinFunction {
-    name: "math.min",
-    arity: Arity::Exact(2),
-    call: |context, argument_list| extremum(context, argument_list, Ordering::Greater, "math.min"),
-};
-
-static MAX: BuiltinFunction = BuiltinFunction {
-    name: "math.max",
-    arity: Arity::Exact(2),
-    call: |context, argument_list| extremum(context, argument_list, Ordering::Less, "math.max"),
-};
-
-static CLAMP: BuiltinFunction = BuiltinFunction {
-    name: "math.clamp",
-    arity: Arity::Exact(3),
-    call: clamp,
-};
-
-static ABS: BuiltinFunction = BuiltinFunction {
-    name: "math.abs",
-    arity: Arity::Exact(1),
-    call: abs,
-};
-
-static FLOOR: BuiltinFunction = BuiltinFunction {
-    name: "math.floor",
-    arity: Arity::Exact(1),
-    call: |_, argument_list| round_number(&argument_list[0], f64::floor, "math.floor"),
-};
-
-static CEIL: BuiltinFunction = BuiltinFunction {
-    name: "math.ceil",
-    arity: Arity::Exact(1),
-    call: |_, argument_list| round_number(&argument_list[0], f64::ceil, "math.ceil"),
-};
-
-static ROUND: BuiltinFunction = BuiltinFunction {
-    name: "math.round",
-    arity: Arity::Exact(1),
-    call: |_, argument_list| round_number(&argument_list[0], f64::round, "math.round"),
-};
-
-const MEMBER_LIST: &[(&str, &BuiltinFunction)] = &[
-    ("min", &MIN),
-    ("max", &MAX),
-    ("clamp", &CLAMP),
-    ("abs", &ABS),
-    ("floor", &FLOOR),
-    ("ceil", &CEIL),
-    ("round", &ROUND),
+pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
+    &builtin("math.min", Arity::Exact(2), |context, argument_list| {
+        extremum(context, argument_list, Ordering::Greater, "math.min")
+    }),
+    &builtin("math.max", Arity::Exact(2), |context, argument_list| {
+        extremum(context, argument_list, Ordering::Less, "math.max")
+    }),
+    &builtin("math.clamp", Arity::Exact(3), clamp),
+    &builtin("math.abs", Arity::Exact(1), abs),
+    &builtin("math.floor", Arity::Exact(1), |_, argument_list| {
+        round_number(&argument_list[0], f64::floor, "math.floor")
+    }),
+    &builtin("math.ceil", Arity::Exact(1), |_, argument_list| {
+        round_number(&argument_list[0], f64::ceil, "math.ceil")
+    }),
+    &builtin("math.round", Arity::Exact(1), |_, argument_list| {
+        round_number(&argument_list[0], f64::round, "math.round")
+    }),
 ];
-
-pub(crate) fn module() -> Value {
-    build_module(NAME, MEMBER_LIST)
-}
 
 fn extremum(
     context: &mut Context<'_, '_>,

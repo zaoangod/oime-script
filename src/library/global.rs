@@ -1,52 +1,19 @@
 //! 全局函数 `length`、`to_string`、`type` 和 `assert`。
 
-use std::sync::Arc;
-
 use crate::{
     Arity, Value,
-    library::BuiltinFunction,
+    library::{BuiltinFunction, builtin},
     runtime::{Fault, RuntimeResult},
-    value::{Data, ValueMap},
+    value::Data,
     vm::Context,
 };
 
-pub(crate) static LENGTH: BuiltinFunction = BuiltinFunction {
-    name: "length",
-    arity: Arity::Exact(1),
-    call: length,
-};
-
-pub(crate) static TO_STRING: BuiltinFunction = BuiltinFunction {
-    name: "to_string",
-    arity: Arity::Exact(1),
-    call: to_string,
-};
-
-pub(crate) static TYPE: BuiltinFunction = BuiltinFunction {
-    name: "type",
-    arity: Arity::Exact(1),
-    call: type_of,
-};
-
-pub(crate) static ASSERT: BuiltinFunction = BuiltinFunction {
-    name: "assert",
-    arity: Arity::Range(1, 2),
-    call: assert_condition,
-};
-
-const GLOBAL_LIST: &[(&str, &BuiltinFunction)] = &[
-    ("length", &LENGTH),
-    ("to_string", &TO_STRING),
-    ("type", &TYPE),
-    ("assert", &ASSERT),
+pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
+    &builtin("length", Arity::Exact(1), length),
+    &builtin("to_string", Arity::Exact(1), to_string),
+    &builtin("type", Arity::Exact(1), type_of),
+    &builtin("assert", Arity::Range(1, 2), assert_condition),
 ];
-
-pub(super) fn build() -> ValueMap {
-    GLOBAL_LIST
-        .iter()
-        .map(|&(name, function)| (Arc::from(name), Value::builtin(function)))
-        .collect()
-}
 
 fn length(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let value = &argument_list[0];

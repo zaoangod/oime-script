@@ -12,7 +12,7 @@
 factor = 2;
 export fn scale(n) { return n * factor; }
 factor = 10;
-return scale(3);
+return scale(3);  # => 6
 ```
 
 ## 从源码到字节码
@@ -42,13 +42,13 @@ return scale(3);
 - `for` 的可迭代对象先求值一次。`EnterFor` 创建迭代器，`Next` 将当前元素写入循环变量槽位，循环结束和 `break` 都经过 `ExitFor`。列表和字符串迭代器保留原值及当前位置，范围迭代器逐项计算整数。映射在进入循环时按键数扣费，单变量形式收集键，双变量形式收集键值对，即使第一轮就 `break` 也会完成这一步。[指令执行](../src/vm.rs) · [ValueIterator](../src/runtime/iterator.rs)
 - `compile_chain` 沿表达式左侧收集二元运算、管道、下标和调用，再按求值顺序发出指令。管道把左值存入隐藏槽位，右侧每个 `$` 都读取该槽位。右侧求值结束时，VM 清空本级槽位，表达式结果保留在操作数栈上。连续管道复用槽位，嵌套管道按深度分配。若右侧第一条指令是读取唯一的 `$`，且右侧没有函数调用，输入可直接留在栈顶。编译器用两条 `Charge` 保留存取各自的步数和错误位置，省去清理指令。[表达式链](../src/compiler.rs)
 
-编译阶段分别限制结构嵌套和扁平链长度。检查分隔符、递归解析表达式或编译嵌套结构时使用 `MAX_NESTING`（48）。上述左结合链以及连续的 `if` / `else if` 分支按 `MAX_CHAIN`（512）限制。表达式链超限时，诊断指向按源码顺序计数的第 513 个操作。这些计数与运行期间的调用深度独立。[结构常量](../src/lib.rs) · [链长度边界测试](../tests/limit_and_stress/structure.rs)
+编译阶段分别限制结构嵌套和扁平链长度。检查分隔符、递归解析表达式或编译嵌套结构时使用 `MAX_NESTING`（48）。上述左结合链以及连续的 `if` / `else if` 分支按 `MAX_CHAIN`（512）限制。字段访问按一次下标操作计入链长。表达式链超限时，诊断指向按源码顺序计数的第 513 个操作。这些计数与运行期间的调用深度独立。[嵌套上限](../src/lib.rs) · [链长度上限](../src/compiler.rs) · [链长度边界测试](../tests/limit_and_stress/structure.rs)
 
 ## 从字节码到导出函数
 
 `Engine::with_limit` 分别构建[全局函数表](../src/library/global.rs)和[模块表](../src/library/standard.rs)。初始模块表包含 `list`、`map`、`math` 和 `string`。虚拟机执行 `import` 时才查找模块，因此宿主可以在编译后、运行前注册或移除模块。
 
-内置函数的静态对象和回调按脚本函数名命名，分别加 `_FN` 和 `_fn` 后缀。例如 `list.push` 对应静态对象 `PUSH_FN` 和回调 `push_fn`。各库的 `FUNCTION_LIST` 按注册顺序保存静态对象的引用。[function_map](../src/library.rs) 用全名的最后一段作为查找键。例如 `list.slice` 用 `slice` 注册，诊断仍显示 `list.slice`。内置回调通过 `Context::name` 取得注册全名，参数错误沿用该名称。各引擎独立构建映射，共享静态函数对象。虚拟机通过 `list::PUSH_FN` 和 `map::SET_FN` 的地址识别可复用集合存储的调用。
+内置函数的静态对象和回调按脚本函数名命名，分别加 `_FN` 和 `_fn` 后缀。例如 `list.push` 对应静态对象 `PUSH_FN` 和回调 `push_fn`。各库的 `FUNCTION_LIST` 按注册顺序保存静态对象的引用。[function_map](../src/library.rs) 用全名的最后一段作为查找键。例如 `list.slice` 用 `slice` 注册，诊断仍显示 `list.slice`。虚拟机用注册全名报告参数个数错误。内置回调可通过 `Context.name` 取得该名称，传给公共参数校验函数。各引擎独立构建映射，共享静态函数对象。虚拟机通过 `list::PUSH_FN` 和 `map::SET_FN` 的地址识别可复用集合存储的调用。
 
 `Program` 的入口闭包在运行时从引擎取得全局表。每次 `Engine::run` 都创建新的虚拟机，初始化操作数栈、帧栈、预算与导出表。示例的执行顺序如下。[运行入口](../src/lib.rs) · [指令执行](../src/vm.rs)
 
@@ -81,24 +81,24 @@ return scale(3);
 
 `list.join`、`list.sort` 和 `map.merge` 在开始遍历前检查相应的步数。内置函数与脚本共用同一预算，高阶函数通过 `Context::call` 在当前虚拟机中调用回调。`max_call_depth` 计入顶层和脚本回调帧。同时活跃的内置调用有单独的 64 层上限，因为等待回调返回的内置函数会占用 Rust 栈。[指令计步](../src/code.rs) · [执行预算](../src/runtime/budget.rs) · [调用深度](../src/vm.rs) · [内置函数注册](../src/library.rs)
 
-**值的边界。** 列表和映射在共享存储中缓存 `ValueBound`，记录子值的最大深度、字符串字节数、集合长度和非有限浮点标记。映射键也参与字符串长度计算。写入时只在被替换的子值可能导致某项全局最大值缩小时才复查该层集合。遇到其他子值足以确认原上限时即可停止。唯一最大值缩小时仍需扫描整层。闭包缓存捕获值的边界，模块只缓存成员深度，取出成员时再检查其大小和数值有效性。字符串直接读取 UTF-8 字节长度，浮点数直接判断是否有限。虚拟机在接收值和构造新值时以常数时间检查这些限额，读取已验证的局部槽位时直接复用检查结果。[值构造](../src/value.rs) · [集合与边界缓存](../src/value/collection.rs) · [Budget::check](../src/runtime/budget.rs)
+**值的边界。** 列表和映射在共享存储中缓存 `ValueBound`，记录包含容器自身在内的最大深度、最大集合长度、最大字符串字节数和非有限浮点标记。映射键也参与字符串长度计算。写入时只在被替换的子值可能导致某项全局最大值缩小时才复查该层集合。遇到其他子值足以确认原上限时即可停止。唯一最大值缩小时仍需扫描整层。闭包缓存捕获值的边界，模块只缓存包含成员在内的嵌套深度，取出成员时再检查其大小和数值有效性。字符串直接读取 UTF-8 字节长度，浮点数直接判断是否有限。虚拟机在接收值和构造新值时以常数时间检查这些限额，读取已验证的局部槽位时直接复用检查结果。[值构造](../src/value.rs) · [集合与边界缓存](../src/value/collection.rs) · [Budget::check](../src/runtime/budget.rs)
 
-**诊断位置。** 编译阶段用词元或节点位置直接构造 `Error`。执行期间的值运算返回 [Fault](../src/runtime.rs)，宿主回调的 `Err(String)` 在调用处转换为 `ErrorKind::Host`。虚拟机将最内层脚本帧当前指令的位置写入主错误，再按由内向外的顺序将其余帧的调用点写入 `trace`。取指后程序计数器已前移，诊断取的是刚刚执行的指令。[诊断类型](../src/error.rs) · [调用栈构建](../src/vm.rs)
+**诊断位置。** 编译阶段用词元或节点位置直接构造 `Error`。执行期间的值运算返回 [Fault](../src/runtime.rs)，宿主回调的 `Err(String)` 在调用处转换为 `ErrorKind::Host`。执行指令时，诊断使用最内层脚本帧刚取出的指令位置。入帧时若发现全局名称冲突，则使用首次绑定该名称的位置。其余脚本帧的调用点由内向外写入 `trace`。没有脚本帧时，位置为第 1 行第 1 列，`trace` 为空。[诊断类型](../src/error.rs) · [调用栈构建](../src/vm.rs)
 
 ## 对照测试
 
 | 要核对的行为                                         | 对应测试                                                                                                                                                                                                                                          |
 |------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 语法和标准库 Markdown 中的脚本示例                   | [documentation.rs](../tests/documentation.rs)                                                                                                                                                                                                     |
+| 语法、标准库和架构 Markdown 中的脚本示例             | [documentation.rs](../tests/documentation.rs)                                                                                                                                                                                                     |
 | 词法、字面量、保留字、箭头函数语法与错误位置         | [lexer_and_syntax.rs](../tests/lexer_and_syntax.rs)                                                                                                                                                                                               |
 | 优先级、短路、管道、路径赋值与循环                   | [运算符与条件表达式](../tests/expression_and_control_flow.rs) · [管道](../tests/expression_and_control_flow/pipe.rs) · [值与赋值](../tests/expression_and_control_flow/value.rs) · [控制流](../tests/expression_and_control_flow/control_flow.rs) |
 | 名称解析、递归、闭包捕获、未初始化槽位与调用求值顺序 | [function_and_closure.rs](../tests/function_and_closure.rs)                                                                                                                                                                                       |
-| 模块导入导出、跨引擎调用、标准库与宿主错误栈         | [模块与宿主](../tests/module_and_embedding.rs) · [集合共享与写入](../tests/module_and_embedding/collection.rs) · [各标准库模块](../tests/module_and_embedding/)                                                                                   |
+| 模块导入导出、跨引擎调用、标准库与宿主错误栈         | [模块与宿主](../tests/module_and_embedding.rs) · [全局绑定](../tests/module_and_embedding/global_binding.rs) · [集合共享与写入](../tests/module_and_embedding/collection.rs) · [各标准库模块](../tests/module_and_embedding/)                     |
 | 步数与调用深度、长表达式链、嵌套值与畸形输入         | [步数与调用深度](../tests/limit_and_stress.rs) · [大小限制](../tests/limit_and_stress/size.rs) · [值的边界](../tests/limit_and_stress/value_bound.rs) · [结构与畸形输入](../tests/limit_and_stress/structure.rs)                                  |
 
 在仓库根目录运行 `cargo test --locked --test function_and_closure` 可单独核对函数与闭包行为。按主题拆分的测试仍从同名的顶层文件运行。例如，`cargo test --locked --test limit_and_stress structure::` 只运行结构相关的用例。使用 `--exact` 时，可先用 `cargo test --locked --test limit_and_stress -- --list` 查看带模块前缀的完整名称。
 
-`cargo test --locked` 包括单元测试、集成测试和 Rust 文档测试。[库入口](../src/lib.rs) 在文档测试时引入中文 README 和宿主指南。[脚本示例测试](../tests/documentation.rs) 执行语法参考和标准库 Markdown 中的 `text` 代码块，按 `# =>` 核对结果和嵌套值类型。同一测试套件会核对四份离线 HTML 中的脚本、EBNF 和 Rust 示例是否与 Markdown 一致。
+`cargo test --locked` 包括单元测试、集成测试和 Rust 文档测试。[库入口](../src/lib.rs) 在文档测试时引入中英文 README 和宿主指南。[脚本示例测试](../tests/documentation.rs) 执行语法参考、标准库和本文中的 `text` 代码块，按 `# =>` 核对结果和嵌套值类型。同一测试套件会核对四份离线 HTML 中的脚本、EBNF 和 Rust 示例是否与 Markdown 一致。
 
 `cargo test --locked --examples` 会构建并运行示例的测试目标。要执行示例的 `main`，请运行 `cargo run --locked --example module_and_limit`。
 

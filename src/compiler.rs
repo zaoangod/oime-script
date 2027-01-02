@@ -473,8 +473,8 @@ impl Compiler<'_> {
         Ok(())
     }
 
-    /// 右侧第一条指令就读取唯一的 `$` 时，可直接使用栈顶输入。
-    /// 含调用时仍保留输入到本级结束，避免改变宿主可观察到的存活期。
+    /// 右侧第一条指令读取本级唯一的 `$` 且其后没有调用时，可直接使用栈顶输入。
+    /// 含调用时保留存取和清理指令，避免改变宿主回调可观察到的输入存活期。
     fn finish_pipe(&mut self, store_index: usize, slot: usize, at: Location) {
         let code = &mut self.unit().chunk.code[store_index..];
         if let [store, first, rest @ ..] = code

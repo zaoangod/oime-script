@@ -207,6 +207,7 @@ impl Value {
         }
     }
     /// 借用脚本 `Module` 值的只读成员表，可用名字查找常量或函数。
+    /// 此访问器不执行虚拟机读取成员时的大小和浮点数检查。
     pub fn as_module(&self) -> Option<&BTreeMap<Arc<str>, Value>> {
         if let Data::Module(module) = &self.data {
             Some(&module.member_map)

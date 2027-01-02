@@ -412,7 +412,7 @@ fn check_trace_host_error_and_value_accessor() {
     assert_eq!(arity_error.kind, ErrorKind::Runtime);
     assert_eq!(arity_error.source_name.as_ref(), "trace.ime");
 
-    // Engine::call also works directly on builtin & native functions and host globals stay immutable on script path updates
+    // Direct calls to builtin and native functions use <host> for errors outside script frames.
     let length_function = engine.eval("return length;").unwrap();
     assert_eq!(
         engine.call(&length_function, &["abc".into()]).unwrap(),
@@ -422,6 +422,15 @@ fn check_trace_host_error_and_value_accessor() {
         engine.call(&length_function, &[]).unwrap_err().source_name.as_ref(),
         "<host>"
     );
+    let head = engine.eval("return head;").unwrap();
+    assert_eq!(engine.call(&head, &[7.into()]).unwrap(), 7.into());
+    let error = engine.call(&head, &[]).unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Runtime);
+    assert_eq!(error.source_name.as_ref(), "<host>");
+    assert_eq!((error.location.line, error.location.column), (1, 1));
+    assert!(error.trace.is_empty());
+
+    // Updating a local copy preserves the host global.
     engine.set_global("config", Value::map([("a", 1.into())]));
     assert_eq!(
         engine.eval("copy = config; copy.a = 9; return copy.a;").unwrap(),

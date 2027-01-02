@@ -97,12 +97,12 @@ return [
         ])
     );
 
-    // Top-level early return inside loop & empty blocks returning null
+    // A return inside the loop ends the script.
     assert_eq!(
         eval("for (i in 0..5) { if (i == 3) { return i * 10; } } return -1;"),
         30.into()
     );
-    // Nested `for` + `while` with `continue` at both levels & `for (x in x)` parameter shadowing
+    // Each continue targets its own loop. In `for (x in x)`, each iteration overwrites the parameter.
     assert_eq!(
         eval(
             r#"
@@ -131,6 +131,7 @@ return [output, sum_over_parameter([1, 2, 3]), sum_over_parameter([])];
             Value::list([0.into(), Value::list([])]),
         ])
     );
+    // Empty blocks let the script reach its implicit return.
     assert!(eval("if (true) {}").is_null());
     assert!(eval("if (false) { return 1; } else {}").is_null());
     assert!(eval("while (false) {}").is_null());
@@ -188,7 +189,7 @@ for (i, n in 9223372036854775806..=9223372036854775807) { max_pair += [[i, n]]; 
 min_pair = [];
 for (i, n in -9223372036854775807..=-9223372036854775808) { min_pair += [[i, n]]; }
 
-# Discard key with `_`, multiline header, function-level scope retention, and source shadowing
+# Bind each key to the ordinary variable `_` in a multiline loop header.
 total_price = 0;
 for (
   _,
@@ -197,6 +198,7 @@ for (
   total_price += price;
 }
 
+# Evaluate the iterable before either loop variable overwrites the parameter.
 fn first_from_first_variable(x) {
   for (x, y in x) {
     return [x, y];
@@ -233,6 +235,7 @@ return [
   max_pair,
   min_pair,
   total_price,
+  _,
   first_from_first_variable({a: 7}),
   first_from_second_variable([9]),
   pair_list,
@@ -264,6 +267,7 @@ return [
             Value::list([Value::list([0.into(), (i64::MAX - 1).into()]), Value::list([1.into(), i64::MAX.into()]),]),
             Value::list([Value::list([0.into(), (i64::MIN + 1).into()]), Value::list([1.into(), i64::MIN.into()]),]),
             800.into(),
+            "bread".into(),
             Value::list(["a".into(), 7.into()]),
             Value::list([0.into(), 9.into()]),
             Value::list([10.into(), 30.into(), 250.into()]),

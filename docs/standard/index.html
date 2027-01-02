@@ -1121,7 +1121,7 @@ tr.highlight-row { background: var(--accent-soft); }
 </nav></header>
             <section class="doc-section" id="sec-global">
 <h2><span class="sec-badge">01</span> <span>全局函数（免导入）</span></h2>
-<p>以下函数可按名称调用，也可作为回调传入。内置和宿主注册的全局函数名均为只读，脚本不能重新赋值或声明同名函数。宿主可注册模块和全局绑定，也可用 <code>Engine::remove_module</code> 移除模块。</p>
+<p>以下函数可按名称调用，也可作为回调传入。内置和宿主注册的全局函数都是只读绑定。脚本函数可以使用同名形参，给形参赋值只影响本次调用。宿主可注册模块和全局绑定，也可用 <code>Engine::remove_module</code> 移除模块。</p>
 <div class="table-wrap"><table><thead><tr><th>调用</th><th>参数</th><th>返回</th><th>说明</th></tr></thead><tbody>
 <tr><td><code>length(value)</code></td><td><code>1</code></td><td><code>Int</code></td><td>返回 <code>String</code> 的 Unicode 标量数、<code>List</code> 元素数、<code>Map</code> 键数或 <code>Range</code> 整数个数</td></tr>
 <tr><td><code>to_string(value)</code></td><td><code>1</code></td><td><code>String</code></td><td>返回文本表示。字符串保留原文，列表和映射显示元素数，例如 <code>&lt;list of 2&gt;</code> 和 <code>&lt;map of 1&gt;</code></td></tr>
@@ -1159,7 +1159,7 @@ return [sequence.join(part_list, &#39;, &#39;), to_string(part_list), length(&#3
 </ul>
 <h3 id="sec-list-build">2.1 构造与文本输出</h3><div class="table-wrap"><table><thead><tr><th>调用</th><th>参数</th><th>返回</th><th>说明</th></tr></thead><tbody>
 <tr><td><code>list.from(iterable)</code></td><td><code>1</code></td><td><code>List</code></td><td>将 <code>List</code>（原样返回）、<code>Range</code>（整数序列）、<code>String</code>（单字符列表）或 <code>Map</code>（字典序键名列表）转为 <code>List</code></td></tr>
-<tr><td><code>list.join(item_list, separator)</code></td><td><code>2</code></td><td><code>String</code></td><td>用字符串 <code>separator</code> 拼接元素；要求所有元素均为 <code>String</code>（非字符串可先 <code>list.map($, to_string)</code>）；空列表返回 <code>''</code></td></tr>
+<tr><td><code>list.join(item_list, separator)</code></td><td><code>2</code></td><td><code>String</code></td><td>用字符串 <code>separator</code> 拼接字符串列表，空列表返回 <code>''</code>。可先用 <code>list.map(item_list, to_string)</code> 转换元素</td></tr>
 </tbody></table>
 </div><h3 id="sec-list-hof">2.2 高阶变换、聚合与判断</h3><div class="table-wrap"><table><thead><tr><th>调用</th><th>参数</th><th>返回</th><th>说明</th></tr></thead><tbody>
 <tr><td><code>list.map(item_list, f)</code></td><td><code>2</code></td><td><code>List</code></td><td>对每项调用 <code>f(x)</code> 生成等长新列表</td></tr>
@@ -1419,7 +1419,7 @@ return [tag_text, port, code, middle, reverse_text];
 <section class="doc-section" id="sec-math">
 <h2><span class="sec-badge">05</span> <span>标准库 <code>math</code></span></h2>
 <p>通过 <code>import math;</code> 导入。</p>
-<p><code>min</code>、<code>max</code> 和 <code>clamp</code> 允许混用 <code>Int</code> 和 <code>Float</code>，沿用比较运算符的精确比较规则，并保留所选实参的类型。字符串按字典序比较。</p>
+<p><code>min</code>、<code>max</code> 和 <code>clamp</code> 允许混用 <code>Int</code> 和 <code>Float</code>，沿用比较运算符的精确比较规则，并保留所选实参的类型。<code>min</code> 和 <code>max</code> 还可以按字典序比较两个字符串。</p>
 <p><code>clamp</code> 在数值恰好等于边界时保留 <code>value</code> 的类型。例如 <code>math.clamp(10.0, 0, 10)</code> 返回 <code>10.0</code>，而 <code>math.clamp(10.5, 0, 10)</code> 返回整数 <code>10</code>。</p>
 <div class="table-wrap"><table><thead><tr><th>调用</th><th>参数</th><th>返回</th><th>说明</th></tr></thead><tbody>
 <tr><td><code>math.min(a, b)</code></td><td><code>2</code></td><td><code>Int | Float | String</code></td><td>返回两个数值或两个字符串中较小的一项。字符串按字典序比较，相等时返回 <code>a</code>。</td></tr>

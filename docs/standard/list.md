@@ -21,7 +21,7 @@
 | 调用                    | 参数 | 返回     | 说明                                                                                                         |
 |-------------------------|------|----------|--------------------------------------------------------------------------------------------------------------|
 | `list.from(iterable)`   | `1`  | `List`   | 将 `List`（原样返回）、`Range`（整数序列）、`String`（单字符列表）或 `Map`（字典序键名列表）转为 `List`      |
-| `list.join(item_list, separator)` | `2`  | `String` | 用字符串 `separator` 拼接元素；要求所有元素均为 `String`（非字符串可先 `list.map($, to_string)`）；空列表返回 `''` |
+| `list.join(item_list, separator)` | `2`  | `String` | 用字符串 `separator` 拼接字符串列表，空列表返回 `''`。可先用 `list.map(item_list, to_string)` 转换元素 |
 
 ## 高阶变换、聚合与判断<!-- id:hof -->
 

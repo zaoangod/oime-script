@@ -15,8 +15,8 @@
 | 对一段源码求值一次                       | `engine.eval(source)?`                    | 顶层 `return` 的 `Value`，自然结束时为 `Value::NULL`                  |
 | 编译配置文件，稍后执行或在多个环境中复用 | `engine.compile_with_name(source, name)?` | 可复用的 `Program`，诊断中保留 `name`                                 |
 | 初始化脚本，取得导出项                   | `engine.run(&program)?`                   | `Module`，用 `value()` 读顶层返回值，`get(name)` 或 `export()` 读导出 |
-| 使用已经初始化的业务规则                 | `module.call("name", &argument_list)?`             | 指定导出函数本次调用的返回值                                          |
-| 调用脚本返回的闭包或其他函数值           | `engine.call(&function, &argument_list)?`          | 在该引擎的限额下调用函数所得的值                                      |
+| 使用已经初始化的业务规则                 | `module.call("name", &argument_list)?`    | 指定导出函数本次调用的返回值                                          |
+| 调用脚本返回的闭包或其他函数值           | `engine.call(&function, &argument_list)?` | 在该引擎的限额下调用函数所得的值                                      |
 
 `compile(source)` 和 `eval(source)` 都使用默认源码名 `<script>`。`compile_with_name` 的第一个参数是源码，第二个参数是显示在诊断中的名字。随程序发布的脚本可以用 `include_str!` 读入，运行时加载的脚本可以用 `std::fs::read_to_string` 读入。顶层的宿主函数调用、模块查找和导出都在 `run` 执行到对应语句时发生。
 
@@ -65,7 +65,7 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-每次 `run` 在执行第一条顶层语句之前检查顶层绑定。调用脚本函数时，再根据定义时的全局表检查函数体内的新绑定。检查覆盖未执行的分支。全局函数名也受保护，函数形参可以同名。单次请求的数据可以通过形参传入。
+每次 `run` 在执行第一条顶层语句之前检查顶层绑定。调用脚本函数时，再根据定义时的全局表检查函数体内的新绑定。检查覆盖未执行的分支。若名称冲突，`error.location` 指向首次绑定该名称的位置。全局函数名也受保护，函数形参可以同名。单次请求的数据可以通过形参传入。
 
 | 脚本值               | 从 Rust 构造                                                                    | 在 Rust 中读取                                                                                                               |
 |----------------------|---------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
@@ -77,6 +77,8 @@ fn main() -> Result<(), Error> {
 | `Function`、`Module` | 从脚本返回函数，或用 `engine.eval("import list; return list;")?` 取得脚本模块值 | `is_callable()` 判断可调用性，`as_module()` 借用模块成员。Rust 的 `Engine::run` 返回的 `Module` 另有 `value()` 和 `export()` |
 
 `Value::default()` 等于 `Value::NULL`。将 `Vec<Value>` 传给 `Value::from` 可以沿用原来的缓冲区。`Value::map` 遇到重复键时保留最后一个值，脚本映射字面量遇到重复键则会报语法错误。`as_map()`、`as_module()` 与 `Module::export()` 借用的表类型都是 `BTreeMap<Arc<str>, Value>`。
+
+`as_module()` 直接借用成员表。宿主通过该表读取成员时，虚拟机不会检查成员值的大小和浮点数有效性。脚本通过 `module.member` 或 `module['member']` 读取时才执行这些检查。
 
 类型访问器 `as_*` 返回 `Option`。如果回调必须收到某种类型，可以将 `None` 转换成说明预期类型的错误。需要在日志中显示实际类型时可用 `value.type_name()`。
 

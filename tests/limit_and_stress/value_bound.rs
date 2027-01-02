@@ -251,6 +251,10 @@ fn validate_host_value_depth_and_equality_with_subtree_reuse() {
     member_limit_engine.register_module("big", |builder| {
         builder.set("a", 1).set("b", 2).set("c", 3).set("long", "12345").set("inf", f64::INFINITY);
     });
+    let module = member_limit_engine.eval("import big; return big;").unwrap();
+    let member_map = module.as_module().unwrap();
+    assert_eq!(member_map["long"].as_str(), Some("12345"));
+    assert_eq!(member_map["inf"].as_f64(), Some(f64::INFINITY));
     assert_eq!(
         member_limit_engine.eval("import big; return big.c;").unwrap(),
         3.into()

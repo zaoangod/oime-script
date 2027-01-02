@@ -360,7 +360,7 @@ fn reject_keyword_as_identifier_and_invalid_syntax() {
         "return true and false;",
         "return false or true;",
         "return not false;",
-        // Removed pipe operator
+        // The old `->` syntax is invalid. Pipelines use `|>` and `$`.
         "1 -> f;",
         "return 1 -> f;",
         "return 1 -> add(3);",

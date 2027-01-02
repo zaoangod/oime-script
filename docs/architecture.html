@@ -1098,7 +1098,7 @@ tr.highlight-row { background: var(--accent-soft); }
 <div class="code-block"><pre><code class="lang-oime">factor = 2;
 export fn scale(n) { return n * factor; }
 factor = 10;
-return scale(3);</code></pre></div>
+return scale(3);  # =&gt; 6</code></pre></div>
 </header>
             <section class="doc-section" id="sec-1">
 <h2><span class="sec-badge">01</span> <span>从源码到字节码</span></h2>
@@ -1122,12 +1122,12 @@ return scale(3);</code></pre></div>
 <li><code>for</code> 的可迭代对象先求值一次。<code>EnterFor</code> 创建迭代器，<code>Next</code> 将当前元素写入循环变量槽位，循环结束和 <code>break</code> 都经过 <code>ExitFor</code>。列表和字符串迭代器保留原值及当前位置，范围迭代器逐项计算整数。映射在进入循环时按键数扣费，单变量形式收集键，双变量形式收集键值对，即使第一轮就 <code>break</code> 也会完成这一步。<a href="../src/vm.rs">指令执行</a> · <a href="../src/runtime/iterator.rs">ValueIterator</a></li>
 <li><code>compile_chain</code> 沿表达式左侧收集二元运算、管道、下标和调用，再按求值顺序发出指令。管道把左值存入隐藏槽位，右侧每个 <code>$</code> 都读取该槽位。右侧求值结束时，VM 清空本级槽位，表达式结果保留在操作数栈上。连续管道复用槽位，嵌套管道按深度分配。若右侧第一条指令是读取唯一的 <code>$</code>，且右侧没有函数调用，输入可直接留在栈顶。编译器用两条 <code>Charge</code> 保留存取各自的步数和错误位置，省去清理指令。<a href="../src/compiler.rs">表达式链</a></li>
 </ul>
-<p>编译阶段分别限制结构嵌套和扁平链长度。检查分隔符、递归解析表达式或编译嵌套结构时使用 <code>MAX_NESTING</code>（48）。上述左结合链以及连续的 <code>if</code> / <code>else if</code> 分支按 <code>MAX_CHAIN</code>（512）限制。表达式链超限时，诊断指向按源码顺序计数的第 513 个操作。这些计数与运行期间的调用深度独立。<a href="../src/lib.rs">结构常量</a> · <a href="../tests/limit_and_stress/structure.rs">链长度边界测试</a></p>
+<p>编译阶段分别限制结构嵌套和扁平链长度。检查分隔符、递归解析表达式或编译嵌套结构时使用 <code>MAX_NESTING</code>（48）。上述左结合链以及连续的 <code>if</code> / <code>else if</code> 分支按 <code>MAX_CHAIN</code>（512）限制。字段访问按一次下标操作计入链长。表达式链超限时，诊断指向按源码顺序计数的第 513 个操作。这些计数与运行期间的调用深度独立。<a href="../src/lib.rs">嵌套上限</a> · <a href="../src/compiler.rs">链长度上限</a> · <a href="../tests/limit_and_stress/structure.rs">链长度边界测试</a></p>
 </section>
 <section class="doc-section" id="sec-2">
 <h2><span class="sec-badge">02</span> <span>从字节码到导出函数</span></h2>
 <p><code>Engine::with_limit</code> 分别构建<a href="../src/library/global.rs">全局函数表</a>和<a href="../src/library/standard.rs">模块表</a>。初始模块表包含 <code>list</code>、<code>map</code>、<code>math</code> 和 <code>string</code>。虚拟机执行 <code>import</code> 时才查找模块，因此宿主可以在编译后、运行前注册或移除模块。</p>
-<p>内置函数的静态对象和回调按脚本函数名命名，分别加 <code>_FN</code> 和 <code>_fn</code> 后缀。例如 <code>list.push</code> 对应静态对象 <code>PUSH_FN</code> 和回调 <code>push_fn</code>。各库的 <code>FUNCTION_LIST</code> 按注册顺序保存静态对象的引用。<a href="../src/library.rs">function_map</a> 用全名的最后一段作为查找键。例如 <code>list.slice</code> 用 <code>slice</code> 注册，诊断仍显示 <code>list.slice</code>。内置回调通过 <code>Context::name</code> 取得注册全名，参数错误沿用该名称。各引擎独立构建映射，共享静态函数对象。虚拟机通过 <code>list::PUSH_FN</code> 和 <code>map::SET_FN</code> 的地址识别可复用集合存储的调用。</p>
+<p>内置函数的静态对象和回调按脚本函数名命名，分别加 <code>_FN</code> 和 <code>_fn</code> 后缀。例如 <code>list.push</code> 对应静态对象 <code>PUSH_FN</code> 和回调 <code>push_fn</code>。各库的 <code>FUNCTION_LIST</code> 按注册顺序保存静态对象的引用。<a href="../src/library.rs">function_map</a> 用全名的最后一段作为查找键。例如 <code>list.slice</code> 用 <code>slice</code> 注册，诊断仍显示 <code>list.slice</code>。虚拟机用注册全名报告参数个数错误。内置回调可通过 <code>Context.name</code> 取得该名称，传给公共参数校验函数。各引擎独立构建映射，共享静态函数对象。虚拟机通过 <code>list::PUSH_FN</code> 和 <code>map::SET_FN</code> 的地址识别可复用集合存储的调用。</p>
 <p><code>Program</code> 的入口闭包在运行时从引擎取得全局表。每次 <code>Engine::run</code> 都创建新的虚拟机，初始化操作数栈、帧栈、预算与导出表。示例的执行顺序如下。<a href="../src/lib.rs">运行入口</a> · <a href="../src/vm.rs">指令执行</a></p>
 <div class="table-wrap"><table><thead><tr><th>顶层操作</th><th>虚拟机内的变化</th></tr></thead><tbody>
 <tr><td><code>factor = 2;</code></td><td><code>Store</code> 把整数 2 写入顶层的局部槽位。</td></tr>
@@ -1149,22 +1149,22 @@ return scale(3);</code></pre></div>
 <p><strong>比较与相等。</strong> <a href="../src/runtime/operation.rs">运算符实现</a> 负责选择运算并按工作量扣费。脚本的 <code>==</code> 和 Rust 的 <code>Value::eq</code> 共用<a href="../src/value/comparison.rs">结构相等判断</a>。同一次比较中，每对共享子树只需遍历一次。整数和浮点数混合比较时，先判断范围，再分别比较整数和小数部分，以区分转为浮点数后会丢失精度的大整数。</p>
 <p><strong>工作量与深度。</strong> 每次从 Rust 运行或调用都会创建独立的 <code>Budget</code>。执行循环对普通指令每条扣一步，管道临时槽位的清理指令 <code>ClearPipe</code> 免计。<code>prepare_call</code> 在参数个数匹配后另扣 <code>1 + 实参数量</code> 步，顶层入口相当于一次零参数调用。<code>push_frame</code> 按全部局部槽位数扣费，包含形参、捕获、预留的自引用和隐藏的管道槽位。创建闭包时还按捕获槽位数扣费。<code>Budget::check_item</code> 每项扣一步，<code>check_byte</code> 每 32 字节扣一步，不足 32 字节的余数也扣一步。<code>Budget::check</code> 只验证值的边界。</p>
 <p><code>list.join</code>、<code>list.sort</code> 和 <code>map.merge</code> 在开始遍历前检查相应的步数。内置函数与脚本共用同一预算，高阶函数通过 <code>Context::call</code> 在当前虚拟机中调用回调。<code>max_call_depth</code> 计入顶层和脚本回调帧。同时活跃的内置调用有单独的 64 层上限，因为等待回调返回的内置函数会占用 Rust 栈。<a href="../src/code.rs">指令计步</a> · <a href="../src/runtime/budget.rs">执行预算</a> · <a href="../src/vm.rs">调用深度</a> · <a href="../src/library.rs">内置函数注册</a></p>
-<p><strong>值的边界。</strong> 列表和映射在共享存储中缓存 <code>ValueBound</code>，记录子值的最大深度、字符串字节数、集合长度和非有限浮点标记。映射键也参与字符串长度计算。写入时只在被替换的子值可能导致某项全局最大值缩小时才复查该层集合。遇到其他子值足以确认原上限时即可停止。唯一最大值缩小时仍需扫描整层。闭包缓存捕获值的边界，模块只缓存成员深度，取出成员时再检查其大小和数值有效性。字符串直接读取 UTF-8 字节长度，浮点数直接判断是否有限。虚拟机在接收值和构造新值时以常数时间检查这些限额，读取已验证的局部槽位时直接复用检查结果。<a href="../src/value.rs">值构造</a> · <a href="../src/value/collection.rs">集合与边界缓存</a> · <a href="../src/runtime/budget.rs">Budget::check</a></p>
-<p><strong>诊断位置。</strong> 编译阶段用词元或节点位置直接构造 <code>Error</code>。执行期间的值运算返回 <a href="../src/runtime.rs">Fault</a>，宿主回调的 <code>Err(String)</code> 在调用处转换为 <code>ErrorKind::Host</code>。虚拟机将最内层脚本帧当前指令的位置写入主错误，再按由内向外的顺序将其余帧的调用点写入 <code>trace</code>。取指后程序计数器已前移，诊断取的是刚刚执行的指令。<a href="../src/error.rs">诊断类型</a> · <a href="../src/vm.rs">调用栈构建</a></p>
+<p><strong>值的边界。</strong> 列表和映射在共享存储中缓存 <code>ValueBound</code>，记录包含容器自身在内的最大深度、最大集合长度、最大字符串字节数和非有限浮点标记。映射键也参与字符串长度计算。写入时只在被替换的子值可能导致某项全局最大值缩小时才复查该层集合。遇到其他子值足以确认原上限时即可停止。唯一最大值缩小时仍需扫描整层。闭包缓存捕获值的边界，模块只缓存包含成员在内的嵌套深度，取出成员时再检查其大小和数值有效性。字符串直接读取 UTF-8 字节长度，浮点数直接判断是否有限。虚拟机在接收值和构造新值时以常数时间检查这些限额，读取已验证的局部槽位时直接复用检查结果。<a href="../src/value.rs">值构造</a> · <a href="../src/value/collection.rs">集合与边界缓存</a> · <a href="../src/runtime/budget.rs">Budget::check</a></p>
+<p><strong>诊断位置。</strong> 编译阶段用词元或节点位置直接构造 <code>Error</code>。执行期间的值运算返回 <a href="../src/runtime.rs">Fault</a>，宿主回调的 <code>Err(String)</code> 在调用处转换为 <code>ErrorKind::Host</code>。执行指令时，诊断使用最内层脚本帧刚取出的指令位置。入帧时若发现全局名称冲突，则使用首次绑定该名称的位置。其余脚本帧的调用点由内向外写入 <code>trace</code>。没有脚本帧时，位置为第 1 行第 1 列，<code>trace</code> 为空。<a href="../src/error.rs">诊断类型</a> · <a href="../src/vm.rs">调用栈构建</a></p>
 </section>
 <section class="doc-section" id="sec-4">
 <h2><span class="sec-badge">04</span> <span>对照测试</span></h2>
 <div class="table-wrap"><table><thead><tr><th>要核对的行为</th><th>对应测试</th></tr></thead><tbody>
-<tr><td>语法和标准库 Markdown 中的脚本示例</td><td><a href="../tests/documentation.rs">documentation.rs</a></td></tr>
+<tr><td>语法、标准库和架构 Markdown 中的脚本示例</td><td><a href="../tests/documentation.rs">documentation.rs</a></td></tr>
 <tr><td>词法、字面量、保留字、箭头函数语法与错误位置</td><td><a href="../tests/lexer_and_syntax.rs">lexer_and_syntax.rs</a></td></tr>
 <tr><td>优先级、短路、管道、路径赋值与循环</td><td><a href="../tests/expression_and_control_flow.rs">运算符与条件表达式</a> · <a href="../tests/expression_and_control_flow/pipe.rs">管道</a> · <a href="../tests/expression_and_control_flow/value.rs">值与赋值</a> · <a href="../tests/expression_and_control_flow/control_flow.rs">控制流</a></td></tr>
 <tr><td>名称解析、递归、闭包捕获、未初始化槽位与调用求值顺序</td><td><a href="../tests/function_and_closure.rs">function_and_closure.rs</a></td></tr>
-<tr><td>模块导入导出、跨引擎调用、标准库与宿主错误栈</td><td><a href="../tests/module_and_embedding.rs">模块与宿主</a> · <a href="../tests/module_and_embedding/collection.rs">集合共享与写入</a> · <a href="../tests/module_and_embedding/">各标准库模块</a></td></tr>
+<tr><td>模块导入导出、跨引擎调用、标准库与宿主错误栈</td><td><a href="../tests/module_and_embedding.rs">模块与宿主</a> · <a href="../tests/module_and_embedding/global_binding.rs">全局绑定</a> · <a href="../tests/module_and_embedding/collection.rs">集合共享与写入</a> · <a href="../tests/module_and_embedding/">各标准库模块</a></td></tr>
 <tr><td>步数与调用深度、长表达式链、嵌套值与畸形输入</td><td><a href="../tests/limit_and_stress.rs">步数与调用深度</a> · <a href="../tests/limit_and_stress/size.rs">大小限制</a> · <a href="../tests/limit_and_stress/value_bound.rs">值的边界</a> · <a href="../tests/limit_and_stress/structure.rs">结构与畸形输入</a></td></tr>
 </tbody></table>
 </div>
 <p>在仓库根目录运行 <code>cargo test --locked --test function_and_closure</code> 可单独核对函数与闭包行为。按主题拆分的测试仍从同名的顶层文件运行。例如，<code>cargo test --locked --test limit_and_stress structure::</code> 只运行结构相关的用例。使用 <code>--exact</code> 时，可先用 <code>cargo test --locked --test limit_and_stress -- --list</code> 查看带模块前缀的完整名称。</p>
-<p><code>cargo test --locked</code> 包括单元测试、集成测试和 Rust 文档测试。<a href="../src/lib.rs">库入口</a> 在文档测试时引入中文 README 和宿主指南。<a href="../tests/documentation.rs">脚本示例测试</a> 执行语法参考和标准库 Markdown 中的 <code>text</code> 代码块，按 <code># =&gt;</code> 核对结果和嵌套值类型。同一测试套件会核对四份离线 HTML 中的脚本、EBNF 和 Rust 示例是否与 Markdown 一致。</p>
+<p><code>cargo test --locked</code> 包括单元测试、集成测试和 Rust 文档测试。<a href="../src/lib.rs">库入口</a> 在文档测试时引入中英文 README 和宿主指南。<a href="../tests/documentation.rs">脚本示例测试</a> 执行语法参考、标准库和本文中的 <code>text</code> 代码块，按 <code># =&gt;</code> 核对结果和嵌套值类型。同一测试套件会核对四份离线 HTML 中的脚本、EBNF 和 Rust 示例是否与 Markdown 一致。</p>
 <p><code>cargo test --locked --examples</code> 会构建并运行示例的测试目标。要执行示例的 <code>main</code>，请运行 <code>cargo run --locked --example module_and_limit</code>。</p>
 </section>
 <section class="doc-section" id="sec-5">

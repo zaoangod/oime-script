@@ -54,6 +54,7 @@ macro_rules! source {
 }
 
 const SYNTAX: &[(&str, &str)] = &[source!("syntax.md")];
+const ARCHITECTURE: &[(&str, &str)] = &[source!("architecture.md")];
 const STANDARD: &[(&str, &str)] = &[
     source!("standard/README.md"),
     source!("standard/list.md"),
@@ -63,8 +64,8 @@ const STANDARD: &[(&str, &str)] = &[
 ];
 
 #[test]
-fn verify_syntax_and_library_example_output() {
-    for &(path, markdown) in SYNTAX.iter().chain(STANDARD) {
+fn verify_script_example_output() {
+    for &(path, markdown) in SYNTAX.iter().chain(STANDARD).chain(ARCHITECTURE) {
         check_example(path, markdown);
     }
 }
@@ -117,7 +118,7 @@ fn offline_page_preserves_markdown_code() {
         (SYNTAX_HTML, SYNTAX),
         (STANDARD_HTML, STANDARD),
         (EMBEDDING_HTML, &[source!("embedding.md")][..]),
-        (ARCHITECTURE_HTML, &[source!("architecture.md")][..]),
+        (ARCHITECTURE_HTML, ARCHITECTURE),
     ] {
         let mut block = html.split("<pre><code class=\"lang-").skip(1);
         for &(path, source) in source_list {

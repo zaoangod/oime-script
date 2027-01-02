@@ -58,7 +58,7 @@ pub struct Limit {
     /// 每个列表的元素数或每个映射的键数上限，默认为 16,384。
     /// 模块成员数和整数范围的长度不受此项限制。将范围展开成列表时检查结果长度。
     pub max_collection_len: usize,
-    /// 每个 UTF-8 字符串的最大字节数，也适用于映射键，默认为 1 MiB。
+    /// 每个 UTF-8 字符串的最大字节数，默认为 1 MiB。映射键和脚本访问模块成员时使用的名称也受此限制。
     pub max_string_byte: usize,
 }
 
@@ -285,7 +285,8 @@ impl Engine {
     /// 用本引擎的限额调用脚本、宿主或内置函数。
     /// 直接调用其他引擎创建的脚本闭包时，先检查捕获值是否符合本次限额。
     /// 闭包仍使用定义时的全局表，其中的值在读取时检查。
-    /// 进入脚本调用帧前发生的错误对闭包优先使用其定义源码名，否则使用 `<host>:1:1`。
+    /// 出错时若没有活动的脚本帧，位置为第 1 行第 1 列。直接调用脚本闭包时使用其定义源码名，
+    /// 调用其他值时使用 `<host>`。
     pub fn call(&self, function: &Value, argument_list: &[Value]) -> Result<Value, Error> {
         let origin = match &function.data {
             value::Data::Closure(closure) => closure.chunk.source.clone(),

@@ -1207,7 +1207,7 @@ return [图标, 消息, length(&#39;e\u{301}&#39;)];  # =&gt; [&#39;🦀&#39;, &
 <li>迭代映射时按键的字典序排列。</li>
 </ul>
 </li>
-<li><strong>范围（<code>Range</code>）</strong>：<code>start..end</code>（左闭右开，不含 <code>end</code>）或 <code>start..=end</code>（闭区间，含 <code>end</code>）。两端必须为 <code>Int</code>，支持升序与降序，惰性按需迭代。未加括号连续使用范围运算符时，编译器在第二个范围运算符处报语法错误，包括混用 <code>..</code> 和 <code>..=</code>，如 <code>1..3..=5</code>。</li>
+<li><strong>范围（<code>Range</code>）</strong>：<code>start..end</code>（左闭右开，不含 <code>end</code>）或 <code>start..=end</code>（闭区间，含 <code>end</code>）。两端必须为 <code>Int</code>，支持升序与降序，惰性按需迭代。未加括号连续使用范围运算符时，解析器在第二个范围运算符处报语法错误，包括混用 <code>..</code> 和 <code>..=</code>，如 <code>1..3..=5</code>。</li>
 </ul>
 </section>
 <section class="doc-section" id="sec-3">
@@ -1411,7 +1411,7 @@ return [sign(0), label];  # =&gt; [&#39;零&#39;, &#39;通过&#39;]</code></pre>
 <li><code>break;</code> 跳出最近一层循环，<code>continue;</code> 进入最近一层循环的下一轮；在循环外或跨越函数边界使用报语法错误。</li>
 <li>循环语句本身不返回值（可配合变量赋值或 <code>return</code> 产出结果）。</li>
 <li><code>for</code> 在进入循环时先对可迭代表达式求值一次，再绑定循环变量。循环体内重新赋值给源变量时，正在进行的迭代继续遍历进入循环时取得的值；<code>for (x, y in x)</code> 也能安全读取进入前的 <code>x</code>。若可迭代值为空且循环变量此前未赋值，循环结束后读取会报未初始化错误。</li>
-<li>循环变量沿用所在函数或顶层的绑定。空循环不会覆盖已初始化的局部值。每轮创建的闭包会保存当轮捕获的值。</li>
+<li>循环变量复用当前作用域已有的同名局部绑定，包括形参。<code>_</code> 也会保存每轮写入的值。空循环不会覆盖已初始化的值。每轮创建的闭包会保存当轮捕获的值。</li>
 </ul>
 <div class="code-block"><pre><code class="lang-oime"># while 与单变量 for
 odd_list = [];
@@ -1464,7 +1464,7 @@ return [reader_list[0](), reader_list[1](), value];
 <li><strong>表达式体</strong> <code>(...) =&gt; expression</code>：隐式返回 <code>expression</code> 的值，例如 <code>(a) =&gt; a * a</code>、<code>(a, b) =&gt; a + b</code>、<code>() =&gt; (x) =&gt; x + 1</code>。</li>
 <li><strong>代码块体</strong> <code>(...) =&gt; { ... }</code>：可包含多条语句，须显式写 <code>return expression;</code> 返回值；空块 <code>() =&gt; {}</code> 或执行到末尾未 <code>return</code> 时返回 <code>null</code>。</li>
 <li><strong>返回映射字面量</strong>：<code>=&gt;</code> 后紧跟 <code>{</code> 一律按代码块解析；表达式体直接返回映射时须用圆括号包裹，例如 <code>(x) =&gt; ({value: x})</code>、<code>() =&gt; ({})</code>。</li>
-<li>直接赋给普通变量（<code>f = (x) =&gt; x + 1;</code> 或 <code>f ??= (x) =&gt; x + 1;</code>）或 <code>export f = (x) =&gt; x + 1;</code> 时，诊断与 <code>to_string(f)</code> 会借用该变量名，其余匿名函数的诊断名为 <code>&lt;closure&gt;</code>。例如 <code>to_string(() =&gt; 1)</code> 返回 <code>'&lt;function &lt;closure&gt;&gt;'</code>。</li>
+<li>直接赋给普通变量（<code>f = (x) =&gt; x + 1;</code> 或 <code>f = null; f ??= (x) =&gt; x + 1;</code>）或 <code>export f = (x) =&gt; x + 1;</code> 时，诊断与 <code>to_string(f)</code> 会借用该变量名，其余匿名函数的诊断名为 <code>&lt;closure&gt;</code>。例如 <code>to_string(() =&gt; 1)</code> 返回 <code>'&lt;function &lt;closure&gt;&gt;'</code>。</li>
 </ul>
 </li>
 <li>脚本函数的形参名必须唯一，调用时须逐个提供对应的实参。宿主注册回调时也可以用 <code>Arity::Range</code> 或 <code>Arity::AtLeast</code> 接受不同数量的实参。</li>
@@ -1492,7 +1492,7 @@ return [make_record(3).value, noop(), fallthrough(), square(4), wrap(7).value];
 <ul>
 <li><strong>函数级作用域</strong>：整个脚本顶层为一个作用域，每个函数各自拥有独立的作用域。<code>if</code> / <code>for</code> / <code>while</code> 块<strong>不创建新作用域</strong>，块内赋值的变量属于所在的函数或模块。</li>
 <li><strong>动态初始化检查</strong>：如果变量仅在某个未执行的分支中赋值，后续读取会报运行错误（<code>variable '...' is uninitialized</code>）。</li>
-<li>闭包也会捕获未初始化状态。例如 <code>if (false) { x = 1; } f = () =&gt; x; x = 99; return f();</code> 在 <code>f</code> 读取 <code>x</code> 时出错。要让闭包捕获一个可用的空值，可在定义闭包前显式写 <code>x = null;</code>。</li>
+<li>闭包也会捕获未初始化状态，只有读取该绑定时才报错。例如 <code>if (false) { x = 1; } f = () =&gt; x; x = 99; return f();</code> 在 <code>f</code> 读取 <code>x</code> 时出错。要让闭包捕获一个可用的空值，可在定义闭包前显式写 <code>x = null;</code>。</li>
 <li>编译器按源码顺序解析名称，先查当前函数和外层已建立的词法绑定。其余名称从本次模块运行取得的宿主全局表查找，闭包保留定义时的这份全局表。即使某个具名函数写在同一文件中，也应先声明再调用。</li>
 <li>具名函数可以通过自己的名字递归，外部重绑定后，之前取得的引用仍可递归。若形参恰与函数同名，函数体内该名字指向形参。</li>
 <li><strong>按值捕获闭包</strong>：创建函数时，按<strong>定义那一刻的值</strong>捕获外层局部变量，后续修改外层变量不会影响已创建的闭包；每次调用闭包都会重新建立局部状态，调用间互不污染。</li>
@@ -1561,7 +1561,7 @@ return add_version(10);  # =&gt; 12</code></pre></div></section>
 <h3 id="sec-9-1">9.1 错误类别（<code>ErrorKind</code>）</h3><div class="table-wrap"><table><thead><tr><th>类别</th><th>触发条件举例</th></tr></thead><tbody>
 <tr><td><code>Syntax</code></td><td>缺少分号、重复形参/循环变量/映射键、块内导入导出、循环外 <code>break;</code>、给导入绑定重新赋值、独立的裸值表达式、管道漏写或越界使用 <code>$</code></td></tr>
 <tr><td><code>Runtime</code></td><td>全局名称冲突、未知名称或模块、读取缺失键、修改模块成员、参数个数或类型不符、除零、整数溢出、浮点结果非有限、下标越界</td></tr>
-<tr><td><code>Limit</code></td><td>超过 <code>Limit</code> 中的配额或实现中的固定结构上限</td></tr>
+<tr><td><code>Limit</code></td><td>超出 <code>Limit</code> 配额或固定结构上限，或部分批量操作无法预留结果缓冲区</td></tr>
 <tr><td><code>Host</code></td><td>Rust 回调返回 <code>Err(String)</code>，消息中带有注册的函数名</td></tr>
 </tbody></table>
 </div><h3 id="sec-9-2">9.2 执行预算与固定结构上限</h3>
@@ -1572,20 +1572,21 @@ return add_version(10);  # =&gt; 12</code></pre></div></section>
 <tr><td><code>Limit::max_call_depth</code></td><td><code>64</code></td><td>同时活跃的脚本帧数，包括正在执行的模块顶层</td></tr>
 <tr><td>内置调用深度上限</td><td><code>64</code>（固定）</td><td>同时活跃的内置函数调用数，独立于脚本帧数</td></tr>
 <tr><td><code>Limit::max_collection_len</code></td><td><code>16,384</code></td><td>每个列表的元素数或每个映射的键数</td></tr>
-<tr><td><code>Limit::max_string_byte</code></td><td><code>1 MiB</code></td><td>每个字符串及每个映射键的 UTF-8 字节数</td></tr>
+<tr><td><code>Limit::max_string_byte</code></td><td><code>1 MiB</code></td><td>每个字符串的 UTF-8 字节数，包含映射键和访问模块成员时使用的名称</td></tr>
 <tr><td>结构递归嵌套上限</td><td><code>48</code>（固定）</td><td>配对定界符、解析和编译递归深度分别计数，外层结构也占用深度。赋值路径最多含 48 个字段或下标</td></tr>
-<tr><td>左结合链 / 分支链上限</td><td><code>512</code>（固定）</td><td>二元运算、管道、调用和下标链的操作数，以及 <code>if / else if</code> 的条件分支数。表达式链超限时，错误指向第 513 个操作</td></tr>
+<tr><td>左结合链 / 分支链上限</td><td><code>512</code>（固定）</td><td>左结合链中的二元运算、管道、调用、字段访问和下标操作次数，以及 <code>if / else if</code> 链的条件分支数</td></tr>
 <tr><td>复合值嵌套深度上限</td><td><code>64</code>（固定）</td><td>列表、映射、模块成员与闭包捕获的运行时嵌套深度</td></tr>
 </tbody></table>
 </div>
+<p>链长度按操作次数计算。例如 513 个整数连加有 512 个加号，恰好达到上限。再加一项，错误会指向第 513 个加号。</p>
 <p><code>max_call_depth</code> 设为 1 时，模块顶层在 <code>import list;</code> 后可以执行 <code>list.map(['ab'], length)</code>。若回调是脚本闭包，进入闭包还需要一帧。</p>
 <p><code>max_step</code> 也计入调用准备和局部槽位。以 <code>return 1 |&gt; $;</code> 为例，顶层调用和一个管道槽位各占一步，加载常量、管道存取和返回共四步。预算为 6 时成功，为 5 时在 <code>return</code> 处报错。</p>
-<p>模块的成员数量独立于映射条目上限。读取模块成员时，引擎检查该值的字符串字节数、集合大小和浮点数有效性。赋值过程中读取模块成员也会执行这些检查，包括沿路径读取中间值和复合赋值读取旧值。模块成员始终只读。</p>
+<p>模块的成员数量独立于映射条目上限。导入时检查整个模块的嵌套深度。读取成员时，引擎先检查成员名的字节数，再检查成员值的字符串字节数、集合大小和浮点数有效性。赋值过程中读取模块成员也会执行这些检查，包括沿路径读取中间值和复合赋值读取旧值。模块成员始终只读。</p>
 <p>脚本内的嵌套调用共用本次执行的预算，Rust 回调自身的耗时、内存和外部副作用由宿主管理。</p>
 </section>
 <section class="doc-section" id="sec-10">
 <h2><span class="sec-badge">10</span> <span>简明语法总览（EBNF）</span></h2>
-<p><code>{ ... }</code> 表示重复零次或多次，<code>[ ... ]</code> 表示可选，引号内为脚本原文。<code>IDENT</code> 是第 1 节的非保留字标识符。<code>INT</code>、<code>FLOAT</code> 和 <code>STRING</code> 按第 2 节读入，数字前的负号是单独的词元。</p>
+<p><code>{ ... }</code> 表示重复零次或多次，<code>[ ... ]</code> 表示可选，引号内为脚本原文。<code>IDENT</code> 是第 1 节的非保留字标识符。<code>INT</code>、<code>FLOAT</code> 和 <code>STRING</code> 按第 2 节读入，数字前的负号是单独的词元。当一元负号 <code>-</code> 的下一个词元为 <code>9223372036854775808</code> 时，解析器将两者合并为最小整数，允许中间有空白。单独写这个正数或写成 <code>-(9223372036854775808)</code> 都会超出 <code>Int</code> 范围。</p>
 <div class="code-block"><pre><code class="lang-ebnf">program                   = { &quot;;&quot; | import_statement } { &quot;;&quot; | export_statement | statement } ;
 block                     = &quot;{&quot; { &quot;;&quot; | statement } &quot;}&quot; ;
 import_statement          = &quot;import&quot; IDENT [ &quot;as&quot; IDENT ] &quot;;&quot; ;

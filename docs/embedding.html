@@ -1145,7 +1145,7 @@ tr.highlight-row { background: var(--accent-soft); }
     <span class="macro">assert_eq!</span>(engine.eval(<span class="string">"return base;"</span>)<span class="question-mark">?</span>.as_i64(), <span class="prelude-val">Some</span>(<span class="number">10</span>));
     <span class="prelude-val">Ok</span>(())
 }</code></pre></div>
-<p>每次 <code>run</code> 在执行第一条顶层语句之前检查顶层绑定。调用脚本函数时，再根据定义时的全局表检查函数体内的新绑定。检查覆盖未执行的分支。全局函数名也受保护，函数形参可以同名。单次请求的数据可以通过形参传入。</p>
+<p>每次 <code>run</code> 在执行第一条顶层语句之前检查顶层绑定。调用脚本函数时，再根据定义时的全局表检查函数体内的新绑定。检查覆盖未执行的分支。若名称冲突，<code>error.location</code> 指向首次绑定该名称的位置。全局函数名也受保护，函数形参可以同名。单次请求的数据可以通过形参传入。</p>
 <div class="table-wrap"><table><thead><tr><th>脚本值</th><th>从 Rust 构造</th><th>在 Rust 中读取</th></tr></thead><tbody>
 <tr><td><code>Null</code>、<code>Bool</code></td><td><code>Value::NULL</code>、<code>Value::from(true)</code></td><td><code>is_null()</code>、<code>as_bool()</code></td></tr>
 <tr><td><code>Int</code>、<code>Float</code></td><td><code>Value::from(42_i64)</code>、<code>Value::from(2.5)</code></td><td><code>as_i64()</code> 只接受整数，<code>as_f64()</code> 接受两种数值，大整数转浮点可能丢失精度</td></tr>
@@ -1156,6 +1156,7 @@ tr.highlight-row { background: var(--accent-soft); }
 </tbody></table>
 </div>
 <p><code>Value::default()</code> 等于 <code>Value::NULL</code>。将 <code>Vec&lt;Value&gt;</code> 传给 <code>Value::from</code> 可以沿用原来的缓冲区。<code>Value::map</code> 遇到重复键时保留最后一个值，脚本映射字面量遇到重复键则会报语法错误。<code>as_map()</code>、<code>as_module()</code> 与 <code>Module::export()</code> 借用的表类型都是 <code>BTreeMap&lt;Arc&lt;str&gt;, Value&gt;</code>。</p>
+<p><code>as_module()</code> 直接借用成员表。宿主通过该表读取成员时，虚拟机不会检查成员值的大小和浮点数有效性。脚本通过 <code>module.member</code> 或 <code>module['member']</code> 读取时才执行这些检查。</p>
 <p>类型访问器 <code>as_*</code> 返回 <code>Option</code>。如果回调必须收到某种类型，可以将 <code>None</code> 转换成说明预期类型的错误。需要在日志中显示实际类型时可用 <code>value.type_name()</code>。</p>
 </section>
 <section class="doc-section" id="sec-4">

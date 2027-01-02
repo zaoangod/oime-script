@@ -247,6 +247,18 @@ return [
 }
 
 #[test]
+fn report_uninitialized_capture_only_on_read() {
+    let engine = Engine::new();
+    let closure = engine
+        .eval("if (false) { x = 1; } f = (read) => read ? x : 0; x = 99; return f;")
+        .unwrap();
+    assert_eq!(engine.call(&closure, &[false.into()]).unwrap(), 0.into());
+    let error = engine.call(&closure, &[true.into()]).unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Runtime);
+    assert!(error.message.contains("uninitialized"), "{error}");
+}
+
+#[test]
 fn check_function_scope_initialization_and_call_order() {
     // Blocks do not introduce new scopes
     assert_eq!(eval("if (true) { v = 5; } return v;"), 5.into());
@@ -258,7 +270,7 @@ fn check_function_scope_initialization_and_call_order() {
     assert_eq!(error.kind, ErrorKind::Runtime);
     assert!(error.message.contains("uninitialized"), "{error}");
 
-    // Closure capturing an uninitialized slot fails when called, even if assigned later
+    // The closure reads the uninitialized snapshot even after the outer assignment.
     let error = engine.eval("if (false) { x = 1; } f = () => x; x = 99; return f();").unwrap_err();
     assert_eq!(error.kind, ErrorKind::Runtime);
     assert!(error.message.contains("uninitialized"), "{error}");

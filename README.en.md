@@ -91,12 +91,13 @@ The [grading example](examples/module_and_limit.rs) registers two modules and ru
 
 ## Reference
 
-- [Rust embedding guide](docs/embedding.md)
 - [Language reference](docs/syntax.md) and [offline HTML](docs/syntax.html)
 - [Global functions and standard library](docs/standard/README.md) and [offline HTML](docs/standard/index.html)
-- [Compiler and virtual machine](docs/architecture.md), [security notes](SECURITY.md) and [MIT license](LICENSE)
+- [Rust embedding guide](docs/embedding.md) and [offline HTML](docs/embedding.html)
+- [Compiler and virtual machine](docs/architecture.md) and [offline HTML](docs/architecture.html)
+- [Security notes](SECURITY.md) and [MIT license](LICENSE)
 - [Changelog](CHANGELOG.md)
 
 Run `cargo test --locked` to check the library, integration tests and documentation examples. Use `cargo doc --locked --no-deps --open` to browse the Rust API locally.
 
-Open either offline HTML file directly in a browser. In the source repository, run `sh tools/doc.sh` to regenerate both pages from Markdown and `sh tools/doc.sh --check` to check for stale output.
+Open any of the four offline HTML files in a browser. Keep their relative paths intact to navigate between pages. In the source repository, run `sh tools/doc.sh` to regenerate all four pages from Markdown and `sh tools/doc.sh --check` to check for stale output.

@@ -219,7 +219,7 @@
     table.classList.add('stackable');
   });
 
-  document.querySelectorAll('.standard td:first-child code').forEach((code) => {
+  document.querySelectorAll('.standard td:first-child code, .embedding #sec-1 td:nth-child(2) code').forEach((code) => {
     const signature = code.textContent;
     const index = signature.indexOf('(');
     if (index < 0) return;

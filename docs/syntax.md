@@ -1,5 +1,11 @@
 # oime-script 脚本语法参考
 
+<!-- markdown-only -->
+
+**语法** · [标准库](standard/README.md) · [Rust 宿主](embedding.md) · [架构](architecture.md) · [离线 HTML 版](syntax.html)
+
+<!-- /markdown-only -->
+
 本文适用于 oime-script 0.0.1-alpha.0。脚本自上而下执行。用 `Engine::new().eval(...)` 运行示例，`# =>` 标出顶层返回值。
 
 <!-- markdown-only -->

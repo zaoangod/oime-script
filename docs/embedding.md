@@ -1,5 +1,11 @@
 # Rust 宿主指南
 
+<!-- markdown-only -->
+
+[语法](syntax.md) · [标准库](standard/README.md) · **Rust 宿主** · [架构](architecture.md) · [离线 HTML 版](embedding.html)
+
+<!-- /markdown-only -->
+
 宿主负责读取脚本、提供数据和回调，并决定何时运行顶层代码。第一次接入可从 [README 中的安装说明和最小示例](../README.md#在-rust-项目中使用) 开始。
 
 ## 选择执行入口

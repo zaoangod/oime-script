@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<!-- 由 tools/generate_doc.rs 生成，请编辑 Markdown 和 docs/template/。 -->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>oime-script Rust 宿主指南</title>
+    <style>
+        :root {
+  --bg: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-surface: #f7f5f1;
+  --bg-code: #111317;
+  --bg-inline-code: #f4f2ee;
+  --bg-callout: #faf7f2;
+  --bg-warn: #fdf6ee;
+  --border: #ebe6de;
+  --border-strong: #ddd7ce;
+  --control-border: var(--border-strong);
+  --control-border-hover: #cfa982;
+  --code-border: transparent;
+  --text: #1a202c;
+  --text-secondary: #4a5568;
+  --placeholder: #596577;
+  --toc-link: #374151;
+  --toc-sub-text: #596577;
+  --toc-num: #596577;
+  --bg-subtle: #fcfbf9;
+  --table-head: #f4f1ec;
+  --return-type: #14675e;
+  --accent: #9c4221;
+  --accent-strong: #7b341e;
+  --accent-soft: rgba(156, 66, 33, 0.08);
+  --accent-on-solid: #ffffff;
+  --warn: #9a4708;
+  --code-text: #e6edf3;
+  --token-keyword: #ff8b6a;
+  --token-string: #9ecbff;
+  --token-number: #f2cc60;
+  --token-comment: #9ca6b3;
+  --token-result: #7ee787;
+  --token-operator: #d2a8ff;
+  --token-function: #79c0ff;
+  --token-pipe: #ffa657;
+  --shadow-medium: 0 10px 28px rgba(20, 20, 20, 0.12);
+  --radius: 8px;
+  --sidebar-width: 268px;
+  --header-height: 60px;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+html[data-theme="dark"] {
+  --bg: #111317;
+  --bg-panel: #171a20;
+  --bg-surface: #181b21;
+  --bg-code: #07090c;
+  --bg-inline-code: #1e222a;
+  --bg-callout: #181b21;
+  --bg-warn: #1f1913;
+  --border: #2b313b;
+  --border-strong: #404855;
+  --control-border: #323946;
+  --control-border-hover: #535d70;
+  --code-border: #2d3543;
+  --text: #e6e8ec;
+  --text-secondary: #9aa3b2;
+  --placeholder: #8c96a6;
+  --toc-link: #c5ccd8;
+  --toc-sub-text: #949eae;
+  --toc-num: #848e9e;
+  --bg-subtle: #16191e;
+  --table-head: #21262e;
+  --return-type: #82d8c7;
+  --accent: #e57a54;
+  --accent-strong: #f29d7a;
+  --accent-soft: rgba(229, 122, 84, 0.14);
+  --accent-on-solid: #111317;
+  --warn: #f2aa52;
+  --shadow-medium: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-height) + 24px); }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Top bar */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--header-height);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  z-index: 40;
+  gap: 16px;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.menu-button {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  background: var(--bg-panel);
+  color: var(--text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.menu-button[aria-expanded="true"] {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1.125rem;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  background: var(--accent);
+  color: var(--accent-on-solid);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.version-pill {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--placeholder);
+  white-space: nowrap;
+}
+
+.top-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+}
+
+.top-nav-link {
+  padding: 5px 8px;
+  text-decoration: none;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  transition: color 0.14s, border-color 0.14s;
+  white-space: nowrap;
+}
+
+.top-nav-link:hover {
+  color: var(--text);
+}
+
+.top-nav-link.active {
+  color: var(--accent-strong);
+  border-bottom-color: var(--accent);
+  font-weight: 650;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-input {
+  width: 240px;
+  height: 36px;
+  padding: 0 12px 0 34px;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-family: var(--font-sans);
+  outline: none;
+  transition: border-color 0.15s, width 0.15s;
+}
+
+.search-input::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+
+.search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-input:hover {
+  border-color: var(--control-border-hover);
+}
+
+.search-input:focus {
+  border-color: var(--accent);
+  width: 280px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--placeholder);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-icon svg,
+.theme-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.search-result-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 360px;
+  max-height: 392px;
+  overflow-y: auto;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-medium);
+  display: none;
+  padding: 6px;
+  z-index: 50;
+}
+
+.search-highlight {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 650;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+
+.search-result-panel.open { display: block; }
+
+.search-item {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.5;
+  transition: background 0.12s;
+}
+
+.search-item:hover, .search-item.active {
+  background: var(--accent-soft);
+}
+
+.search-item-title {
+  font-weight: 600;
+  color: var(--text);
+  display: block;
+}
+
+.search-item-snippet {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  display: block;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-empty {
+  padding: 12px 10px;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.theme-button {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  background: var(--bg-panel);
+  color: var(--accent-strong);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+
+.theme-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-theme="dark"] .icon-moon { display: none; }
+html:not([data-theme="dark"]) .icon-sun { display: none; }
+
+.theme-button:hover {
+  border-color: var(--control-border-hover);
+}
+
+/* Layout: seamless single-canvas two-column layout */
+.layout {
+  display: flex;
+  padding-top: var(--header-height);
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  background: var(--bg-subtle);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 26px 16px 40px;
+  z-index: 30;
+}
+
+.mobile-doc-switch {
+  display: none;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mobile-doc-link {
+  padding: 6px;
+  text-align: center;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+
+.mobile-doc-link.active {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-color: var(--control-border-hover);
+  font-weight: 700;
+}
+
+.sidebar-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--placeholder);
+  padding: 0 8px 10px;
+}
+
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.toc-link {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--toc-link);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+  transition: color 0.12s, background 0.12s;
+}
+
+.toc-link span:last-child { text-wrap: balance; }
+
+.toc-num {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--toc-num);
+  min-width: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.toc-sub {
+  list-style: none;
+  margin: 2px 0 8px 18px;
+  padding: 0;
+  border-left: 1px solid var(--border);
+}
+
+.toc-sub .toc-link {
+  padding: 5px 8px 5px 18px;
+  margin-left: -1px;
+  border-left: 2px solid transparent;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--toc-sub-text);
+}
+
+.toc-list li { margin-bottom: 2px; }
+
+.toc-list .toc-link:hover { color: var(--accent); }
+
+.toc-list .toc-link.active {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+  font-weight: 650;
+}
+
+.toc-link.active .toc-num { color: var(--accent-strong); }
+
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.38);
+  z-index: 25;
+}
+
+/* Main content: editorial measure */
+.main {
+  margin-left: var(--sidebar-width);
+  flex: 1;
+  min-width: 0;
+  padding: 40px clamp(28px, 4vw, 64px) 96px;
+}
+
+.content {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+/* Document header: borderless direct entry */
+.hero {
+  padding: 0 0 24px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hero h1 {
+  margin: 0 0 12px;
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.125rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+.hero p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin-top: 18px;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+nav.meta-strip { gap: 8px; }
+
+.meta-strip a {
+  color: var(--accent-strong);
+  background: var(--bg-subtle);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 10px;
+  transition: background 0.14s, border-color 0.14s;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-strip a:hover {
+  background: var(--accent-soft);
+  border-color: var(--control-border-hover);
+}
+
+.nowrap { white-space: nowrap; }
+
+.hero .code-block:last-child { margin-bottom: 0; }
+
+.hero p a, .doc-section a {
+  color: var(--accent-strong);
+  text-underline-offset: 0.18em;
+}
+
+.doc-section a code { color: inherit; }
+
+/* Sections & headings */
+section.doc-section {
+  margin-bottom: 52px;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 1.375rem + 0.5vw, 1.625rem);
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 16px;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+h2 code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: 0.96em;
+  font-weight: 700;
+}
+
+.sec-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+h3 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.38;
+  margin: 32px 0 12px;
+  color: var(--text);
+}
+
+h4 { margin: 24px 0 8px; }
+
+p { margin: 0 0 14px; }
+
+.hero p + p { margin-top: 8px; }
+.content li::marker { color: var(--accent); }
+
+.content p, .content li { overflow-wrap: anywhere; }
+
+ul {
+  margin: 8px 0 16px;
+  padding-left: 22px;
+}
+
+li { margin-bottom: 7px; }
+li > ul { margin-top: 6px; margin-bottom: 6px; }
+
+strong { color: var(--text); font-weight: 650; }
+
+/* Inline code: subtle and airy */
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--bg-inline-code);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--text);
+}
+
+/* 保留字网格 */
+.chip-group {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 14px 0 20px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.chip {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* Callouts: left semantic bar only, no 4-sided box */
+.callout {
+  padding: 14px 18px;
+  border-radius: 0 6px 6px 0;
+  background: var(--bg-callout);
+  border-left: 3px solid var(--accent);
+  margin: 20px 0;
+  font-size: 1.0625rem;
+}
+
+.callout.warn {
+  background: var(--bg-warn);
+  border-left-color: var(--warn);
+}
+
+.callout-title {
+  font-weight: 700;
+  font-size: 1rem;
+  margin-bottom: 6px;
+  color: var(--accent);
+}
+
+.callout.warn .callout-title { color: var(--warn); }
+
+.callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表格按正文可用宽度排版，保留横向滚动作为窄屏无脚本时的后备。 */
+.table-wrap {
+  container-type: inline-size;
+  overflow-x: auto;
+  margin: 16px 0 26px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+
+th, td {
+  padding: 12px 15px;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  padding-block: 10px;
+  background: var(--table-head);
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+th + th, td + td { border-left: 1px solid var(--border); }
+tbody tr + tr td { border-top: 1px solid var(--border); }
+tbody tr:nth-child(even) { background: var(--bg-subtle); }
+
+@media (hover: hover) {
+  tbody tr:hover { background: var(--accent-soft); }
+}
+
+table code {
+  font-size: 0.9375em;
+  font-weight: 500;
+  background: transparent;
+  padding: 0;
+}
+
+th code { font-weight: inherit; }
+td:first-child { font-weight: 600; }
+
+body:not(.standard) td:first-child code,
+.function-name {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.standard td:nth-child(2) code {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.standard td:nth-child(3) code {
+  color: var(--return-type);
+  font-weight: 600;
+}
+
+.standard td:last-child code {
+  background: var(--bg-inline-code);
+  padding: 1px 3px;
+}
+
+.priority-pill {
+  display: inline-block;
+  min-width: 1.75rem;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  text-align: center;
+  color: var(--text-secondary);
+  background: var(--bg-inline-code);
+  white-space: nowrap;
+}
+
+tr.highlight-row { background: var(--accent-soft); }
+
+.highlight-row .priority-pill {
+  background: var(--accent);
+  color: var(--accent-on-solid);
+}
+
+@container (min-width: 39rem) {
+  .standard table { table-layout: fixed; }
+  .standard th:first-child { width: 36%; }
+  .standard th:nth-child(2) { width: 4.75rem; }
+  .standard th:nth-child(3) { width: 15%; }
+  .standard :is(th, td):nth-child(2) { text-align: center; }
+  .standard td, .embedding td, .architecture td { overflow-wrap: anywhere; }
+  .architecture th:first-child { width: 30%; }
+  .architecture th:first-child:nth-last-child(3) { width: 7rem; }
+  .architecture th:nth-child(3) { width: 26%; }
+  .embedding th:first-child { width: 22%; }
+  .embedding th:nth-child(2) { width: 39%; }
+  .standard td:first-child code,
+  .embedding #sec-1 td:nth-child(2) code {
+    display: block;
+    padding-left: 1.25em;
+    text-indent: -1.25em;
+    font-weight: 400;
+  }
+
+  /* 只约束五列的值类型表，转义序列表按内容分配宽度。 */
+  .syntax table:has(th:nth-child(5)) th:first-child { width: 11%; }
+  .syntax table:has(th:nth-child(5)) th:nth-child(2) { width: 20%; }
+  .syntax table:has(th:nth-child(5)) th:nth-child(3) { width: 22%; }
+  .syntax table:has(th:nth-child(5)) th:nth-child(4) { width: 17%; }
+}
+
+@container (max-width: 54rem) {
+  table { font-size: 0.9375rem; }
+  th, td { padding: 10px; }
+}
+
+/* 在窄屏上逐条阅读。表头仍供辅助技术使用，列名随对应的值显示。 */
+@container (width < 39rem) {
+  .stackable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .stackable tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    padding: 14px;
+  }
+
+  .stackable tbody tr + tr { border-top: 1px solid var(--border-strong); }
+
+  .stackable tbody td {
+    width: 100%;
+    padding: 0;
+    border: none;
+    overflow-wrap: anywhere;
+  }
+
+  .stackable td::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    display: inline-block;
+    margin-right: 0.625rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .standard .stackable td:is(:nth-child(2), :nth-child(3)) { width: auto; }
+  .standard .stackable td:is(:first-child, :last-child)::before { content: none; }
+  .standard td:first-child code { font-size: 1em; }
+
+  body:not(.standard) .stackable td {
+    display: table;
+    table-layout: fixed;
+  }
+
+  body:not(.standard) .stackable td::before {
+    display: table-cell;
+    width: clamp(5.5rem, 31cqi, 8rem);
+    padding-right: 10px;
+    vertical-align: baseline;
+    text-wrap: balance;
+  }
+
+  /* 让较长的 Limit 字段名使用整行宽度。 */
+  #sec-9 .stackable td:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+
+  #sec-9 .stackable td:first-child::before { width: auto; padding: 0; }
+}
+
+/* Code blocks: high-contrast visual anchor (TOML rhythm) */
+.code-block {
+  margin: 20px 0 26px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-code);
+  border: 1px solid var(--code-border);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 16px 20px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--code-text);
+}
+
+.code-block code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* Rust 代码沿用 rustdoc 的标记，与脚本共用配色。 */
+.lang-rust .kw { color: var(--token-keyword); font-weight: 600; }
+.lang-rust .string { color: var(--token-string); }
+.lang-rust :is(.number, .bool-val) { color: var(--token-number); }
+.lang-rust :is(.kw-2, .question-mark) { color: var(--token-operator); }
+.lang-rust :is(.prelude-ty, .prelude-val) { color: var(--token-result); }
+.lang-rust .macro { color: var(--token-function); }
+.lang-rust .comment { color: var(--token-comment); }
+
+/* Syntax highlight tokens */
+.token-keyword { color: var(--token-keyword); font-weight: 600; }
+.token-string { color: var(--token-string); }
+.token-number { color: var(--token-number); }
+.token-comment { color: var(--token-comment); font-style: italic; }
+.token-result { color: var(--token-result); font-weight: 600; }
+.token-operator { color: var(--token-operator); }
+.token-function { color: var(--token-function); }
+.token-pipe { color: var(--token-pipe); font-weight: 700; }
+
+@media (min-width: 641px) {
+  p code, li code {
+    display: inline-block;
+    max-width: 100%;
+  }
+}
+
+/* Responsive */
+@media (max-width: 1040px) {
+  .version-pill { display: none; }
+}
+
+@media (max-width: 980px) {
+  .menu-button { display: inline-flex; }
+  .sidebar {
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    transform: translateX(-100%);
+    box-shadow: none;
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+    padding: 20px 16px 36px;
+  }
+  .sidebar.open {
+    transform: translateX(0);
+    box-shadow: var(--shadow-medium);
+    visibility: visible;
+    transition: transform 0.2s ease, visibility 0s linear 0s;
+  }
+  .sidebar-backdrop.open { display: block; }
+  .main {
+    margin-left: 0;
+    padding: 28px 24px 72px;
+  }
+  .search-input { width: 190px; }
+  .search-input:focus { width: 220px; }
+}
+
+@media (max-width: 880px) {
+  .topbar { padding: 0 12px; gap: 10px; }
+  .topbar-left { gap: 8px; flex-shrink: 0; }
+  .top-nav { display: none; }
+  .mobile-doc-switch { display: grid; }
+  .topbar-right { flex: 1; min-width: 0; justify-content: flex-end; gap: 8px; }
+  .search-box { flex: 1; min-width: 0; max-width: 240px; }
+  .search-input,
+  .search-input:focus {
+    width: 100%;
+    font-size: max(1rem, 16px);
+  }
+  .search-result-panel {
+    position: fixed;
+    top: calc(var(--header-height) + 6px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: min(62vh, 392px);
+    padding: 8px;
+  }
+  .theme-button {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  #themeLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .chip-group { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  body, .hero p, .callout { font-size: 1rem; }
+  .main { padding: 24px 16px 64px; }
+  .hero { padding-bottom: 20px; margin-bottom: 24px; }
+  .hero h1 { font-size: 1.625rem; }
+  h2 { font-size: 1.375rem; }
+  h3 { font-size: 1.125rem; }
+  .brand { font-size: 1rem; gap: 8px; }
+  nav.meta-strip { gap: 6px; font-size: 0.8125rem; }
+  .meta-strip a { padding: 4px 6px; }
+  .syntax .meta-strip {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 4px 20px;
+  }
+  .code-block pre { padding: 12px 14px; font-size: 0.9375rem; }
+}
+
+@media (max-width: 23em) {
+  .brand-name { display: none; }
+  .chip-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+    </style>
+</head>
+<body class="embedding">
+<header class="topbar">
+    <div class="topbar-left">
+        <button aria-label="打开目录" class="menu-button" id="menuButton" type="button">☰</button>
+        <a aria-label="oime-script，返回页首" class="brand" href="#top">
+            <span class="brand-mark">{}</span>
+            <span class="brand-name">oime-script</span>
+        </a>
+        <span class="version-pill">v0.0.1-alpha.0</span>
+        <nav aria-label="文档切换" class="top-nav">
+            <a class="top-nav-link" href="syntax.html">语法</a><a class="top-nav-link" href="standard/index.html">标准库</a><a class="top-nav-link active" aria-current="page" href="#top">Rust 宿主</a><a class="top-nav-link" href="architecture.html">架构</a>
+        </nav>
+    </div>
+    <div class="topbar-right">
+        <div class="search-box">
+        <span aria-hidden="true" class="search-icon">
+          <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7.5"></circle>
+            <line x1="16.65" x2="21" y1="16.65" y2="21"></line>
+          </svg>
+        </span>
+            <input autocomplete="off" class="search-input" id="searchInput" placeholder="搜索宿主指南..." type="search">
+            <div class="search-result-panel" id="searchResultPanel" role="listbox"></div>
+        </div>
+        <button aria-label="切换浅色或深色主题" class="theme-button" id="themeButton" type="button">
+        <span aria-hidden="true" class="theme-icon">
+          <svg class="icon-moon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>
+          </svg>
+          <svg class="icon-sun" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4.5"></circle>
+            <line x1="12" x2="12" y1="2.5" y2="5"></line>
+            <line x1="12" x2="12" y1="19" y2="21.5"></line>
+            <line x1="4.93" x2="6.7" y1="4.93" y2="6.7"></line>
+            <line x1="17.3" x2="19.07" y1="17.3" y2="19.07"></line>
+            <line x1="2.5" x2="5" y1="12" y2="12"></line>
+            <line x1="19" x2="21.5" y1="12" y2="12"></line>
+            <line x1="4.93" x2="6.7" y1="19.07" y2="17.3"></line>
+            <line x1="17.3" x2="19.07" y1="6.7" y2="4.93"></line>
+          </svg>
+        </span>
+            <span id="themeLabel">主题</span>
+        </button>
+    </div>
+</header>
+
+<div class="sidebar-backdrop" id="backdrop"></div>
+
+<div class="layout">
+    <aside aria-label="文档目录" class="sidebar" id="sidebar">
+        <nav aria-label="移动端文档切换" class="mobile-doc-switch">
+            <a class="mobile-doc-link" href="syntax.html">语法</a><a class="mobile-doc-link" href="standard/index.html">标准库</a><a class="mobile-doc-link active" aria-current="page" href="#top">Rust 宿主</a><a class="mobile-doc-link" href="architecture.html">架构</a>
+        </nav>
+        <div class="sidebar-label">目录</div>
+        <ul class="toc-list" id="tocList"><li><a class="toc-link" href="#sec-1"><span class="toc-num">01</span><span>选择执行入口</span></a>
+</li>
+<li><a class="toc-link" href="#sec-2"><span class="toc-num">02</span><span>区分编译结果和已初始化的模块</span></a>
+</li>
+<li><a class="toc-link" href="#sec-3"><span class="toc-num">03</span><span>在 Rust 和脚本之间传值</span></a>
+</li>
+<li><a class="toc-link" href="#sec-4"><span class="toc-num">04</span><span>让脚本调用 Rust</span></a>
+</li>
+<li><a class="toc-link" href="#sec-5"><span class="toc-num">05</span><span>将脚本导出提供给另一个脚本</span></a>
+</li>
+<li><a class="toc-link" href="#sec-6"><span class="toc-num">06</span><span>设置预算并读取诊断</span></a>
+</li></ul>
+    </aside>
+    <main class="main" id="top">
+        <article class="content">
+            <header class="hero"><h1>Rust 宿主指南</h1>
+<p>宿主负责读取脚本、提供数据和回调，并决定何时运行顶层代码。第一次接入可从 <a href="../README.md#%E5%9C%A8-rust-%E9%A1%B9%E7%9B%AE%E4%B8%AD%E4%BD%BF%E7%94%A8">README 中的安装说明和最小示例</a> 开始。</p>
+</header>
+            <section class="doc-section" id="sec-1">
+<h2><span class="sec-badge">01</span> <span>选择执行入口</span></h2>
+<div class="table-wrap"><table><thead><tr><th>场景</th><th>Rust 调用</th><th>得到什么</th></tr></thead><tbody>
+<tr><td>对一段源码求值一次</td><td><code>engine.eval(source)?</code></td><td>顶层 <code>return</code> 的 <code>Value</code>，自然结束时为 <code>Value::NULL</code></td></tr>
+<tr><td>编译配置文件，稍后执行或在多个环境中复用</td><td><code>engine.compile_with_name(source, name)?</code></td><td>可复用的 <code>Program</code>，诊断中保留 <code>name</code></td></tr>
+<tr><td>初始化脚本，取得导出项</td><td><code>engine.run(&amp;program)?</code></td><td><code>Module</code>，用 <code>value()</code> 读顶层返回值，<code>get(name)</code> 或 <code>export()</code> 读导出</td></tr>
+<tr><td>使用已经初始化的业务规则</td><td><code>module.call("name", &amp;argument_list)?</code></td><td>指定导出函数本次调用的返回值</td></tr>
+<tr><td>调用脚本返回的闭包或其他函数值</td><td><code>engine.call(&amp;function, &amp;argument_list)?</code></td><td>在该引擎的限额下调用函数所得的值</td></tr>
+</tbody></table>
+</div>
+<p><code>compile(source)</code> 和 <code>eval(source)</code> 都使用默认源码名 <code>&lt;script&gt;</code>。<code>compile_with_name</code> 的第一个参数是源码，第二个参数是显示在诊断中的名字。随程序发布的脚本可以用 <code>include_str!</code> 读入，运行时加载的脚本可以用 <code>std::fs::read_to_string</code> 读入。顶层的宿主函数调用、模块查找和导出都在 <code>run</code> 执行到对应语句时发生。</p>
+</section>
+<section class="doc-section" id="sec-2">
+<h2><span class="sec-badge">02</span> <span>区分编译结果和已初始化的模块</span></h2>
+<p>同一个 <code>Program</code> 可以在不同的宿主配置下运行。<code>Program::source_name()</code> 保留编译时的名称。源码字节数只在编译时检查，<code>run</code> 使用当前引擎的全局表、模块表和执行限额。下面的两次 <code>run</code> 各自初始化一份规则，旧模块仍按原先的及格线判断。</p>
+
+<div class="code-block"><pre><code class="lang-rust"><span class="kw">use </span>oime_script::{Engine, Error};
+
+<span class="kw">fn </span>main() -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+    <span class="kw">let </span><span class="kw-2">mut </span>engine = Engine::new();
+    <span class="kw">let </span>rule_program = engine.compile_with_name(
+        <span class="string">"export fn is_passing(score) { return score &gt;= pass_score; }"</span>,
+        <span class="string">"grade.ime"</span>,
+    )<span class="question-mark">?</span>;
+    engine.set_global(<span class="string">"pass_score"</span>, <span class="number">60</span>);
+    <span class="kw">let </span>regular = engine.run(<span class="kw-2">&amp;</span>rule_program)<span class="question-mark">?</span>;
+    engine.set_global(<span class="string">"pass_score"</span>, <span class="number">90</span>);
+    <span class="kw">let </span>strict = engine.run(<span class="kw-2">&amp;</span>rule_program)<span class="question-mark">?</span>;
+
+    <span class="macro">assert_eq!</span>(regular.call(<span class="string">"is_passing"</span>, <span class="kw-2">&amp;</span>[<span class="number">75</span>.into()])<span class="question-mark">?</span>.as_bool(), <span class="prelude-val">Some</span>(<span class="bool-val">true</span>));
+    <span class="macro">assert_eq!</span>(strict.call(<span class="string">"is_passing"</span>, <span class="kw-2">&amp;</span>[<span class="number">75</span>.into()])<span class="question-mark">?</span>.as_bool(), <span class="prelude-val">Some</span>(<span class="bool-val">false</span>));
+    <span class="prelude-val">Ok</span>(())
+}</code></pre></div>
+<p>每次 <code>run</code> 都会重新执行顶层语句，包括其中的宿主回调。需要批量处理输入时，保存 <code>Module</code> 并多次调用导出函数即可。<code>Engine</code>、<code>Program</code>、<code>Module</code> 和 <code>Value</code> 均实现 <code>Send + Sync</code>，同一模块可供多个线程并发调用。每次调用有独立的脚本局部变量和步数预算。若 Rust 回调捕获了共享状态，各次调用仍可通过该回调读写同一份状态。</p>
+</section>
+<section class="doc-section" id="sec-3">
+<h2><span class="sec-badge">03</span> <span>在 Rust 和脚本之间传值</span></h2>
+<p><code>set_global</code> 适合提供整份脚本共享的只读输入。脚本可直接读取，修改前先赋给其他局部变量。列表和映射沿用写时复制，修改局部副本不会改变宿主原值。要将结果带回 Rust，在脚本中显式返回它。</p>
+
+<div class="code-block"><pre><code class="lang-rust"><span class="kw">use </span>oime_script::{Engine, Error, ErrorKind};
+
+<span class="kw">fn </span>main() -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+    <span class="kw">let </span><span class="kw-2">mut </span>engine = Engine::new();
+    <span class="kw">let </span>program = engine.compile(<span class="string">"base += 1;"</span>)<span class="question-mark">?</span>;
+    engine.set_global(<span class="string">"base"</span>, <span class="number">10</span>);
+    <span class="macro">assert_eq!</span>(engine.run(<span class="kw-2">&amp;</span>program).unwrap_err().kind, ErrorKind::Runtime);
+    <span class="kw">let </span>total = engine.eval(<span class="string">"total = base; for (n in [1, 2]) { total += n; } return total;"</span>)<span class="question-mark">?</span>;
+    <span class="macro">assert_eq!</span>(total.as_i64(), <span class="prelude-val">Some</span>(<span class="number">13</span>));
+    <span class="macro">assert_eq!</span>(engine.eval(<span class="string">"return base;"</span>)<span class="question-mark">?</span>.as_i64(), <span class="prelude-val">Some</span>(<span class="number">10</span>));
+    <span class="prelude-val">Ok</span>(())
+}</code></pre></div>
+<p>每次 <code>run</code> 在执行第一条顶层语句之前检查顶层绑定。调用脚本函数时，再根据定义时的全局表检查函数体内的新绑定。检查覆盖未执行的分支。全局函数名也受保护，函数形参可以同名。单次请求的数据可以通过形参传入。</p>
+<div class="table-wrap"><table><thead><tr><th>脚本值</th><th>从 Rust 构造</th><th>在 Rust 中读取</th></tr></thead><tbody>
+<tr><td><code>Null</code>、<code>Bool</code></td><td><code>Value::NULL</code>、<code>Value::from(true)</code></td><td><code>is_null()</code>、<code>as_bool()</code></td></tr>
+<tr><td><code>Int</code>、<code>Float</code></td><td><code>Value::from(42_i64)</code>、<code>Value::from(2.5)</code></td><td><code>as_i64()</code> 只接受整数，<code>as_f64()</code> 接受两种数值，大整数转浮点可能丢失精度</td></tr>
+<tr><td><code>String</code></td><td><code>Value::from("林")</code> 或传入 <code>String</code></td><td><code>as_str()</code> 借用文本</td></tr>
+<tr><td><code>List</code>、<code>Map</code></td><td><code>Value::list([1.into()])</code>、<code>Value::map([("score", 85.into())])</code></td><td><code>as_list()</code> 借用切片，<code>as_map()</code> 借用按字符串键排序的表</td></tr>
+<tr><td><code>Range</code></td><td><code>Value::from(IntRange { start: 1, end: 4, inclusive: false })</code></td><td><code>as_range()</code> 读取起止值及端点是否包含</td></tr>
+<tr><td><code>Function</code>、<code>Module</code></td><td>从脚本返回函数，或用 <code>engine.eval("import list; return list;")?</code> 取得脚本模块值</td><td><code>is_callable()</code> 判断可调用性，<code>as_module()</code> 借用模块成员。Rust 的 <code>Engine::run</code> 返回的 <code>Module</code> 另有 <code>value()</code> 和 <code>export()</code></td></tr>
+</tbody></table>
+</div>
+<p><code>Value::default()</code> 等于 <code>Value::NULL</code>。将 <code>Vec&lt;Value&gt;</code> 传给 <code>Value::from</code> 可以沿用原来的缓冲区。<code>Value::map</code> 遇到重复键时保留最后一个值，脚本映射字面量遇到重复键则会报语法错误。<code>as_map()</code>、<code>as_module()</code> 与 <code>Module::export()</code> 借用的表类型都是 <code>BTreeMap&lt;Arc&lt;str&gt;, Value&gt;</code>。</p>
+<p>类型访问器 <code>as_*</code> 返回 <code>Option</code>。如果回调必须收到某种类型，可以将 <code>None</code> 转换成说明预期类型的错误。需要在日志中显示实际类型时可用 <code>value.type_name()</code>。</p>
+</section>
+<section class="doc-section" id="sec-4">
+<h2><span class="sec-badge">04</span> <span>让脚本调用 Rust</span></h2>
+<p>用 <code>register_fn</code> 注册可直接调用的全局函数，或用 <code>register_module</code> 将相关函数和常量组织为只读模块。下面的目录查询会对未知货号返回宿主错误。</p>
+
+<div class="code-block"><pre><code class="lang-rust"><span class="kw">use </span>std::collections::BTreeMap;
+<span class="kw">use </span>oime_script::{Engine, Error, ErrorKind};
+
+<span class="kw">fn </span>main() -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+    <span class="kw">let </span><span class="kw-2">mut </span>engine = Engine::new();
+    <span class="kw">let </span>price_map = BTreeMap::from([(<span class="string">"pen"</span>, <span class="number">250_i64</span>), (<span class="string">"pad"</span>, <span class="number">400</span>)]);
+    engine.register_module(<span class="string">"catalog"</span>, |module| {
+        module.set(<span class="string">"currency"</span>, <span class="string">"USD"</span>).register_fn(<span class="string">"price"</span>, <span class="number">1</span>, <span class="kw">move </span>|argument_list| {
+            <span class="kw">let </span>sku = argument_list[<span class="number">0</span>].as_str().ok_or(<span class="string">"货号必须是字符串"</span>)<span class="question-mark">?</span>;
+            <span class="kw">let </span>unit_price = price_map.get(sku).ok_or_else(|| <span class="macro">format!</span>(<span class="string">"未知货号 {sku}"</span>))<span class="question-mark">?</span>;
+            <span class="prelude-val">Ok</span>((<span class="kw-2">*</span>unit_price).into())
+        });
+    });
+
+    <span class="kw">let </span>unit_price = engine.eval(<span class="string">"import catalog; return catalog.price('pen');"</span>)<span class="question-mark">?</span>;
+    <span class="macro">assert_eq!</span>(unit_price.as_i64(), <span class="prelude-val">Some</span>(<span class="number">250</span>));
+    <span class="kw">let </span>error = engine.eval(<span class="string">"import catalog; return catalog.price('ink');"</span>).unwrap_err();
+    <span class="macro">assert_eq!</span>(error.kind, ErrorKind::Host);
+    <span class="macro">assert!</span>(error.message.contains(<span class="string">"catalog.price"</span>));
+    <span class="prelude-val">Ok</span>(())
+}</code></pre></div>
+<p>回调签名为 <code>Fn(&amp;[Value]) -&gt; Result&lt;Value, String&gt; + Send + Sync + 'static</code>。虚拟机先检查实参数量，匹配后才进入回调，所以本例中可以直接读取 <code>argument_list[0]</code>。全局函数和模块成员都可用 <code>register_fn_with_arity</code> 指定 <code>Arity::Range(min, max)</code>（包含两端）或 <code>Arity::AtLeast(min)</code>。区间要求 <code>min &lt;= max</code>，倒置区间会在注册时触发 panic。</p>
+<p><code>set_global</code> 和 <code>register_fn</code> 共用全局表，<code>register_module</code> 和 <code>register_module_export</code> 共用模块表。两张表可以有同名项，各表内后注册的值会覆盖同名项。模块与全局值同名时，<code>import name;</code> 会触发全局名称冲突，请用 <code>import name as alias;</code> 选择未被全局表占用的别名。</p>
+</section>
+<section class="doc-section" id="sec-5">
+<h2><span class="sec-badge">05</span> <span>将脚本导出提供给另一个脚本</span></h2>
+<p><code>import rule;</code> 按名字查询引擎中的注册表。要让两个文件配合，宿主先编译并运行提供方，再用 <code>register_module_export</code> 给消费方提供导出表。注册时只复制已执行的导出项。要让消费方读取顶层返回值，需在提供方显式导出对应的绑定。</p>
+
+<div class="code-block"><pre><code class="lang-rust"><span class="kw">use </span>oime_script::{Engine, Error};
+
+<span class="kw">fn </span>main() -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+    <span class="kw">let </span><span class="kw-2">mut </span>engine = Engine::new();
+    <span class="kw">let </span>source = <span class="string">"export fn is_passing(score) { return score &gt;= 60; }"</span>;
+    <span class="kw">let </span>program = engine.compile_with_name(source, <span class="string">"rule.ime"</span>)<span class="question-mark">?</span>;
+    <span class="kw">let </span>rule = engine.run(<span class="kw-2">&amp;</span>program)<span class="question-mark">?</span>;
+    engine.register_module_export(<span class="string">"rule"</span>, <span class="kw-2">&amp;</span>rule);
+
+    <span class="kw">let </span>classify = engine.eval(<span class="string">"import rule; return (score) =&gt; rule.is_passing(score);"</span>)<span class="question-mark">?</span>;
+    <span class="macro">assert_eq!</span>(engine.call(<span class="kw-2">&amp;</span>classify, <span class="kw-2">&amp;</span>[<span class="number">72</span>.into()])<span class="question-mark">?</span>.as_bool(), <span class="prelude-val">Some</span>(<span class="bool-val">true</span>));
+    <span class="prelude-val">Ok</span>(())
+}</code></pre></div>
+<p><code>register_module</code> 和 <code>register_module_export</code> 接受任意字符串作为模块名，但 <code>import</code> 只接受非保留字标识符。例如 <code>business_rule</code> 可以导入，<code>business-rule</code> 和 <code>if</code> 无法导入。<code>has_module</code> 只检查名称是否已注册。</p>
+<p>用 <code>remove_module</code> 可撤销注册。替换或移除同名模块会影响后续执行的 <code>import</code>，已初始化脚本中捕获的模块仍可使用。导出表也可注册到另一个引擎中，脚本闭包保留定义时的全局绑定，执行时使用发起调用一方的限额。</p>
+</section>
+<section class="doc-section" id="sec-6">
+<h2><span class="sec-badge">06</span> <span>设置预算并读取诊断</span></h2>
+<p><code>Engine::with_limit</code> 可覆盖 <code>Limit::default()</code> 中的部分字段。下面把一次运行限制为 500 个工作单位，发生错误后仍可用同一引擎执行下一份脚本。</p>
+
+<div class="code-block"><pre><code class="lang-rust"><span class="kw">use </span>oime_script::{Engine, Error, ErrorKind, Limit};
+
+<span class="kw">fn </span>main() -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+    <span class="kw">let </span>engine = Engine::with_limit(Limit { max_step: <span class="number">500</span>, ..Limit::default() });
+    <span class="kw">let </span>program = engine.compile_with_name(<span class="string">"fn spin() { while (true) {} }\nspin();"</span>, <span class="string">"job.ime"</span>)<span class="question-mark">?</span>;
+    <span class="kw">let </span>error = engine.run(<span class="kw-2">&amp;</span>program).unwrap_err();
+    <span class="macro">assert_eq!</span>(error.kind, ErrorKind::Limit);
+    <span class="macro">assert_eq!</span>(error.source_name.as_ref(), <span class="string">"job.ime"</span>);
+    <span class="macro">assert_eq!</span>(error.location.line, <span class="number">1</span>);
+    <span class="macro">assert_eq!</span>(error.trace[<span class="number">0</span>].location.line, <span class="number">2</span>);
+    <span class="macro">assert_eq!</span>(engine.eval(<span class="string">"return 7;"</span>)<span class="question-mark">?</span>.as_i64(), <span class="prelude-val">Some</span>(<span class="number">7</span>));
+    <span class="prelude-val">Ok</span>(())
+}</code></pre></div>
+<p><code>error.kind</code> 区分语法或静态约束错误（<code>Syntax</code>）、执行错误（<code>Runtime</code>）、超限（<code>Limit</code>）和 Rust 回调返回的错误（<code>Host</code>）。<code>ErrorKind</code> 标有 <code>#[non_exhaustive]</code>，库外使用 <code>match</code> 时需要兜底分支。<code>error.to_string()</code> 包含源码名、行列、消息和可用的脚本调用栈。</p>
+<p>定位错误时，先看 <code>error.source_name</code> 和 <code>error.location</code>，再从 <code>error.trace</code> 由内向外查看脚本调用者。例如脚本顶层执行 <code>list.map(item_list, check)</code> 时，如果 Rust 回调 <code>check</code> 返回错误，<code>error.location</code> 指向 <code>list.map</code> 的调用处，<code>error.trace</code> 为空。</p>
+<p>如果调用失败时还没有脚本帧，位置为第 1 行第 1 列，<code>trace</code> 为空。<code>Module::call</code> 使用模块的源码名。<code>Engine::call</code> 直接调用脚本闭包时使用闭包的定义源码名，调用其他值时使用 <code>&lt;host&gt;</code>。</p>
+<p>宿主可以先构造 <code>Value</code> 并调用 <code>set_global</code>。虚拟机在脚本读取全局值、接收调用实参或 Rust 回调返回值时才做相应检查。例如传入 <code>f64::NAN</code> 会得到 <code>Runtime</code> 错误，传入超过长度上限的字符串会得到 <code>Limit</code> 错误。</p>
+<p>跨引擎调用也要检查闭包中捕获的值。即使函数体没有走到读取该值的分支，调用也可能在入帧前失败。下面的 <code>data</code> 是被捕获的局部变量。若它是通过 <code>set_global</code> 提供的全局值，则会在执行相应的全局读取指令时检查。</p>
+
+<div class="code-block"><pre><code class="lang-rust"><span class="kw">use </span>oime_script::{Engine, Error, ErrorKind, Limit};
+
+<span class="kw">fn </span>main() -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+    <span class="kw">let </span>provider = Engine::new();
+    <span class="kw">let </span>program = provider.compile_with_name(
+        <span class="string">"data = [1, 2]; return (use_data) =&gt; use_data ? data : null;"</span>,
+        <span class="string">"provider.ime"</span>,
+    )<span class="question-mark">?</span>;
+    <span class="kw">let </span>module = provider.run(<span class="kw-2">&amp;</span>program)<span class="question-mark">?</span>;
+    <span class="kw">let </span>consumer = Engine::with_limit(Limit { max_collection_len: <span class="number">1</span>, ..Limit::default() });
+    <span class="kw">let </span>error = consumer.call(module.value(), <span class="kw-2">&amp;</span>[<span class="bool-val">false</span>.into()]).unwrap_err();
+    <span class="macro">assert_eq!</span>(error.kind, ErrorKind::Limit);
+    <span class="macro">assert_eq!</span>(error.source_name.as_ref(), <span class="string">"provider.ime"</span>);
+    <span class="macro">assert_eq!</span>((error.location.line, error.location.column), (<span class="number">1</span>, <span class="number">1</span>));
+    <span class="macro">assert!</span>(error.trace.is_empty());
+    <span class="prelude-val">Ok</span>(())
+}</code></pre></div>
+<p>步数预算覆盖字节码指令和内置函数的批量操作。Rust 回调中的 I/O、内存分配和耗时由宿主管理。各项限额的默认值、计量单位与固定上限见 <a href="syntax.html#sec-9">语法参考的错误与运行限制一节</a>。</p>
+</section>
+        </article>
+    </main>
+</div>
+<script>
+    (function () {
+  // 1. Theme toggle
+  const root = document.documentElement;
+  const themeButton = document.getElementById('themeButton');
+  const themeLabel = document.getElementById('themeLabel');
+
+  function applyTheme(mode) {
+    root.setAttribute('data-theme', mode);
+    themeLabel.textContent = mode === 'dark' ? '浅色' : '深色';
+  }
+
+  let themePreference = null;
+  try {
+    themePreference = localStorage.getItem('oime-doc-theme');
+  } catch {
+    // 读取失败时跟随系统主题。
+  }
+  const isDarkModeDefault = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(themePreference || (isDarkModeDefault ? 'dark' : 'light'));
+
+  themeButton.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try {
+      localStorage.setItem('oime-doc-theme', next);
+    } catch {
+      // 无法保存偏好时，当前页面仍使用所选主题。
+    }
+  });
+
+  // 2. Mobile sidebar drawer
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('backdrop');
+  const menuButton = document.getElementById('menuButton');
+
+  function setDrawer(open) {
+    sidebar.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+    menuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuButton.textContent = open ? '✕' : '☰';
+  }
+
+  function closeDrawer() {
+    setDrawer(false);
+  }
+
+  menuButton.setAttribute('aria-expanded', 'false');
+  menuButton.addEventListener('click', () => {
+    setDrawer(!sidebar.classList.contains('open'));
+  });
+  backdrop.addEventListener('click', closeDrawer);
+  sidebar.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeDrawer));
+
+  // 3. oime-script & EBNF lightweight syntax highlighter
+  const KEYWORD_SET = new Set([
+    'null', 'true', 'false', 'fn', 'if', 'else', 'while', 'for', 'in',
+    'break', 'continue', 'return', 'export', 'import', 'as'
+  ]);
+  const BUILTIN_SET = new Set(['length', 'to_string', 'type', 'assert', 'list', 'map', 'string', 'math']);
+
+  function escapeHtml(text) {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlightOime(source) {
+    let output = '';
+    let cursor = 0;
+    const length = source.length;
+    while (cursor < length) {
+      const character = source[cursor];
+      // Comment
+      if (character === '#') {
+        let stopIndex = cursor;
+        while (stopIndex < length && source[stopIndex] !== '\n') stopIndex++;
+        const text = source.slice(cursor, stopIndex);
+        const className = text.startsWith('# =>') ? 'token-result' : 'token-comment';
+        output += '<span class="' + className + '">' + escapeHtml(text) + '</span>';
+        cursor = stopIndex;
+        continue;
+      }
+      // String
+      if (character === '\'' || character === '"') {
+        let stopIndex = cursor + 1;
+        while (stopIndex < length && source[stopIndex] !== character && source[stopIndex] !== '\n') {
+          if (source[stopIndex] === '\\' && stopIndex + 1 < length) stopIndex += 2;
+          else stopIndex++;
+        }
+        if (stopIndex < length && source[stopIndex] === character) stopIndex++;
+        output += '<span class="token-string">' + escapeHtml(source.slice(cursor, stopIndex)) + '</span>';
+        cursor = stopIndex;
+        continue;
+      }
+      // Pipe or placeholder
+      if (character === '|' && source[cursor + 1] === '>') {
+        output += '<span class="token-pipe">|&gt;</span>';
+        cursor += 2;
+        continue;
+      }
+      if (character === '$') {
+        output += '<span class="token-pipe">$</span>';
+        cursor += 1;
+        continue;
+      }
+      // Multi-char operators
+      if (source.startsWith('..=', cursor) || source.startsWith('..', cursor) ||
+          source.startsWith('&&', cursor) || source.startsWith('||', cursor) || source.startsWith('??', cursor) ||
+          source.startsWith('=>', cursor) || source.startsWith('==', cursor) ||
+          source.startsWith('!=', cursor) || source.startsWith('<=', cursor) ||
+          source.startsWith('>=', cursor) || source.startsWith('+=', cursor) ||
+          source.startsWith('-=', cursor) || source.startsWith('*=', cursor) ||
+          source.startsWith('/=', cursor) || source.startsWith('%=', cursor)) {
+        const operatorLength = source.startsWith('..=', cursor) || source.startsWith('??=', cursor) ? 3 : 2;
+        output += '<span class="token-operator">' + escapeHtml(source.slice(cursor, cursor + operatorLength)) + '</span>';
+        cursor += operatorLength;
+        continue;
+      }
+      if (character === '!' || character === '?' || character === ':') {
+        output += '<span class="token-operator">' + character + '</span>';
+        cursor++;
+        continue;
+      }
+      // Number
+      if (character >= '0' && character <= '9') {
+        let stopIndex = cursor;
+        while (stopIndex < length && source[stopIndex] >= '0' && source[stopIndex] <= '9') stopIndex++;
+        if (source[stopIndex] === '.' && source[stopIndex + 1] >= '0' && source[stopIndex + 1] <= '9') {
+          stopIndex++;
+          while (stopIndex < length && source[stopIndex] >= '0' && source[stopIndex] <= '9') stopIndex++;
+        }
+        output += '<span class="token-number">' + escapeHtml(source.slice(cursor, stopIndex)) + '</span>';
+        cursor = stopIndex;
+        continue;
+      }
+      // Identifier / keyword
+      if (character === '_' || /\p{L}/u.test(character)) {
+        let stopIndex = cursor + 1;
+        while (stopIndex < length && (source[stopIndex] === '_' || /[\p{L}\p{N}]/u.test(source[stopIndex]))) stopIndex++;
+        const word = source.slice(cursor, stopIndex);
+        if (KEYWORD_SET.has(word)) {
+          output += '<span class="token-keyword">' + escapeHtml(word) + '</span>';
+        } else if (BUILTIN_SET.has(word)) {
+          output += '<span class="token-function">' + escapeHtml(word) + '</span>';
+        } else {
+          output += escapeHtml(word);
+        }
+        cursor = stopIndex;
+        continue;
+      }
+      output += escapeHtml(character);
+      cursor++;
+    }
+    return output;
+  }
+
+  function highlightEbnf(source) {
+    const TERMINAL_SET = new Set(['IDENT', 'INT', 'FLOAT', 'STRING']);
+    return source.split('\n').map((line) => {
+      let output = '';
+      let cursor = 0;
+      const length = line.length;
+      // Leading rule name
+      const ruleMatch = line.match(/^([a-z_]+)(\s*=)/);
+      if (ruleMatch) {
+        output += '<span class="token-function">' + escapeHtml(ruleMatch[1]) + '</span>' +
+          '<span class="token-operator">' + escapeHtml(ruleMatch[2]) + '</span>';
+        cursor = ruleMatch[0].length;
+      }
+      while (cursor < length) {
+        if (line.startsWith('(*', cursor)) {
+          const end = line.indexOf('*)', cursor + 2);
+          const stop = end === -1 ? length : end + 2;
+          output += '<span class="token-comment">' + escapeHtml(line.slice(cursor, stop)) + '</span>';
+          cursor = stop;
+          continue;
+        }
+        if (line[cursor] === '"') {
+          let stopIndex = cursor + 1;
+          while (stopIndex < length && line[stopIndex] !== '"') stopIndex++;
+          if (stopIndex < length) stopIndex++;
+          output += '<span class="token-string">' + escapeHtml(line.slice(cursor, stopIndex)) + '</span>';
+          cursor = stopIndex;
+          continue;
+        }
+        if (/[A-Z]/.test(line[cursor])) {
+          let stopIndex = cursor + 1;
+          while (stopIndex < length && /[A-Z_]/.test(line[stopIndex])) stopIndex++;
+          const word = line.slice(cursor, stopIndex);
+          output += TERMINAL_SET.has(word)
+            ? '<span class="token-number">' + escapeHtml(word) + '</span>'
+            : escapeHtml(word);
+          cursor = stopIndex;
+          continue;
+        }
+        output += escapeHtml(line[cursor]);
+        cursor++;
+      }
+      return output;
+    }).join('\n');
+  }
+
+  document.querySelectorAll('code.lang-oime').forEach((element) => {
+    element.innerHTML = highlightOime(element.textContent);
+  });
+
+  document.querySelectorAll('code.lang-ebnf').forEach((element) => {
+    element.innerHTML = highlightEbnf(element.textContent);
+  });
+
+  // 窄屏的列名取自原表头，不向复制内容和搜索索引插入重复文本。
+  document.querySelectorAll('.table-wrap table').forEach((table) => {
+    const header = table.tHead?.rows[0]?.cells;
+    if (!header || !table.tBodies.length) return;
+    for (const row of table.tBodies[0].rows) {
+      if (row.cells.length !== header.length) return;
+      for (const cell of row.cells) {
+        cell.dataset.label = header[cell.cellIndex].textContent;
+      }
+    }
+    table.classList.add('stackable');
+  });
+
+  document.querySelectorAll('.standard td:first-child code, .embedding #sec-1 td:nth-child(2) code').forEach((code) => {
+    const signature = code.textContent;
+    const index = signature.indexOf('(');
+    if (index < 0) return;
+    const name = document.createElement('span');
+    name.className = 'function-name';
+    name.textContent = signature.slice(0, index);
+    code.replaceChildren(name, '(', document.createElement('wbr'), signature.slice(index + 1));
+  });
+
+  // 4. Scroll spy for sidebar TOC
+  const tocLinkList = Array.from(document.querySelectorAll('.toc-link'));
+  const targetList = tocLinkList
+    .map((link) => {
+      const id = link.getAttribute('href').slice(1);
+      return { link, element: document.getElementById(id) };
+    })
+    .filter((item) => item.element);
+
+  function updateActiveToc() {
+    const scrollPosition = window.scrollY + 110;
+    let current = targetList[0];
+    for (const item of targetList) {
+      if (item.element.offsetTop <= scrollPosition) current = item;
+    }
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    if (atBottom && targetList.length) {
+      current = targetList[targetList.length - 1];
+    }
+    tocLinkList.forEach((link) => link.classList.remove('active'));
+    if (current) current.link.classList.add('active');
+  }
+
+  window.addEventListener('scroll', updateActiveToc, { passive: true });
+  updateActiveToc();
+
+  // 5. Instant search across sections & API rows
+  const searchInput = document.getElementById('searchInput');
+  const resultPanel = document.getElementById('searchResultPanel');
+  const searchIndex = [];
+
+  function cleanNodeText(node) {
+    const clone = node.cloneNode(true);
+    clone.querySelectorAll('thead, h2, h3').forEach((node) => node.remove());
+    return clone.textContent.replace(/\s+/g, ' ').trim();
+  }
+
+  function collectSignatureText(nodeList) {
+    if (!document.body.classList.contains('standard')) return '';
+    const list = [];
+    nodeList.forEach((node) => {
+      node.querySelectorAll('tbody tr td:first-child code').forEach((codeElement) => {
+        list.push(codeElement.textContent.trim());
+      });
+    });
+    return list.join(' ');
+  }
+
+  document.querySelectorAll('section.doc-section, section.doc-section h3[id]').forEach((element) => {
+    if (element.tagName === 'H3') {
+      const siblingList = [];
+      let next = element.nextElementSibling;
+      while (next && next.tagName !== 'H3') {
+        siblingList.push(next);
+        next = next.nextElementSibling;
+      }
+      const body = siblingList.map(cleanNodeText).join(' ').replace(/\s+/g, ' ').trim();
+      const parent = element.closest('section.doc-section');
+      searchIndex.push({
+        id: element.id,
+        parentId: parent ? parent.id : null,
+        title: element.textContent.trim(),
+        signatureText: collectSignatureText(siblingList),
+        text: body
+      });
+    } else {
+      const heading = element.querySelector('h2');
+      const introNodeList = [];
+      let child = element.firstElementChild;
+      while (child && child.tagName !== 'H3') {
+        if (child.tagName !== 'H2') introNodeList.push(child);
+        child = child.nextElementSibling;
+      }
+      searchIndex.push({
+        id: element.id,
+        parentId: null,
+        title: heading ? heading.textContent.trim() : element.id,
+        signatureText: collectSignatureText([element]),
+        text: cleanNodeText(element),
+        intro: introNodeList.map(cleanNodeText).join(' ').replace(/\s+/g, ' ').trim()
+      });
+    }
+  });
+
+  function highlightMatch(text, queryLower) {
+    const lower = text.toLowerCase();
+    const matchIndex = lower.indexOf(queryLower);
+    if (matchIndex === -1) return escapeHtml(text);
+    return escapeHtml(text.slice(0, matchIndex)) +
+      '<mark class="search-highlight">' + escapeHtml(text.slice(matchIndex, matchIndex + queryLower.length)) + '</mark>' +
+      escapeHtml(text.slice(matchIndex + queryLower.length));
+  }
+
+  let activeIndex = -1;
+
+  function renderSearch(query) {
+    const queryText = query.trim().toLowerCase();
+    if (!queryText) {
+      resultPanel.classList.remove('open');
+      resultPanel.innerHTML = '';
+      activeIndex = -1;
+      return;
+    }
+    const candidateList = searchIndex
+      .map((entry) => {
+        const titleHit = entry.title.toLowerCase().includes(queryText);
+        const signatureHit = entry.signatureText.toLowerCase().includes(queryText);
+        const textHit = entry.text.toLowerCase().includes(queryText);
+        if (!titleHit && !signatureHit && !textHit) return null;
+        const rank = titleHit ? 0 : signatureHit ? 1 : 2;
+        return { entry, titleHit, rank };
+      })
+      .filter(Boolean);
+
+    const parentIdSet = new Set(
+      candidateList.map((result) => result.entry.parentId).filter(Boolean)
+    );
+    const matchList = candidateList
+      .filter((result) => !(result.entry.parentId === null && !result.titleHit && parentIdSet.has(result.entry.id)))
+      .sort((left, right) => left.rank - right.rank)
+      .slice(0, 6)
+      .map((result) => result.entry);
+
+    if (matchList.length === 0) {
+      resultPanel.innerHTML = '<div class="search-empty">未找到匹配内容</div>';
+      resultPanel.classList.add('open');
+      activeIndex = -1;
+      return;
+    }
+
+    resultPanel.innerHTML = matchList.map((match, itemIndex) => {
+      const source = (match.intro && match.intro.toLowerCase().includes(queryText)) ? match.intro : (match.text || match.title);
+      const position = source.toLowerCase().indexOf(queryText);
+      const start = position > 0 ? Math.max(0, position - 22) : 0;
+      let rawSlice = source.slice(start, start + 74);
+      if (start > 0) {
+        rawSlice = rawSlice.replace(/^[^a-zA-Z0-9\u4e00-\u9fa5_$|]+/, '');
+      }
+      const snippet = (start > 0 ? '…' : '') + rawSlice;
+      return '<a class="search-item' + (itemIndex === 0 ? ' active' : '') + '" href="#' + match.id + '">' +
+        '<span class="search-item-title">' + highlightMatch(match.title, queryText) + '</span>' +
+        '<span class="search-item-snippet">' + highlightMatch(snippet, queryText) + '</span>' +
+        '</a>';
+    }).join('');
+    resultPanel.classList.add('open');
+    activeIndex = 0;
+
+    resultPanel.querySelectorAll('.search-item').forEach((item) => {
+      item.addEventListener('click', () => {
+        resultPanel.classList.remove('open');
+        searchInput.blur();
+      });
+    });
+  }
+
+  searchInput.addEventListener('input', (event) => renderSearch(event.target.value));
+  searchInput.addEventListener('focus', (event) => renderSearch(event.target.value));
+  searchInput.addEventListener('keydown', (event) => {
+    const itemList = resultPanel.querySelectorAll('.search-item');
+    if (!itemList.length) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      activeIndex = (activeIndex + 1) % itemList.length;
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      activeIndex = (activeIndex - 1 + itemList.length) % itemList.length;
+    } else if (event.key === 'Enter' && activeIndex >= 0) {
+      event.preventDefault();
+      itemList[activeIndex].click();
+      return;
+    } else if (event.key === 'Escape') {
+      resultPanel.classList.remove('open');
+      searchInput.blur();
+      return;
+    } else {
+      return;
+    }
+    itemList.forEach((element, itemIndex) => element.classList.toggle('active', itemIndex === activeIndex));
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.search-box')) resultPanel.classList.remove('open');
+  });
+})();
+</script>
+</body>
+</html>

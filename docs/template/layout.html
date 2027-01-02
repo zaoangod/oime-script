@@ -19,8 +19,7 @@
         </a>
         <span class="version-pill">v{{version}}</span>
         <nav aria-label="文档切换" class="top-nav">
-            <a class="top-nav-link{{syntax_active}}" href="{{syntax_link}}">语法</a>
-            <a class="top-nav-link{{standard_active}}" href="{{standard_link}}">标准库</a>
+            {{navigation}}
         </nav>
     </div>
     <div class="topbar-right">
@@ -61,8 +60,7 @@
 <div class="layout">
     <aside aria-label="文档目录" class="sidebar" id="sidebar">
         <nav aria-label="移动端文档切换" class="mobile-doc-switch">
-            <a class="mobile-doc-link{{syntax_active}}" href="{{syntax_link}}">语法</a>
-            <a class="mobile-doc-link{{standard_active}}" href="{{standard_link}}">标准库</a>
+            {{mobile_navigation}}
         </nav>
         <div class="sidebar-label">目录</div>
         <ul class="toc-list" id="tocList">{{toc}}</ul>

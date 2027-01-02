@@ -85,12 +85,12 @@ fn main() -> Result<(), Error> {
 |----------------------------------------------|----------------------------------------------------------------------------------|
 | 写脚本，查运算符、作用域、管道或模块语法     | [语法参考](docs/syntax.md) · [离线 HTML 版](docs/syntax.html)                    |
 | 按功能查找全局函数和标准库 API               | [标准库索引](docs/standard/README.md) · [离线 HTML 版](docs/standard/index.html) |
-| 在 Rust 中传值、注册回调、复用模块、处理错误 | [Rust 宿主指南](docs/embedding.md)                                               |
-| 修改引擎，定位编译、执行和测试入口           | [编译与执行流程](docs/architecture.md)                                           |
+| 在 Rust 中传值、注册回调、复用模块、处理错误 | [Rust 宿主指南](docs/embedding.md) · [离线 HTML 版](docs/embedding.html)         |
+| 修改引擎，定位编译、执行和测试入口           | [编译与执行流程](docs/architecture.md) · [离线 HTML 版](docs/architecture.html)  |
 | 查看各版本的变化                             | [修改记录](CHANGELOG.md)                                                         |
 | 报告安全问题                                 | [安全说明](SECURITY.md)                                                          |
 
-两份离线 HTML 可直接用浏览器打开。在源码仓库中修改 Markdown 或页面模板后，运行 `sh tools/doc.sh` 重新生成，运行 `sh tools/doc.sh --check` 检查是否同步。
+四份离线 HTML 可直接用浏览器打开，保留相对目录即可在页面间跳转。在源码仓库中修改 Markdown 或页面模板后，运行 `sh tools/doc.sh` 重新生成，运行 `sh tools/doc.sh --check` 检查是否同步。
 
 ## 使用本地源码
 

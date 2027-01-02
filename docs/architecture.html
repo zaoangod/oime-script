@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<!-- 由 tools/generate_doc.rs 生成，请编辑 Markdown 和 docs/template/。 -->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>oime-script 架构与执行流程</title>
+    <style>
+        :root {
+  --bg: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-surface: #f7f5f1;
+  --bg-code: #111317;
+  --bg-inline-code: #f4f2ee;
+  --bg-callout: #faf7f2;
+  --bg-warn: #fdf6ee;
+  --border: #ebe6de;
+  --border-strong: #ddd7ce;
+  --control-border: var(--border-strong);
+  --control-border-hover: #cfa982;
+  --code-border: transparent;
+  --text: #1a202c;
+  --text-secondary: #4a5568;
+  --placeholder: #596577;
+  --toc-link: #374151;
+  --toc-sub-text: #596577;
+  --toc-num: #596577;
+  --bg-subtle: #fcfbf9;
+  --table-head: #f4f1ec;
+  --return-type: #14675e;
+  --accent: #9c4221;
+  --accent-strong: #7b341e;
+  --accent-soft: rgba(156, 66, 33, 0.08);
+  --accent-on-solid: #ffffff;
+  --warn: #9a4708;
+  --code-text: #e6edf3;
+  --token-keyword: #ff8b6a;
+  --token-string: #9ecbff;
+  --token-number: #f2cc60;
+  --token-comment: #9ca6b3;
+  --token-result: #7ee787;
+  --token-operator: #d2a8ff;
+  --token-function: #79c0ff;
+  --token-pipe: #ffa657;
+  --shadow-medium: 0 10px 28px rgba(20, 20, 20, 0.12);
+  --radius: 8px;
+  --sidebar-width: 268px;
+  --header-height: 60px;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+html[data-theme="dark"] {
+  --bg: #111317;
+  --bg-panel: #171a20;
+  --bg-surface: #181b21;
+  --bg-code: #07090c;
+  --bg-inline-code: #1e222a;
+  --bg-callout: #181b21;
+  --bg-warn: #1f1913;
+  --border: #2b313b;
+  --border-strong: #404855;
+  --control-border: #323946;
+  --control-border-hover: #535d70;
+  --code-border: #2d3543;
+  --text: #e6e8ec;
+  --text-secondary: #9aa3b2;
+  --placeholder: #8c96a6;
+  --toc-link: #c5ccd8;
+  --toc-sub-text: #949eae;
+  --toc-num: #848e9e;
+  --bg-subtle: #16191e;
+  --table-head: #21262e;
+  --return-type: #82d8c7;
+  --accent: #e57a54;
+  --accent-strong: #f29d7a;
+  --accent-soft: rgba(229, 122, 84, 0.14);
+  --accent-on-solid: #111317;
+  --warn: #f2aa52;
+  --shadow-medium: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-height) + 24px); }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Top bar */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--header-height);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  z-index: 40;
+  gap: 16px;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.menu-button {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  background: var(--bg-panel);
+  color: var(--text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.menu-button[aria-expanded="true"] {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1.125rem;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  background: var(--accent);
+  color: var(--accent-on-solid);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.version-pill {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--placeholder);
+  white-space: nowrap;
+}
+
+.top-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+}
+
+.top-nav-link {
+  padding: 5px 8px;
+  text-decoration: none;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  transition: color 0.14s, border-color 0.14s;
+  white-space: nowrap;
+}
+
+.top-nav-link:hover {
+  color: var(--text);
+}
+
+.top-nav-link.active {
+  color: var(--accent-strong);
+  border-bottom-color: var(--accent);
+  font-weight: 650;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-input {
+  width: 240px;
+  height: 36px;
+  padding: 0 12px 0 34px;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-family: var(--font-sans);
+  outline: none;
+  transition: border-color 0.15s, width 0.15s;
+}
+
+.search-input::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+
+.search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-input:hover {
+  border-color: var(--control-border-hover);
+}
+
+.search-input:focus {
+  border-color: var(--accent);
+  width: 280px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--placeholder);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-icon svg,
+.theme-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.search-result-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 360px;
+  max-height: 392px;
+  overflow-y: auto;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-medium);
+  display: none;
+  padding: 6px;
+  z-index: 50;
+}
+
+.search-highlight {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 650;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+
+.search-result-panel.open { display: block; }
+
+.search-item {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.5;
+  transition: background 0.12s;
+}
+
+.search-item:hover, .search-item.active {
+  background: var(--accent-soft);
+}
+
+.search-item-title {
+  font-weight: 600;
+  color: var(--text);
+  display: block;
+}
+
+.search-item-snippet {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  display: block;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-empty {
+  padding: 12px 10px;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.theme-button {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  background: var(--bg-panel);
+  color: var(--accent-strong);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+
+.theme-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-theme="dark"] .icon-moon { display: none; }
+html:not([data-theme="dark"]) .icon-sun { display: none; }
+
+.theme-button:hover {
+  border-color: var(--control-border-hover);
+}
+
+/* Layout: seamless single-canvas two-column layout */
+.layout {
+  display: flex;
+  padding-top: var(--header-height);
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  background: var(--bg-subtle);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 26px 16px 40px;
+  z-index: 30;
+}
+
+.mobile-doc-switch {
+  display: none;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mobile-doc-link {
+  padding: 6px;
+  text-align: center;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+
+.mobile-doc-link.active {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-color: var(--control-border-hover);
+  font-weight: 700;
+}
+
+.sidebar-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--placeholder);
+  padding: 0 8px 10px;
+}
+
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.toc-link {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--toc-link);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+  transition: color 0.12s, background 0.12s;
+}
+
+.toc-link span:last-child { text-wrap: balance; }
+
+.toc-num {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--toc-num);
+  min-width: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.toc-sub {
+  list-style: none;
+  margin: 2px 0 8px 18px;
+  padding: 0;
+  border-left: 1px solid var(--border);
+}
+
+.toc-sub .toc-link {
+  padding: 5px 8px 5px 18px;
+  margin-left: -1px;
+  border-left: 2px solid transparent;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--toc-sub-text);
+}
+
+.toc-list li { margin-bottom: 2px; }
+
+.toc-list .toc-link:hover { color: var(--accent); }
+
+.toc-list .toc-link.active {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+  font-weight: 650;
+}
+
+.toc-link.active .toc-num { color: var(--accent-strong); }
+
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.38);
+  z-index: 25;
+}
+
+/* Main content: editorial measure */
+.main {
+  margin-left: var(--sidebar-width);
+  flex: 1;
+  min-width: 0;
+  padding: 40px clamp(28px, 4vw, 64px) 96px;
+}
+
+.content {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+/* Document header: borderless direct entry */
+.hero {
+  padding: 0 0 24px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hero h1 {
+  margin: 0 0 12px;
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.125rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+.hero p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin-top: 18px;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+nav.meta-strip { gap: 8px; }
+
+.meta-strip a {
+  color: var(--accent-strong);
+  background: var(--bg-subtle);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 10px;
+  transition: background 0.14s, border-color 0.14s;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-strip a:hover {
+  background: var(--accent-soft);
+  border-color: var(--control-border-hover);
+}
+
+.nowrap { white-space: nowrap; }
+
+.hero .code-block:last-child { margin-bottom: 0; }
+
+.hero p a, .doc-section a {
+  color: var(--accent-strong);
+  text-underline-offset: 0.18em;
+}
+
+.doc-section a code { color: inherit; }
+
+/* Sections & headings */
+section.doc-section {
+  margin-bottom: 52px;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 1.375rem + 0.5vw, 1.625rem);
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 16px;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+h2 code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: 0.96em;
+  font-weight: 700;
+}
+
+.sec-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+h3 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.38;
+  margin: 32px 0 12px;
+  color: var(--text);
+}
+
+h4 { margin: 24px 0 8px; }
+
+p { margin: 0 0 14px; }
+
+.hero p + p { margin-top: 8px; }
+.content li::marker { color: var(--accent); }
+
+.content p, .content li { overflow-wrap: anywhere; }
+
+ul {
+  margin: 8px 0 16px;
+  padding-left: 22px;
+}
+
+li { margin-bottom: 7px; }
+li > ul { margin-top: 6px; margin-bottom: 6px; }
+
+strong { color: var(--text); font-weight: 650; }
+
+/* Inline code: subtle and airy */
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--bg-inline-code);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--text);
+}
+
+/* 保留字网格 */
+.chip-group {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 14px 0 20px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.chip {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* Callouts: left semantic bar only, no 4-sided box */
+.callout {
+  padding: 14px 18px;
+  border-radius: 0 6px 6px 0;
+  background: var(--bg-callout);
+  border-left: 3px solid var(--accent);
+  margin: 20px 0;
+  font-size: 1.0625rem;
+}
+
+.callout.warn {
+  background: var(--bg-warn);
+  border-left-color: var(--warn);
+}
+
+.callout-title {
+  font-weight: 700;
+  font-size: 1rem;
+  margin-bottom: 6px;
+  color: var(--accent);
+}
+
+.callout.warn .callout-title { color: var(--warn); }
+
+.callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表格按正文可用宽度排版，保留横向滚动作为窄屏无脚本时的后备。 */
+.table-wrap {
+  container-type: inline-size;
+  overflow-x: auto;
+  margin: 16px 0 26px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+
+th, td {
+  padding: 12px 15px;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  padding-block: 10px;
+  background: var(--table-head);
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+th + th, td + td { border-left: 1px solid var(--border); }
+tbody tr + tr td { border-top: 1px solid var(--border); }
+tbody tr:nth-child(even) { background: var(--bg-subtle); }
+
+@media (hover: hover) {
+  tbody tr:hover { background: var(--accent-soft); }
+}
+
+table code {
+  font-size: 0.9375em;
+  font-weight: 500;
+  background: transparent;
+  padding: 0;
+}
+
+th code { font-weight: inherit; }
+td:first-child { font-weight: 600; }
+
+body:not(.standard) td:first-child code,
+.function-name {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.standard td:nth-child(2) code {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.standard td:nth-child(3) code {
+  color: var(--return-type);
+  font-weight: 600;
+}
+
+.standard td:last-child code {
+  background: var(--bg-inline-code);
+  padding: 1px 3px;
+}
+
+.priority-pill {
+  display: inline-block;
+  min-width: 1.75rem;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  text-align: center;
+  color: var(--text-secondary);
+  background: var(--bg-inline-code);
+  white-space: nowrap;
+}
+
+tr.highlight-row { background: var(--accent-soft); }
+
+.highlight-row .priority-pill {
+  background: var(--accent);
+  color: var(--accent-on-solid);
+}
+
+@container (min-width: 39rem) {
+  .standard table { table-layout: fixed; }
+  .standard th:first-child { width: 36%; }
+  .standard th:nth-child(2) { width: 4.75rem; }
+  .standard th:nth-child(3) { width: 15%; }
+  .standard :is(th, td):nth-child(2) { text-align: center; }
+  .standard td, .embedding td, .architecture td { overflow-wrap: anywhere; }
+  .architecture th:first-child { width: 30%; }
+  .architecture th:first-child:nth-last-child(3) { width: 7rem; }
+  .architecture th:nth-child(3) { width: 26%; }
+  .embedding th:first-child { width: 22%; }
+  .embedding th:nth-child(2) { width: 39%; }
+  .standard td:first-child code,
+  .embedding #sec-1 td:nth-child(2) code {
+    display: block;
+    padding-left: 1.25em;
+    text-indent: -1.25em;
+    font-weight: 400;
+  }
+
+  /* 只约束五列的值类型表，转义序列表按内容分配宽度。 */
+  .syntax table:has(th:nth-child(5)) th:first-child { width: 11%; }
+  .syntax table:has(th:nth-child(5)) th:nth-child(2) { width: 20%; }
+  .syntax table:has(th:nth-child(5)) th:nth-child(3) { width: 22%; }
+  .syntax table:has(th:nth-child(5)) th:nth-child(4) { width: 17%; }
+}
+
+@container (max-width: 54rem) {
+  table { font-size: 0.9375rem; }
+  th, td { padding: 10px; }
+}
+
+/* 在窄屏上逐条阅读。表头仍供辅助技术使用，列名随对应的值显示。 */
+@container (width < 39rem) {
+  .stackable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .stackable tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    padding: 14px;
+  }
+
+  .stackable tbody tr + tr { border-top: 1px solid var(--border-strong); }
+
+  .stackable tbody td {
+    width: 100%;
+    padding: 0;
+    border: none;
+    overflow-wrap: anywhere;
+  }
+
+  .stackable td::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    display: inline-block;
+    margin-right: 0.625rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .standard .stackable td:is(:nth-child(2), :nth-child(3)) { width: auto; }
+  .standard .stackable td:is(:first-child, :last-child)::before { content: none; }
+  .standard td:first-child code { font-size: 1em; }
+
+  body:not(.standard) .stackable td {
+    display: table;
+    table-layout: fixed;
+  }
+
+  body:not(.standard) .stackable td::before {
+    display: table-cell;
+    width: clamp(5.5rem, 31cqi, 8rem);
+    padding-right: 10px;
+    vertical-align: baseline;
+    text-wrap: balance;
+  }
+
+  /* 让较长的 Limit 字段名使用整行宽度。 */
+  #sec-9 .stackable td:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+
+  #sec-9 .stackable td:first-child::before { width: auto; padding: 0; }
+}
+
+/* Code blocks: high-contrast visual anchor (TOML rhythm) */
+.code-block {
+  margin: 20px 0 26px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-code);
+  border: 1px solid var(--code-border);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 16px 20px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--code-text);
+}
+
+.code-block code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* Rust 代码沿用 rustdoc 的标记，与脚本共用配色。 */
+.lang-rust .kw { color: var(--token-keyword); font-weight: 600; }
+.lang-rust .string { color: var(--token-string); }
+.lang-rust :is(.number, .bool-val) { color: var(--token-number); }
+.lang-rust :is(.kw-2, .question-mark) { color: var(--token-operator); }
+.lang-rust :is(.prelude-ty, .prelude-val) { color: var(--token-result); }
+.lang-rust .macro { color: var(--token-function); }
+.lang-rust .comment { color: var(--token-comment); }
+
+/* Syntax highlight tokens */
+.token-keyword { color: var(--token-keyword); font-weight: 600; }
+.token-string { color: var(--token-string); }
+.token-number { color: var(--token-number); }
+.token-comment { color: var(--token-comment); font-style: italic; }
+.token-result { color: var(--token-result); font-weight: 600; }
+.token-operator { color: var(--token-operator); }
+.token-function { color: var(--token-function); }
+.token-pipe { color: var(--token-pipe); font-weight: 700; }
+
+@media (min-width: 641px) {
+  p code, li code {
+    display: inline-block;
+    max-width: 100%;
+  }
+}
+
+/* Responsive */
+@media (max-width: 1040px) {
+  .version-pill { display: none; }
+}
+
+@media (max-width: 980px) {
+  .menu-button { display: inline-flex; }
+  .sidebar {
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    transform: translateX(-100%);
+    box-shadow: none;
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+    padding: 20px 16px 36px;
+  }
+  .sidebar.open {
+    transform: translateX(0);
+    box-shadow: var(--shadow-medium);
+    visibility: visible;
+    transition: transform 0.2s ease, visibility 0s linear 0s;
+  }
+  .sidebar-backdrop.open { display: block; }
+  .main {
+    margin-left: 0;
+    padding: 28px 24px 72px;
+  }
+  .search-input { width: 190px; }
+  .search-input:focus { width: 220px; }
+}
+
+@media (max-width: 880px) {
+  .topbar { padding: 0 12px; gap: 10px; }
+  .topbar-left { gap: 8px; flex-shrink: 0; }
+  .top-nav { display: none; }
+  .mobile-doc-switch { display: grid; }
+  .topbar-right { flex: 1; min-width: 0; justify-content: flex-end; gap: 8px; }
+  .search-box { flex: 1; min-width: 0; max-width: 240px; }
+  .search-input,
+  .search-input:focus {
+    width: 100%;
+    font-size: max(1rem, 16px);
+  }
+  .search-result-panel {
+    position: fixed;
+    top: calc(var(--header-height) + 6px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: min(62vh, 392px);
+    padding: 8px;
+  }
+  .theme-button {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  #themeLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .chip-group { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  body, .hero p, .callout { font-size: 1rem; }
+  .main { padding: 24px 16px 64px; }
+  .hero { padding-bottom: 20px; margin-bottom: 24px; }
+  .hero h1 { font-size: 1.625rem; }
+  h2 { font-size: 1.375rem; }
+  h3 { font-size: 1.125rem; }
+  .brand { font-size: 1rem; gap: 8px; }
+  nav.meta-strip { gap: 6px; font-size: 0.8125rem; }
+  .meta-strip a { padding: 4px 6px; }
+  .syntax .meta-strip {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 4px 20px;
+  }
+  .code-block pre { padding: 12px 14px; font-size: 0.9375rem; }
+}
+
+@media (max-width: 23em) {
+  .brand-name { display: none; }
+  .chip-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+    </style>
+</head>
+<body class="architecture">
+<header class="topbar">
+    <div class="topbar-left">
+        <button aria-label="打开目录" class="menu-button" id="menuButton" type="button">☰</button>
+        <a aria-label="oime-script，返回页首" class="brand" href="#top">
+            <span class="brand-mark">{}</span>
+            <span class="brand-name">oime-script</span>
+        </a>
+        <span class="version-pill">v0.0.1-alpha.0</span>
+        <nav aria-label="文档切换" class="top-nav">
+            <a class="top-nav-link" href="syntax.html">语法</a><a class="top-nav-link" href="standard/index.html">标准库</a><a class="top-nav-link" href="embedding.html">Rust 宿主</a><a class="top-nav-link active" aria-current="page" href="#top">架构</a>
+        </nav>
+    </div>
+    <div class="topbar-right">
+        <div class="search-box">
+        <span aria-hidden="true" class="search-icon">
+          <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7.5"></circle>
+            <line x1="16.65" x2="21" y1="16.65" y2="21"></line>
+          </svg>
+        </span>
+            <input autocomplete="off" class="search-input" id="searchInput" placeholder="搜索架构..." type="search">
+            <div class="search-result-panel" id="searchResultPanel" role="listbox"></div>
+        </div>
+        <button aria-label="切换浅色或深色主题" class="theme-button" id="themeButton" type="button">
+        <span aria-hidden="true" class="theme-icon">
+          <svg class="icon-moon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>
+          </svg>
+          <svg class="icon-sun" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4.5"></circle>
+            <line x1="12" x2="12" y1="2.5" y2="5"></line>
+            <line x1="12" x2="12" y1="19" y2="21.5"></line>
+            <line x1="4.93" x2="6.7" y1="4.93" y2="6.7"></line>
+            <line x1="17.3" x2="19.07" y1="17.3" y2="19.07"></line>
+            <line x1="2.5" x2="5" y1="12" y2="12"></line>
+            <line x1="19" x2="21.5" y1="12" y2="12"></line>
+            <line x1="4.93" x2="6.7" y1="19.07" y2="17.3"></line>
+            <line x1="17.3" x2="19.07" y1="6.7" y2="4.93"></line>
+          </svg>
+        </span>
+            <span id="themeLabel">主题</span>
+        </button>
+    </div>
+</header>
+
+<div class="sidebar-backdrop" id="backdrop"></div>
+
+<div class="layout">
+    <aside aria-label="文档目录" class="sidebar" id="sidebar">
+        <nav aria-label="移动端文档切换" class="mobile-doc-switch">
+            <a class="mobile-doc-link" href="syntax.html">语法</a><a class="mobile-doc-link" href="standard/index.html">标准库</a><a class="mobile-doc-link" href="embedding.html">Rust 宿主</a><a class="mobile-doc-link active" aria-current="page" href="#top">架构</a>
+        </nav>
+        <div class="sidebar-label">目录</div>
+        <ul class="toc-list" id="tocList"><li><a class="toc-link" href="#sec-1"><span class="toc-num">01</span><span>从源码到字节码</span></a>
+<ul class="toc-sub">
+<li><a class="toc-link" href="#sec-1-1">名称如何变成槽位</a></li>
+<li><a class="toc-link" href="#sec-1-2">控制流如何变成指令</a></li>
+</ul>
+</li>
+<li><a class="toc-link" href="#sec-2"><span class="toc-num">02</span><span>从字节码到导出函数</span></a>
+</li>
+<li><a class="toc-link" href="#sec-3"><span class="toc-num">03</span><span>值、限额与错误</span></a>
+</li>
+<li><a class="toc-link" href="#sec-4"><span class="toc-num">04</span><span>对照测试</span></a>
+</li>
+<li><a class="toc-link" href="#sec-5"><span class="toc-num">05</span><span>离线文档</span></a>
+</li></ul>
+    </aside>
+    <main class="main" id="top">
+        <article class="content">
+            <header class="hero"><h1>编译与执行流程</h1>
+<p><code>Engine::compile_with_name</code> 把源码编译成可复用的 <code>Program</code>，<code>Engine::run</code> 执行一次顶层代码并返回 <code>Module</code>。下面的脚本可以用来跟踪一个变量从源码到闭包的过程。顶层返回 6，此后从 Rust 调用 <code>module.call("scale", &amp;[4.into()])</code> 会得到 8。</p>
+<div class="code-block"><pre><code class="lang-oime">factor = 2;
+export fn scale(n) { return n * factor; }
+factor = 10;
+return scale(3);</code></pre></div>
+</header>
+            <section class="doc-section" id="sec-1">
+<h2><span class="sec-badge">01</span> <span>从源码到字节码</span></h2>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>产生的数据与关键操作</th><th>实现</th></tr></thead><tbody>
+<tr><td>编译入口</td><td>检查源码的 UTF-8 字节数，将源码名传给各阶段。编译成功后，用顶层函数原型构造 <code>Program</code> 的入口闭包。</td><td><a href="../src/lib.rs">Engine::compile_with_name</a></td></tr>
+<tr><td>词法分析</td><td><code>lex</code> 生成带起始行列的 <code>Token</code>，跳过空白与注释，保留分号并检查括号配对。扫描时用字节偏移切片，诊断列按 Unicode 标量从 1 起算。</td><td><a href="../src/lexer.rs">词法分析器</a></td></tr>
+<tr><td>语法分析</td><td><code>Parser::pratt</code> 按优先级构造表达式。<code>Tree.expression_list</code> 用下标连接表达式节点，<code>Block</code> 按源码顺序保存语句。解析器保留分组括号，供比较、范围和赋值目标检查使用。判断调用语句时，跳过外层分组括号后只接受函数调用。表达式体箭头函数在此转换为一条返回语句。</td><td><a href="../src/parser.rs">解析器</a> · <a href="../src/syntax.rs">语法树和运算符</a></td></tr>
+<tr><td>字节码生成</td><td>顶层和每个函数分别生成 <code>Chunk</code>，其中保存指令、形参数量、局部槽位和捕获关系。每条 <code>Instruction</code> 携带源码位置。顶层与函数体末尾都会补上返回 <code>null</code> 的指令。</td><td><a href="../src/compiler.rs">编译器</a> · <a href="../src/code.rs">指令和函数原型</a></td></tr>
+</tbody></table>
+</div>
+<h3 id="sec-1-1">1.1 名称如何变成槽位</h3>
+<p>编译器按源码顺序维护每个函数的名称表。读取名称时，<code>resolve</code> 先找当前函数的局部槽位，再沿外层函数逐级建立捕获槽位。在示例中，<code>n</code> 已是形参，读取 <code>factor</code> 则会把「顶层的 <code>factor</code> 槽位、<code>scale</code> 内接收捕获值的槽位」写入 <code>Chunk.capture_slot_list</code>。更深的闭包从直接父帧取值，中间各层都保留对应的槽位。<a href="../src/compiler.rs">名称解析与捕获</a></p>
+<p>找不到局部或外层绑定时，编译器生成 <code>Global(name)</code>，虚拟机在运行时查全局表。<code>Import(name)</code> 同样在执行时查引擎的模块表。编译阶段检查的是导入位置、别名冲突等静态约束。若局部变量只在未执行的分支中赋值，读取该槽位会得到「未初始化」错误。<code>Frame.local_slot_list</code> 用 <code>None</code> 表示这种状态，用 <code>Some(Value::NULL)</code> 表示脚本明确赋过 <code>null</code>。<a href="../src/compiler.rs">编译器</a> · <a href="../src/vm.rs">虚拟机</a></p>
+<p>普通赋值先编译右侧，再由 <code>bind</code> 分配或复用目标槽位。复合赋值和路径更新先由 <code>read</code> 解析根变量。新建局部绑定时，编译器把槽位和首次绑定的源码位置按顺序记入 <code>Chunk.binding_list</code>。形参可以遮蔽全局名称，捕获槽位、递归自引用和管道临时槽位也不参与冲突检查。<a href="../src/compiler.rs">赋值编译</a></p>
+<p>虚拟机在入帧后、执行第一条指令前检查这些名称。顶层使用运行引擎的全局表，函数使用定义时的全局表快照。遇到同名项立即报告 <code>Runtime</code> 错误，主位置指向绑定名，调用栈保留外层调用点。每个新绑定的检查计入原有槽位预算，循环重入时无需重复检查。<a href="../src/vm.rs">调用帧</a></p>
+<h3 id="sec-1-2">1.2 控制流如何变成指令</h3>
+<ul>
+<li><code>if</code>、<code>while</code> 和条件表达式 <code>cond ? a : b</code> 共用 <code>compile_condition</code>。它生成的 <code>Branch</code> 指令弹出条件值，为假时跳转。对于条件表达式，条件为假时直接进入 <code>b</code>，为真时执行 <code>a</code> 后用 <code>Jump</code> 跳过 <code>b</code>。两条路径都只在栈上留下所选分支的结果。<a href="../src/compiler.rs">条件编译</a></li>
+<li>编译 <code>&amp;&amp;</code>、<code>||</code>、<code>??</code> 时先复制左值供 <code>Branch</code> 判断。<code>&amp;&amp;</code> 在左值为假时跳转，<code>||</code> 在左值为真时跳转，<code>??</code> 在左值非 <code>null</code> 时跳转。跳转时栈上保留原左值，跳过右侧指令。否则弹出原左值，再求值右侧。<a href="../src/compiler.rs">短路编译</a> · <a href="../src/code.rs">跳转条件</a></li>
+<li><code>name ??= expression;</code> 只接受变量名。编译器读取变量后直接发出 <code>Branch</code>，由它弹出旧值。旧值非 <code>null</code> 时跳过右侧表达式和 <code>Store</code>，两条路径都不在栈上留下结果。<a href="../src/compiler.rs">赋值编译</a></li>
+<li><code>for</code> 的可迭代对象先求值一次。<code>EnterFor</code> 创建迭代器，<code>Next</code> 将当前元素写入循环变量槽位，循环结束和 <code>break</code> 都经过 <code>ExitFor</code>。列表和字符串迭代器保留原值及当前位置，范围迭代器逐项计算整数。映射在进入循环时按键数扣费，单变量形式收集键，双变量形式收集键值对，即使第一轮就 <code>break</code> 也会完成这一步。<a href="../src/vm.rs">指令执行</a> · <a href="../src/runtime/iterator.rs">ValueIterator</a></li>
+<li><code>compile_chain</code> 沿表达式左侧收集二元运算、管道、下标和调用，再按求值顺序发出指令。管道把左值存入隐藏槽位，右侧每个 <code>$</code> 都读取该槽位。右侧求值结束时，VM 清空本级槽位，表达式结果保留在操作数栈上。连续管道复用槽位，嵌套管道按深度分配。若右侧第一条指令是读取唯一的 <code>$</code>，且右侧没有函数调用，输入可直接留在栈顶。编译器用两条 <code>Charge</code> 保留存取各自的步数和错误位置，省去清理指令。<a href="../src/compiler.rs">表达式链</a></li>
+</ul>
+<p>编译阶段分别限制结构嵌套和扁平链长度。检查分隔符、递归解析表达式或编译嵌套结构时使用 <code>MAX_NESTING</code>（48）。上述左结合链以及连续的 <code>if</code> / <code>else if</code> 分支按 <code>MAX_CHAIN</code>（512）限制。表达式链超限时，诊断指向按源码顺序计数的第 513 个操作。这些计数与运行期间的调用深度独立。<a href="../src/lib.rs">结构常量</a> · <a href="../tests/limit_and_stress/structure.rs">链长度边界测试</a></p>
+</section>
+<section class="doc-section" id="sec-2">
+<h2><span class="sec-badge">02</span> <span>从字节码到导出函数</span></h2>
+<p><code>Engine::with_limit</code> 分别构建<a href="../src/library/global.rs">全局函数表</a>和<a href="../src/library/standard.rs">模块表</a>。初始模块表包含 <code>list</code>、<code>map</code>、<code>math</code> 和 <code>string</code>。虚拟机执行 <code>import</code> 时才查找模块，因此宿主可以在编译后、运行前注册或移除模块。</p>
+<p>内置函数的静态对象和回调按脚本函数名命名，分别加 <code>_FN</code> 和 <code>_fn</code> 后缀。例如 <code>list.push</code> 对应静态对象 <code>PUSH_FN</code> 和回调 <code>push_fn</code>。各库的 <code>FUNCTION_LIST</code> 按注册顺序保存静态对象的引用。<a href="../src/library.rs">function_map</a> 用全名的最后一段作为查找键。例如 <code>list.slice</code> 用 <code>slice</code> 注册，诊断仍显示 <code>list.slice</code>。内置回调通过 <code>Context::name</code> 取得注册全名，参数错误沿用该名称。各引擎独立构建映射，共享静态函数对象。虚拟机通过 <code>list::PUSH_FN</code> 和 <code>map::SET_FN</code> 的地址识别可复用集合存储的调用。</p>
+<p><code>Program</code> 的入口闭包在运行时从引擎取得全局表。每次 <code>Engine::run</code> 都创建新的虚拟机，初始化操作数栈、帧栈、预算与导出表。示例的执行顺序如下。<a href="../src/lib.rs">运行入口</a> · <a href="../src/vm.rs">指令执行</a></p>
+<div class="table-wrap"><table><thead><tr><th>顶层操作</th><th>虚拟机内的变化</th></tr></thead><tbody>
+<tr><td><code>factor = 2;</code></td><td><code>Store</code> 把整数 2 写入顶层的局部槽位。</td></tr>
+<tr><td><code>export fn scale(n) { … }</code></td><td><code>Closure</code> 按捕获关系复制当前的 2，并保存定义帧的全局表快照。编译器生成的 <code>Duplicate</code>、<code>Store</code>、<code>Export</code> 使顶层变量和导出表都持有这个闭包。</td></tr>
+<tr><td><code>factor = 10;</code></td><td><code>Store</code> 将顶层槽位改为 10。闭包仍持有先前复制的 2。</td></tr>
+<tr><td><code>return scale(3);</code></td><td><code>Call</code> 为 <code>scale</code> 建帧，填入实参 3 和捕获值 2。函数返回 6，顶层再将这个值返回给宿主。</td></tr>
+</tbody></table>
+</div>
+<p>脚本函数共享一个操作数栈。虚拟机借用当前帧的指令，<code>Call</code> 从栈上取出被调用值与实参，调用前检查参数个数。最多三个实参可直接用固定长度的数组传递。脚本调用会压入新帧，帧持有函数原型。定义时的全局表与当前引擎相同时，帧直接借用引擎的全局表，否则保留原快照。具名函数还可通过专用槽位引用自身。每帧保存进入时的栈长度，<code>Return</code> 恢复该长度后压入一个返回值。这样普通脚本递归只增加虚拟机帧。<a href="../src/vm.rs">调用帧</a></p>
+<p>每个虚拟机最多保留一块备用的局部变量缓冲区。子帧返回时先释放其中的值，下次调用按新函数的槽位数重新初始化。具名函数在没有同名形参时预留自引用槽位。只有编译器在函数体或内层闭包中解析到对该绑定的读取时，虚拟机才会在入帧时填入函数值。复用缓冲区或跳过未用的自引用都不影响槽位计费。</p>
+<p><code>Module::call</code> 从已执行的导出表中取出函数，用模块初始化时保存的引擎启动一次新调用。对示例传入 4 时只执行 <code>scale</code> 的字节码，捕获值仍为 2。若将同一闭包交给另一引擎的 <code>Engine::call</code>，它沿用定义时的绑定，本次执行受发起调用的引擎限额约束。<a href="../src/lib.rs">Program 与 Module</a></p>
+</section>
+<section class="doc-section" id="sec-3">
+<h2><span class="sec-badge">03</span> <span>值、限额与错误</span></h2>
+<p><strong>路径更新。</strong> 列表和映射通过 <code>Arc</code> 共享底层存储。例如 <code>row.item_list[i].price += n;</code> 先读取根值 <code>row</code>，从左到右求出路径中的键，再求右侧的值。此时虚拟机释放局部槽位对旧根值的引用，操作数栈仍持有根值。<code>Budget::update</code> 沿路径从独占的父容器中暂时移出子值，保留键和子值的原边界。遇到共享容器时只克隆子值的引用。完成加法后从叶到根写回，独占容器复用存储，共享容器按需复制，两者按相同的集合长度扣费。全部检查成功后，<code>Update</code> 写回新根。失败时丢弃临时路径，持有旧值的变量和闭包始终能读取原价格。<a href="../src/value.rs">值表示</a> · <a href="../src/runtime/update.rs">路径更新</a> · <a href="../src/vm.rs">写回指令</a></p>
+<p><strong>标准库参数。</strong> <a href="../src/library/standard.rs">公共校验函数</a> 检查切片端点、非负整数和回调。列表按元素数换算下标，字符串按 Unicode 标量换算。<code>take</code> 和 <code>drop</code> 把数量限制在列表长度内，<code>repeat</code> 则在分配前检查结果字节数。短路遍历与完整遍历分别计费，<code>list.find</code>、<code>list.any</code> 和 <code>list.all</code> 只为实际访问的元素及相应回调扣费。</p>
+<p><strong>标准库更新。</strong> 对 <code>item_list = list.push(item_list, item)</code> 和 <code>m = m |&gt; map.set($, key, value)</code> 这类调用，虚拟机在所有参数求值后按内置函数的身份选择更新路径。<code>Frame::release_input_before_store</code> 只查看接下来连续的 <code>ClearPipe</code> 和紧随其后的一条 <code>Store</code>。当槽位与输入共享同一块存储时，虚拟机可以提前释放这个引用。只要还有快照或其他参数持有旧值，写入就会复制。两条路径都按完整结果长度扣费。<code>map.set</code> 与路径赋值共用 <a href="../src/runtime/update.rs">Budget::set_map_entry</a>，先检查键的字节数，再按写入后的映射长度扣费。<a href="../src/library/standard/list.rs">列表</a> · <a href="../src/library/standard/map.rs">映射</a></p>
+<p><strong>字符串下标。</strong> 负下标按 Unicode 标量从尾部计数。末尾 32 个标量直接反向读取，更远处只统计足以容纳目标标量的 UTF-8 后缀。若下标越界，该后缀一定覆盖全文。执行预算始终按原字符串的字节数计算。<a href="../src/runtime/update.rs">字符串索引</a></p>
+<p><strong>比较与相等。</strong> <a href="../src/runtime/operation.rs">运算符实现</a> 负责选择运算并按工作量扣费。脚本的 <code>==</code> 和 Rust 的 <code>Value::eq</code> 共用<a href="../src/value/comparison.rs">结构相等判断</a>。同一次比较中，每对共享子树只需遍历一次。整数和浮点数混合比较时，先判断范围，再分别比较整数和小数部分，以区分转为浮点数后会丢失精度的大整数。</p>
+<p><strong>工作量与深度。</strong> 每次从 Rust 运行或调用都会创建独立的 <code>Budget</code>。执行循环对普通指令每条扣一步，管道临时槽位的清理指令 <code>ClearPipe</code> 免计。<code>prepare_call</code> 在参数个数匹配后另扣 <code>1 + 实参数量</code> 步，顶层入口相当于一次零参数调用。<code>push_frame</code> 按全部局部槽位数扣费，包含形参、捕获、预留的自引用和隐藏的管道槽位。创建闭包时还按捕获槽位数扣费。<code>Budget::check_item</code> 每项扣一步，<code>check_byte</code> 每 32 字节扣一步，不足 32 字节的余数也扣一步。<code>Budget::check</code> 只验证值的边界。</p>
+<p><code>list.join</code>、<code>list.sort</code> 和 <code>map.merge</code> 在开始遍历前检查相应的步数。内置函数与脚本共用同一预算，高阶函数通过 <code>Context::call</code> 在当前虚拟机中调用回调。<code>max_call_depth</code> 计入顶层和脚本回调帧。同时活跃的内置调用有单独的 64 层上限，因为等待回调返回的内置函数会占用 Rust 栈。<a href="../src/code.rs">指令计步</a> · <a href="../src/runtime/budget.rs">执行预算</a> · <a href="../src/vm.rs">调用深度</a> · <a href="../src/library.rs">内置函数注册</a></p>
+<p><strong>值的边界。</strong> 列表和映射在共享存储中缓存 <code>ValueBound</code>，记录子值的最大深度、字符串字节数、集合长度和非有限浮点标记。映射键也参与字符串长度计算。写入时只在被替换的子值可能导致某项全局最大值缩小时才复查该层集合。遇到其他子值足以确认原上限时即可停止。唯一最大值缩小时仍需扫描整层。闭包缓存捕获值的边界，模块只缓存成员深度，取出成员时再检查其大小和数值有效性。字符串直接读取 UTF-8 字节长度，浮点数直接判断是否有限。虚拟机在接收值和构造新值时以常数时间检查这些限额，读取已验证的局部槽位时直接复用检查结果。<a href="../src/value.rs">值构造</a> · <a href="../src/value/collection.rs">集合与边界缓存</a> · <a href="../src/runtime/budget.rs">Budget::check</a></p>
+<p><strong>诊断位置。</strong> 编译阶段用词元或节点位置直接构造 <code>Error</code>。执行期间的值运算返回 <a href="../src/runtime.rs">Fault</a>，宿主回调的 <code>Err(String)</code> 在调用处转换为 <code>ErrorKind::Host</code>。虚拟机将最内层脚本帧当前指令的位置写入主错误，再按由内向外的顺序将其余帧的调用点写入 <code>trace</code>。取指后程序计数器已前移，诊断取的是刚刚执行的指令。<a href="../src/error.rs">诊断类型</a> · <a href="../src/vm.rs">调用栈构建</a></p>
+</section>
+<section class="doc-section" id="sec-4">
+<h2><span class="sec-badge">04</span> <span>对照测试</span></h2>
+<div class="table-wrap"><table><thead><tr><th>要核对的行为</th><th>对应测试</th></tr></thead><tbody>
+<tr><td>语法和标准库 Markdown 中的脚本示例</td><td><a href="../tests/documentation.rs">documentation.rs</a></td></tr>
+<tr><td>词法、字面量、保留字、箭头函数语法与错误位置</td><td><a href="../tests/lexer_and_syntax.rs">lexer_and_syntax.rs</a></td></tr>
+<tr><td>优先级、短路、管道、路径赋值与循环</td><td><a href="../tests/expression_and_control_flow.rs">运算符与条件表达式</a> · <a href="../tests/expression_and_control_flow/pipe.rs">管道</a> · <a href="../tests/expression_and_control_flow/value.rs">值与赋值</a> · <a href="../tests/expression_and_control_flow/control_flow.rs">控制流</a></td></tr>
+<tr><td>名称解析、递归、闭包捕获、未初始化槽位与调用求值顺序</td><td><a href="../tests/function_and_closure.rs">function_and_closure.rs</a></td></tr>
+<tr><td>模块导入导出、跨引擎调用、标准库与宿主错误栈</td><td><a href="../tests/module_and_embedding.rs">模块与宿主</a> · <a href="../tests/module_and_embedding/collection.rs">集合共享与写入</a> · <a href="../tests/module_and_embedding/">各标准库模块</a></td></tr>
+<tr><td>步数与调用深度、长表达式链、嵌套值与畸形输入</td><td><a href="../tests/limit_and_stress.rs">步数与调用深度</a> · <a href="../tests/limit_and_stress/size.rs">大小限制</a> · <a href="../tests/limit_and_stress/value_bound.rs">值的边界</a> · <a href="../tests/limit_and_stress/structure.rs">结构与畸形输入</a></td></tr>
+</tbody></table>
+</div>
+<p>在仓库根目录运行 <code>cargo test --locked --test function_and_closure</code> 可单独核对函数与闭包行为。按主题拆分的测试仍从同名的顶层文件运行。例如，<code>cargo test --locked --test limit_and_stress structure::</code> 只运行结构相关的用例。使用 <code>--exact</code> 时，可先用 <code>cargo test --locked --test limit_and_stress -- --list</code> 查看带模块前缀的完整名称。</p>
+<p><code>cargo test --locked</code> 包括单元测试、集成测试和 Rust 文档测试。<a href="../src/lib.rs">库入口</a> 在文档测试时引入中文 README 和宿主指南。<a href="../tests/documentation.rs">脚本示例测试</a> 执行语法参考和标准库 Markdown 中的 <code>text</code> 代码块，按 <code># =&gt;</code> 核对结果和嵌套值类型。同一测试套件会核对四份离线 HTML 中的脚本、EBNF 和 Rust 示例是否与 Markdown 一致。</p>
+<p><code>cargo test --locked --examples</code> 会构建并运行示例的测试目标。要执行示例的 <code>main</code>，请运行 <code>cargo run --locked --example module_and_limit</code>。</p>
+</section>
+<section class="doc-section" id="sec-5">
+<h2><span class="sec-badge">05</span> <span>离线文档</span></h2>
+<p>在源码仓库根目录运行 <code>sh tools/doc.sh</code>。生成器将 <code>docs/</code> 下的 <code>syntax.md</code>、<code>embedding.md</code> 和 <code>architecture.md</code> 分别生成为同名 HTML，将 <code>docs/standard/README.md</code> 和各模块的 Markdown 合并为 <code>docs/standard/index.html</code>。四份 HTML 随源码提交和发布。保留相对目录即可离线互跳。查看源码、测试和 README 链接时，还需保留对应的仓库文件。</p>
+<p><code>tools/generate_doc.rs</code> 使用 Rust 标准库调用 <code>rustdoc</code>，提取正文、生成目录和稳定锚点，再内联 <code>docs/template/</code> 下的布局、样式和脚本。生成工具独立于 Cargo 构建，临时文件放在 <code>target/</code>。CI 用项目最低 Rust 版本运行 <code>sh tools/doc.sh --check</code>，检查链接和生成结果，不改写文档。若本地 rustdoc 输出不同，可用 <code>RUSTUP_TOOLCHAIN=1.100.0 sh tools/doc.sh</code> 复现。</p>
+<ul>
+<li>脚本使用 <code>text</code> 代码块，文法使用 <code>ebnf</code>，宿主示例使用 <code>rust</code>。</li>
+<li>语法章节沿用数字编号。标准库模块的二级标题末尾用 <code>&lt;!-- id:query --&gt;</code> 等注释指定锚点后缀，改标题时保留后缀。新增模块时同步更新生成器的 <code>MODULE_LIST</code> 和文档测试。</li>
+<li>引用块以粗体标题开头，标题后加 <code>&lt;!-- warn --&gt;</code> 可显示警告样式。<code>&lt;!-- keyword --&gt;</code> 标记保留字列表。<code>&lt;!-- markdown-only --&gt;</code> 和 <code>&lt;!-- /markdown-only --&gt;</code> 之间的目录、返回链接等仅用于 Markdown。</li>
+</ul>
+</section>
+        </article>
+    </main>
+</div>
+<script>
+    (function () {
+  // 1. Theme toggle
+  const root = document.documentElement;
+  const themeButton = document.getElementById('themeButton');
+  const themeLabel = document.getElementById('themeLabel');
+
+  function applyTheme(mode) {
+    root.setAttribute('data-theme', mode);
+    themeLabel.textContent = mode === 'dark' ? '浅色' : '深色';
+  }
+
+  let themePreference = null;
+  try {
+    themePreference = localStorage.getItem('oime-doc-theme');
+  } catch {
+    // 读取失败时跟随系统主题。
+  }
+  const isDarkModeDefault = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(themePreference || (isDarkModeDefault ? 'dark' : 'light'));
+
+  themeButton.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try {
+      localStorage.setItem('oime-doc-theme', next);
+    } catch {
+      // 无法保存偏好时，当前页面仍使用所选主题。
+    }
+  });
+
+  // 2. Mobile sidebar drawer
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('backdrop');
+  const menuButton = document.getElementById('menuButton');
+
+  function setDrawer(open) {
+    sidebar.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+    menuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuButton.textContent = open ? '✕' : '☰';
+  }
+
+  function closeDrawer() {
+    setDrawer(false);
+  }
+
+  menuButton.setAttribute('aria-expanded', 'false');
+  menuButton.addEventListener('click', () => {
+    setDrawer(!sidebar.classList.contains('open'));
+  });
+  backdrop.addEventListener('click', closeDrawer);
+  sidebar.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeDrawer));
+
+  // 3. oime-script & EBNF lightweight syntax highlighter
+  const KEYWORD_SET = new Set([
+    'null', 'true', 'false', 'fn', 'if', 'else', 'while', 'for', 'in',
+    'break', 'continue', 'return', 'export', 'import', 'as'
+  ]);
+  const BUILTIN_SET = new Set(['length', 'to_string', 'type', 'assert', 'list', 'map', 'string', 'math']);
+
+  function escapeHtml(text) {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlightOime(source) {
+    let output = '';
+    let cursor = 0;
+    const length = source.length;
+    while (cursor < length) {
+      const character = source[cursor];
+      // Comment
+      if (character === '#') {
+        let stopIndex = cursor;
+        while (stopIndex < length && source[stopIndex] !== '\n') stopIndex++;
+        const text = source.slice(cursor, stopIndex);
+        const className = text.startsWith('# =>') ? 'token-result' : 'token-comment';
+        output += '<span class="' + className + '">' + escapeHtml(text) + '</span>';
+        cursor = stopIndex;
+        continue;
+      }
+      // String
+      if (character === '\'' || character === '"') {
+        let stopIndex = cursor + 1;
+        while (stopIndex < length && source[stopIndex] !== character && source[stopIndex] !== '\n') {
+          if (source[stopIndex] === '\\' && stopIndex + 1 < length) stopIndex += 2;
+          else stopIndex++;
+        }
+        if (stopIndex < length && source[stopIndex] === character) stopIndex++;
+        output += '<span class="token-string">' + escapeHtml(source.slice(cursor, stopIndex)) + '</span>';
+        cursor = stopIndex;
+        continue;
+      }
+      // Pipe or placeholder
+      if (character === '|' && source[cursor + 1] === '>') {
+        output += '<span class="token-pipe">|&gt;</span>';
+        cursor += 2;
+        continue;
+      }
+      if (character === '$') {
+        output += '<span class="token-pipe">$</span>';
+        cursor += 1;
+        continue;
+      }
+      // Multi-char operators
+      if (source.startsWith('..=', cursor) || source.startsWith('..', cursor) ||
+          source.startsWith('&&', cursor) || source.startsWith('||', cursor) || source.startsWith('??', cursor) ||
+          source.startsWith('=>', cursor) || source.startsWith('==', cursor) ||
+          source.startsWith('!=', cursor) || source.startsWith('<=', cursor) ||
+          source.startsWith('>=', cursor) || source.startsWith('+=', cursor) ||
+          source.startsWith('-=', cursor) || source.startsWith('*=', cursor) ||
+          source.startsWith('/=', cursor) || source.startsWith('%=', cursor)) {
+        const operatorLength = source.startsWith('..=', cursor) || source.startsWith('??=', cursor) ? 3 : 2;
+        output += '<span class="token-operator">' + escapeHtml(source.slice(cursor, cursor + operatorLength)) + '</span>';
+        cursor += operatorLength;
+        continue;
+      }
+      if (character === '!' || character === '?' || character === ':') {
+        output += '<span class="token-operator">' + character + '</span>';
+        cursor++;
+        continue;
+      }
+      // Number
+      if (character >= '0' && character <= '9') {
+        let stopIndex = cursor;
+        while (stopIndex < length && source[stopIndex] >= '0' && source[stopIndex] <= '9') stopIndex++;
+        if (source[stopIndex] === '.' && source[stopIndex + 1] >= '0' && source[stopIndex + 1] <= '9') {
+          stopIndex++;
+          while (stopIndex < length && source[stopIndex] >= '0' && source[stopIndex] <= '9') stopIndex++;
+        }
+        output += '<span class="token-number">' + escapeHtml(source.slice(cursor, stopIndex)) + '</span>';
+        cursor = stopIndex;
+        continue;
+      }
+      // Identifier / keyword
+      if (character === '_' || /\p{L}/u.test(character)) {
+        let stopIndex = cursor + 1;
+        while (stopIndex < length && (source[stopIndex] === '_' || /[\p{L}\p{N}]/u.test(source[stopIndex]))) stopIndex++;
+        const word = source.slice(cursor, stopIndex);
+        if (KEYWORD_SET.has(word)) {
+          output += '<span class="token-keyword">' + escapeHtml(word) + '</span>';
+        } else if (BUILTIN_SET.has(word)) {
+          output += '<span class="token-function">' + escapeHtml(word) + '</span>';
+        } else {
+          output += escapeHtml(word);
+        }
+        cursor = stopIndex;
+        continue;
+      }
+      output += escapeHtml(character);
+      cursor++;
+    }
+    return output;
+  }
+
+  function highlightEbnf(source) {
+    const TERMINAL_SET = new Set(['IDENT', 'INT', 'FLOAT', 'STRING']);
+    return source.split('\n').map((line) => {
+      let output = '';
+      let cursor = 0;
+      const length = line.length;
+      // Leading rule name
+      const ruleMatch = line.match(/^([a-z_]+)(\s*=)/);
+      if (ruleMatch) {
+        output += '<span class="token-function">' + escapeHtml(ruleMatch[1]) + '</span>' +
+          '<span class="token-operator">' + escapeHtml(ruleMatch[2]) + '</span>';
+        cursor = ruleMatch[0].length;
+      }
+      while (cursor < length) {
+        if (line.startsWith('(*', cursor)) {
+          const end = line.indexOf('*)', cursor + 2);
+          const stop = end === -1 ? length : end + 2;
+          output += '<span class="token-comment">' + escapeHtml(line.slice(cursor, stop)) + '</span>';
+          cursor = stop;
+          continue;
+        }
+        if (line[cursor] === '"') {
+          let stopIndex = cursor + 1;
+          while (stopIndex < length && line[stopIndex] !== '"') stopIndex++;
+          if (stopIndex < length) stopIndex++;
+          output += '<span class="token-string">' + escapeHtml(line.slice(cursor, stopIndex)) + '</span>';
+          cursor = stopIndex;
+          continue;
+        }
+        if (/[A-Z]/.test(line[cursor])) {
+          let stopIndex = cursor + 1;
+          while (stopIndex < length && /[A-Z_]/.test(line[stopIndex])) stopIndex++;
+          const word = line.slice(cursor, stopIndex);
+          output += TERMINAL_SET.has(word)
+            ? '<span class="token-number">' + escapeHtml(word) + '</span>'
+            : escapeHtml(word);
+          cursor = stopIndex;
+          continue;
+        }
+        output += escapeHtml(line[cursor]);
+        cursor++;
+      }
+      return output;
+    }).join('\n');
+  }
+
+  document.querySelectorAll('code.lang-oime').forEach((element) => {
+    element.innerHTML = highlightOime(element.textContent);
+  });
+
+  document.querySelectorAll('code.lang-ebnf').forEach((element) => {
+    element.innerHTML = highlightEbnf(element.textContent);
+  });
+
+  // 窄屏的列名取自原表头，不向复制内容和搜索索引插入重复文本。
+  document.querySelectorAll('.table-wrap table').forEach((table) => {
+    const header = table.tHead?.rows[0]?.cells;
+    if (!header || !table.tBodies.length) return;
+    for (const row of table.tBodies[0].rows) {
+      if (row.cells.length !== header.length) return;
+      for (const cell of row.cells) {
+        cell.dataset.label = header[cell.cellIndex].textContent;
+      }
+    }
+    table.classList.add('stackable');
+  });
+
+  document.querySelectorAll('.standard td:first-child code, .embedding #sec-1 td:nth-child(2) code').forEach((code) => {
+    const signature = code.textContent;
+    const index = signature.indexOf('(');
+    if (index < 0) return;
+    const name = document.createElement('span');
+    name.className = 'function-name';
+    name.textContent = signature.slice(0, index);
+    code.replaceChildren(name, '(', document.createElement('wbr'), signature.slice(index + 1));
+  });
+
+  // 4. Scroll spy for sidebar TOC
+  const tocLinkList = Array.from(document.querySelectorAll('.toc-link'));
+  const targetList = tocLinkList
+    .map((link) => {
+      const id = link.getAttribute('href').slice(1);
+      return { link, element: document.getElementById(id) };
+    })
+    .filter((item) => item.element);
+
+  function updateActiveToc() {
+    const scrollPosition = window.scrollY + 110;
+    let current = targetList[0];
+    for (const item of targetList) {
+      if (item.element.offsetTop <= scrollPosition) current = item;
+    }
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    if (atBottom && targetList.length) {
+      current = targetList[targetList.length - 1];
+    }
+    tocLinkList.forEach((link) => link.classList.remove('active'));
+    if (current) current.link.classList.add('active');
+  }
+
+  window.addEventListener('scroll', updateActiveToc, { passive: true });
+  updateActiveToc();
+
+  // 5. Instant search across sections & API rows
+  const searchInput = document.getElementById('searchInput');
+  const resultPanel = document.getElementById('searchResultPanel');
+  const searchIndex = [];
+
+  function cleanNodeText(node) {
+    const clone = node.cloneNode(true);
+    clone.querySelectorAll('thead, h2, h3').forEach((node) => node.remove());
+    return clone.textContent.replace(/\s+/g, ' ').trim();
+  }
+
+  function collectSignatureText(nodeList) {
+    if (!document.body.classList.contains('standard')) return '';
+    const list = [];
+    nodeList.forEach((node) => {
+      node.querySelectorAll('tbody tr td:first-child code').forEach((codeElement) => {
+        list.push(codeElement.textContent.trim());
+      });
+    });
+    return list.join(' ');
+  }
+
+  document.querySelectorAll('section.doc-section, section.doc-section h3[id]').forEach((element) => {
+    if (element.tagName === 'H3') {
+      const siblingList = [];
+      let next = element.nextElementSibling;
+      while (next && next.tagName !== 'H3') {
+        siblingList.push(next);
+        next = next.nextElementSibling;
+      }
+      const body = siblingList.map(cleanNodeText).join(' ').replace(/\s+/g, ' ').trim();
+      const parent = element.closest('section.doc-section');
+      searchIndex.push({
+        id: element.id,
+        parentId: parent ? parent.id : null,
+        title: element.textContent.trim(),
+        signatureText: collectSignatureText(siblingList),
+        text: body
+      });
+    } else {
+      const heading = element.querySelector('h2');
+      const introNodeList = [];
+      let child = element.firstElementChild;
+      while (child && child.tagName !== 'H3') {
+        if (child.tagName !== 'H2') introNodeList.push(child);
+        child = child.nextElementSibling;
+      }
+      searchIndex.push({
+        id: element.id,
+        parentId: null,
+        title: heading ? heading.textContent.trim() : element.id,
+        signatureText: collectSignatureText([element]),
+        text: cleanNodeText(element),
+        intro: introNodeList.map(cleanNodeText).join(' ').replace(/\s+/g, ' ').trim()
+      });
+    }
+  });
+
+  function highlightMatch(text, queryLower) {
+    const lower = text.toLowerCase();
+    const matchIndex = lower.indexOf(queryLower);
+    if (matchIndex === -1) return escapeHtml(text);
+    return escapeHtml(text.slice(0, matchIndex)) +
+      '<mark class="search-highlight">' + escapeHtml(text.slice(matchIndex, matchIndex + queryLower.length)) + '</mark>' +
+      escapeHtml(text.slice(matchIndex + queryLower.length));
+  }
+
+  let activeIndex = -1;
+
+  function renderSearch(query) {
+    const queryText = query.trim().toLowerCase();
+    if (!queryText) {
+      resultPanel.classList.remove('open');
+      resultPanel.innerHTML = '';
+      activeIndex = -1;
+      return;
+    }
+    const candidateList = searchIndex
+      .map((entry) => {
+        const titleHit = entry.title.toLowerCase().includes(queryText);
+        const signatureHit = entry.signatureText.toLowerCase().includes(queryText);
+        const textHit = entry.text.toLowerCase().includes(queryText);
+        if (!titleHit && !signatureHit && !textHit) return null;
+        const rank = titleHit ? 0 : signatureHit ? 1 : 2;
+        return { entry, titleHit, rank };
+      })
+      .filter(Boolean);
+
+    const parentIdSet = new Set(
+      candidateList.map((result) => result.entry.parentId).filter(Boolean)
+    );
+    const matchList = candidateList
+      .filter((result) => !(result.entry.parentId === null && !result.titleHit && parentIdSet.has(result.entry.id)))
+      .sort((left, right) => left.rank - right.rank)
+      .slice(0, 6)
+      .map((result) => result.entry);
+
+    if (matchList.length === 0) {
+      resultPanel.innerHTML = '<div class="search-empty">未找到匹配内容</div>';
+      resultPanel.classList.add('open');
+      activeIndex = -1;
+      return;
+    }
+
+    resultPanel.innerHTML = matchList.map((match, itemIndex) => {
+      const source = (match.intro && match.intro.toLowerCase().includes(queryText)) ? match.intro : (match.text || match.title);
+      const position = source.toLowerCase().indexOf(queryText);
+      const start = position > 0 ? Math.max(0, position - 22) : 0;
+      let rawSlice = source.slice(start, start + 74);
+      if (start > 0) {
+        rawSlice = rawSlice.replace(/^[^a-zA-Z0-9\u4e00-\u9fa5_$|]+/, '');
+      }
+      const snippet = (start > 0 ? '…' : '') + rawSlice;
+      return '<a class="search-item' + (itemIndex === 0 ? ' active' : '') + '" href="#' + match.id + '">' +
+        '<span class="search-item-title">' + highlightMatch(match.title, queryText) + '</span>' +
+        '<span class="search-item-snippet">' + highlightMatch(snippet, queryText) + '</span>' +
+        '</a>';
+    }).join('');
+    resultPanel.classList.add('open');
+    activeIndex = 0;
+
+    resultPanel.querySelectorAll('.search-item').forEach((item) => {
+      item.addEventListener('click', () => {
+        resultPanel.classList.remove('open');
+        searchInput.blur();
+      });
+    });
+  }
+
+  searchInput.addEventListener('input', (event) => renderSearch(event.target.value));
+  searchInput.addEventListener('focus', (event) => renderSearch(event.target.value));
+  searchInput.addEventListener('keydown', (event) => {
+    const itemList = resultPanel.querySelectorAll('.search-item');
+    if (!itemList.length) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      activeIndex = (activeIndex + 1) % itemList.length;
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      activeIndex = (activeIndex - 1 + itemList.length) % itemList.length;
+    } else if (event.key === 'Enter' && activeIndex >= 0) {
+      event.preventDefault();
+      itemList[activeIndex].click();
+      return;
+    } else if (event.key === 'Escape') {
+      resultPanel.classList.remove('open');
+      searchInput.blur();
+      return;
+    } else {
+      return;
+    }
+    itemList.forEach((element, itemIndex) => element.classList.toggle('active', itemIndex === activeIndex));
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.search-box')) resultPanel.classList.remove('open');
+  });
+})();
+</script>
+</body>
+</html>

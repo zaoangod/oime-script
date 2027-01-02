@@ -27,7 +27,7 @@
 | `cargo test --locked`                           | 运行单元、集成和文档测试   |
 | `cargo test --locked --test lexer_and_syntax`   | 单独运行词法与语法测试     |
 | `cargo test --locked --test documentation`      | 验证 Markdown 中的脚本示例 |
-| `sh tools/doc.sh`                               | 生成两份离线 HTML          |
+| `sh tools/doc.sh`                               | 生成四份离线 HTML          |
 | `sh tools/doc.sh --check`                       | 检查离线 HTML 是否同步     |
 
 ## 代码与文档约定

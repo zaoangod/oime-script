@@ -1,5 +1,11 @@
 # oime-script 全局函数与标准库参考
 
+<!-- markdown-only -->
+
+[语法](../syntax.md) · **标准库** · [Rust 宿主](../embedding.md) · [架构](../architecture.md) · [离线 HTML 版](index.html)
+
+<!-- /markdown-only -->
+
 新建引擎提供四个全局函数和四个标准库模块。全局函数可直接调用。模块需在脚本开头导入，例如 `import list as sequence;` 后即可调用 `sequence.map`。表中方括号表示可省略的实参。
 
 导入别名只改变脚本中的模块名。例如 `import list as sequence;` 后，`to_string(sequence.slice)` 仍返回 `'<builtin list.slice>'`，参数数量错误也会显示 `list.slice`。
@@ -7,8 +13,6 @@
 <!-- markdown-only -->
 
 本文适用于 `oime-script 0.0.1-alpha.0`。
-
-[离线 HTML 版](index.html) · [脚本语法参考](../syntax.md)
 
 <!-- /markdown-only -->
 

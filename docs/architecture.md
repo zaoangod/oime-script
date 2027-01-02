@@ -1,5 +1,11 @@
 # 编译与执行流程
 
+<!-- markdown-only -->
+
+[语法](syntax.md) · [标准库](standard/README.md) · [Rust 宿主](embedding.md) · **架构** · [离线 HTML 版](architecture.html)
+
+<!-- /markdown-only -->
+
 `Engine::compile_with_name` 把源码编译成可复用的 `Program`，`Engine::run` 执行一次顶层代码并返回 `Module`。下面的脚本可以用来跟踪一个变量从源码到闭包的过程。顶层返回 6，此后从 Rust 调用 `module.call("scale", &[4.into()])` 会得到 8。
 
 ```text
@@ -92,16 +98,16 @@ return scale(3);
 
 在仓库根目录运行 `cargo test --locked --test function_and_closure` 可单独核对函数与闭包行为。按主题拆分的测试仍从同名的顶层文件运行。例如，`cargo test --locked --test limit_and_stress structure::` 只运行结构相关的用例。使用 `--exact` 时，可先用 `cargo test --locked --test limit_and_stress -- --list` 查看带模块前缀的完整名称。
 
-`cargo test --locked` 包括单元测试、集成测试和 Rust 文档测试。[库入口](../src/lib.rs) 在文档测试时引入中文 README 和宿主指南。[脚本示例测试](../tests/documentation.rs) 执行语法参考和标准库 Markdown 中的 `text` 代码块，按 `# =>` 核对结果和嵌套值类型。同一测试套件会核对两份离线 HTML 中的脚本和 EBNF 是否与 Markdown 一致。
+`cargo test --locked` 包括单元测试、集成测试和 Rust 文档测试。[库入口](../src/lib.rs) 在文档测试时引入中文 README 和宿主指南。[脚本示例测试](../tests/documentation.rs) 执行语法参考和标准库 Markdown 中的 `text` 代码块，按 `# =>` 核对结果和嵌套值类型。同一测试套件会核对四份离线 HTML 中的脚本、EBNF 和 Rust 示例是否与 Markdown 一致。
 
 `cargo test --locked --examples` 会构建并运行示例的测试目标。要执行示例的 `main`，请运行 `cargo run --locked --example module_and_limit`。
 
 ## 离线文档
 
-在源码仓库根目录运行 `sh tools/doc.sh`，将 `docs/syntax.md` 生成为 `docs/syntax.html`，将 `docs/standard/README.md` 和各模块的 Markdown 合并为 `docs/standard/index.html`。两份 HTML 随源码提交和发布。保留相对目录即可离线互跳。
+在源码仓库根目录运行 `sh tools/doc.sh`。生成器将 `docs/` 下的 `syntax.md`、`embedding.md` 和 `architecture.md` 分别生成为同名 HTML，将 `docs/standard/README.md` 和各模块的 Markdown 合并为 `docs/standard/index.html`。四份 HTML 随源码提交和发布。保留相对目录即可离线互跳。查看源码、测试和 README 链接时，还需保留对应的仓库文件。
 
 `tools/generate_doc.rs` 使用 Rust 标准库调用 `rustdoc`，提取正文、生成目录和稳定锚点，再内联 `docs/template/` 下的布局、样式和脚本。生成工具独立于 Cargo 构建，临时文件放在 `target/`。CI 用项目最低 Rust 版本运行 `sh tools/doc.sh --check`，检查链接和生成结果，不改写文档。若本地 rustdoc 输出不同，可用 `RUSTUP_TOOLCHAIN=1.100.0 sh tools/doc.sh` 复现。
 
-- 脚本使用 `text` 代码块，文法使用 `ebnf`。
+- 脚本使用 `text` 代码块，文法使用 `ebnf`，宿主示例使用 `rust`。
 - 语法章节沿用数字编号。标准库模块的二级标题末尾用 `<!-- id:query -->` 等注释指定锚点后缀，改标题时保留后缀。新增模块时同步更新生成器的 `MODULE_LIST` 和文档测试。
 - 引用块以粗体标题开头，标题后加 `<!-- warn -->` 可显示警告样式。`<!-- keyword -->` 标记保留字列表。`<!-- markdown-only -->` 和 `<!-- /markdown-only -->` 之间的目录、返回链接等仅用于 Markdown。

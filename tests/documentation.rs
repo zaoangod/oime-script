@@ -69,12 +69,55 @@ fn verify_syntax_and_library_example_output() {
     }
 }
 
-// 单独核对成品中的代码，避免 rustdoc 转义或模板替换改变可复制的脚本和 EBNF。
+const SYNTAX_HTML: &str = include_str!("../docs/syntax.html");
+const STANDARD_HTML: &str = include_str!("../docs/standard/index.html");
+const EMBEDDING_HTML: &str = include_str!("../docs/embedding.html");
+const ARCHITECTURE_HTML: &str = include_str!("../docs/architecture.html");
+
+#[test]
+fn offline_navigation_connects_each_page() {
+    let page_list = [
+        ("syntax.html", SYNTAX_HTML),
+        ("standard/index.html", STANDARD_HTML),
+        ("embedding.html", EMBEDDING_HTML),
+        ("architecture.html", ARCHITECTURE_HTML),
+    ];
+    for (path, html) in page_list {
+        for class in ["top-nav", "mobile-doc-switch"] {
+            let marker = format!("class=\"{class}\">");
+            let nav = html.split_once(&marker).unwrap().1.split_once("</nav>").unwrap().0;
+            assert_eq!(nav.matches("aria-current=\"page\"").count(), 1, "{path}");
+            let mut link = nav.split("<a ").skip(1);
+            for (target, _) in page_list {
+                let item = link.next().unwrap().split_once("</a>").unwrap().0;
+                assert_eq!(
+                    item.contains("aria-current=\"page\""),
+                    path == target,
+                    "{path} {target}"
+                );
+                let href = if path == target {
+                    "#top".to_owned()
+                } else if path == "standard/index.html" {
+                    format!("../{target}")
+                } else {
+                    target.to_owned()
+                };
+                assert!(item.contains(&format!("href=\"{href}\"")), "{path} {item}");
+            }
+            assert!(link.next().is_none());
+        }
+    }
+    assert!(EMBEDDING_HTML.contains("href=\"syntax.html#sec-9\""));
+}
+
+// 单独核对成品中的代码，避免 rustdoc 转义或高亮标记改变可复制的内容。
 #[test]
 fn offline_page_preserves_markdown_code() {
     for (html, source_list) in [
-        (include_str!("../docs/syntax.html"), SYNTAX),
-        (include_str!("../docs/standard/index.html"), STANDARD),
+        (SYNTAX_HTML, SYNTAX),
+        (STANDARD_HTML, STANDARD),
+        (EMBEDDING_HTML, &[source!("embedding.md")][..]),
+        (ARCHITECTURE_HTML, &[source!("architecture.md")][..]),
     ] {
         let mut block = html.split("<pre><code class=\"lang-").skip(1);
         for &(path, source) in source_list {
@@ -83,6 +126,7 @@ fn offline_page_preserves_markdown_code() {
                 let target_class = match language.trim() {
                     "text" => "oime",
                     "ebnf" => "ebnf",
+                    "rust" => "rust",
                     _ => panic!("{path}: unknown code block {language}"),
                 };
                 let (class, body) = block.next().expect("missing code block").split_once("\">").unwrap();
@@ -91,6 +135,10 @@ fn offline_page_preserves_markdown_code() {
                     .split_once("</code></pre>")
                     .unwrap()
                     .0
+                    .split("<span ")
+                    .map(|part| part.split_once('>').map_or(part, |(_, text)| text))
+                    .collect::<String>()
+                    .replace("</span>", "")
                     .replace("&lt;", "<")
                     .replace("&gt;", ">")
                     .replace("&quot;", "\"")

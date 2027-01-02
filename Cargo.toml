@@ -18,6 +18,8 @@ include = [
     "/docs/**/*.md",
     "/docs/syntax.html",
     "/docs/standard/index.html",
+    "/docs/embedding.html",
+    "/docs/architecture.html",
     "/README.md",
     "/README.en.md",
     "/CHANGELOG.md",

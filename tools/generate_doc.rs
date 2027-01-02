@@ -6,8 +6,84 @@ use std::{collections::HashSet, env, error::Error, fs, path::Path, process::Comm
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-const SYNTAX: &str = "docs/syntax.html";
-const STANDARD: &str = "docs/standard/index.html";
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Document {
+    Syntax,
+    Standard,
+    Embedding,
+    Architecture,
+}
+
+use Document::{Architecture, Embedding, Standard, Syntax};
+
+const DOCUMENT_LIST: [Document; 4] = [Syntax, Standard, Embedding, Architecture];
+
+impl Document {
+    fn name(self) -> &'static str {
+        match self {
+            Syntax => "syntax",
+            Standard => "standard",
+            Embedding => "embedding",
+            Architecture => "architecture",
+        }
+    }
+
+    fn source(self) -> String {
+        if self == Standard {
+            "standard/README.md".into()
+        } else {
+            format!("{}.md", self.name())
+        }
+    }
+
+    fn path(self) -> String {
+        if self == Standard {
+            "standard/index.html".into()
+        } else {
+            format!("{}.html", self.name())
+        }
+    }
+
+    // 以 docs/ 为基准，只有标准库位于子目录。
+    fn relative(self, path: &str) -> String {
+        if self == Standard {
+            path.strip_prefix("standard/").map_or_else(|| format!("../{path}"), str::to_owned)
+        } else {
+            path.to_owned()
+        }
+    }
+
+    fn link(self, target: Document) -> String {
+        if self == target {
+            "#top".into()
+        } else {
+            self.relative(&target.path())
+        }
+    }
+
+    fn navigation(self, class: &str) -> String {
+        let mut output = String::new();
+        for target in DOCUMENT_LIST {
+            let label = match target {
+                Syntax => "语法",
+                Standard => "标准库",
+                Embedding => "Rust 宿主",
+                Architecture => "架构",
+            };
+            let (active, current) = if self == target {
+                (" active", r#" aria-current="page""#)
+            } else {
+                ("", "")
+            };
+            output.push_str(&format!(
+                r#"<a class="{class}{active}"{current} href="{}">{label}</a>"#,
+                self.link(target)
+            ));
+        }
+        output
+    }
+}
+
 const MODULE_LIST: [&str; 4] = ["list", "map", "string", "math"];
 
 fn read(path: &str) -> Result<String> {
@@ -86,6 +162,10 @@ fn render(folder: &Path, name: &str, source: &str) -> Result<String> {
         .replace(
             "<div class=\"example-wrap\"><pre class=\"language-ebnf\"><code>",
             "<div class=\"code-block\"><pre><code class=\"lang-ebnf\">",
+        )
+        .replace(
+            "<div class=\"example-wrap\"><pre class=\"rust rust-example-rendered\"><code>",
+            "<div class=\"code-block\"><pre><code class=\"lang-rust\">",
         )
         .replace("<hr />", "");
     if result.matches("class=\"code-block\"").count() != source.lines().filter(|line| line.starts_with("```")).count() / 2
@@ -190,7 +270,8 @@ impl Page {
         Ok(())
     }
 
-    fn section(&mut self, number: usize, id: &str, title: &str, body: &str, standard: bool) -> Result<()> {
+    fn section(&mut self, number: usize, id: &str, title: &str, body: &str, document: Document) -> Result<()> {
+        let standard = document == Standard;
         let mut part = body.split("<h3 id=\"");
         let intro = part.next().unwrap().trim();
         self.content.push_str(&format!(
@@ -221,6 +302,12 @@ impl Page {
                 } else {
                     (name, suffix.to_owned(), name.to_owned())
                 }
+            } else if matches!(document, Embedding | Architecture) {
+                (
+                    heading,
+                    format!("{id}-{}", index + 1),
+                    format!("{number}.{} {heading}", index + 1),
+                )
             } else if !standard
                 && let Some((prefix, name)) = heading.split_once(' ')
                 && let Some(suffix) = prefix.strip_prefix(&format!("{number}."))
@@ -245,12 +332,12 @@ impl Page {
             self.anchor(item, &anchor, module)?;
             self.content.push_str(&format!("<h3 id=\"{anchor}\">{display}</h3>{text}"));
             // 语法页只在原有四章展开二级目录，其他小节仍可搜索和跳转。
-            if standard || matches!(number, 1 | 2 | 3 | 5) {
-                let short = match anchor.as_str() {
-                    "sec-3-1" => "优先级总表".into(),
-                    "sec-3-2" => "管道运算符 |&gt; 与 $".into(),
-                    "sec-3-3" => "数值与逻辑规则".into(),
-                    "sec-5-1" => "条件 if / else".into(),
+            if document != Syntax || matches!(number, 1 | 2 | 3 | 5) {
+                let short = match (document, anchor.as_str()) {
+                    (Syntax, "sec-3-1") => "优先级总表".into(),
+                    (Syntax, "sec-3-2") => "管道运算符 |&gt; 与 $".into(),
+                    (Syntax, "sec-3-3") => "数值与逻辑规则".into(),
+                    (Syntax, "sec-5-1") => "条件 if / else".into(),
                     _ => label(name),
                 };
                 sub.push_str(&format!(
@@ -279,11 +366,11 @@ impl Page {
         Ok(())
     }
 
-    fn build(html: &str, standard: bool) -> Result<Self> {
+    fn build(html: &str, document: Document) -> Result<Self> {
         let mut page = Self::default();
         let (title, body) = split(html, "</h1>")?;
         let mut body = callout(body)?;
-        if !standard {
+        if document == Syntax {
             decorate_syntax(&mut body)?;
         }
         // 四级标题不参与目录和搜索分组。
@@ -303,23 +390,27 @@ impl Page {
         for (index, item) in section.enumerate() {
             let (title, body) = heading(item, "</h2>")?;
             let number = index + 1;
-            if standard {
+            if document == Standard {
                 let module = if index == 0 {
                     "global"
                 } else {
                     *MODULE_LIST.get(index - 1).ok_or("标准库章节过多")?
                 };
-                page.section(number, &format!("sec-{module}"), title, body, true)?;
+                page.section(number, &format!("sec-{module}"), title, body, document)?;
             } else {
-                let title = title
-                    .strip_prefix(&format!("{number}. "))
-                    .ok_or_else(|| format!("语法章节编号不连续 {title}"))?;
+                let title = if document == Syntax {
+                    title
+                        .strip_prefix(&format!("{number}. "))
+                        .ok_or_else(|| format!("语法章节编号不连续 {title}"))?
+                } else {
+                    title
+                };
                 let id = format!("sec-{number}");
                 page.anchor(item, &id, "")?;
-                page.section(number, &id, title, body, false)?;
+                page.section(number, &id, title, body, document)?;
             }
         }
-        if standard {
+        if document == Standard {
             if page.meta.lines().count() != MODULE_LIST.len() + 1 {
                 return Err("标准库章节不完整".into());
             }
@@ -327,7 +418,7 @@ impl Page {
                 "<nav aria-label=\"模块速览\" class=\"meta-strip\">\n{}</nav>",
                 page.meta
             ));
-        } else {
+        } else if document == Syntax {
             let (_, type_section) = split(&page.content, "id=\"sec-2\"")?;
             let type_count = split(type_section, "</tbody>")?.0.matches("<tr><td>").count();
             let keyword_count = page.content.matches("class=\"chip\"").count();
@@ -341,71 +432,59 @@ impl Page {
         Ok(page)
     }
 
-    fn layout(self, standard: bool, version: &str) -> Result<String> {
+    // 将 Markdown 入口和章节链接映射到生成页面。只替换链接属性，保留示例中的路径。
+    fn layout(&self, document: Document, version: &str, page_list: &[(Document, Page)]) -> Result<String> {
+        let mut content = self.content.clone();
+        let mut hero = self.hero.clone();
+        let mut replace = |source: &str, target: &str| {
+            let from = format!("href=\"{source}\"");
+            let to = format!("href=\"{target}\"");
+            if content.contains(&from) {
+                content = content.replace(&from, &to);
+            }
+            if hero.contains(&from) {
+                hero = hero.replace(&from, &to);
+            }
+        };
+        for (target, page) in page_list {
+            let source = document.relative(&target.source());
+            let link = document.link(*target);
+            replace(&source, &link);
+            let file = if document == *target {
+                ""
+            } else {
+                &link
+            };
+            for (href, id) in &page.anchor_list {
+                let from = if !href.starts_with('#') {
+                    document.relative(href)
+                } else if document == *target {
+                    href.clone()
+                } else {
+                    format!("{source}{href}")
+                };
+                replace(&from, &format!("{file}#{id}"));
+            }
+        }
+        let (title, search) = match document {
+            Syntax => ("语法参考文档", "语法"),
+            Standard => ("标准库文档", "函数"),
+            Embedding => ("Rust 宿主指南", "宿主指南"),
+            Architecture => ("架构与执行流程", "架构"),
+        };
         let mut html = read("docs/template/layout.html")?;
         for (name, value) in [
-            (
-                "page",
-                if standard {
-                    "standard"
-                } else {
-                    "syntax"
-                },
-            ),
-            (
-                "title",
-                if standard {
-                    "标准库文档"
-                } else {
-                    "语法参考文档"
-                },
-            ),
+            ("page", document.name()),
+            ("title", title),
             ("version", version),
-            (
-                "syntax_active",
-                if standard {
-                    ""
-                } else {
-                    " active"
-                },
-            ),
-            (
-                "standard_active",
-                if standard {
-                    " active"
-                } else {
-                    ""
-                },
-            ),
-            (
-                "syntax_link",
-                if standard {
-                    "../syntax.html"
-                } else {
-                    "#top"
-                },
-            ),
-            (
-                "standard_link",
-                if standard {
-                    "#top"
-                } else {
-                    "standard/index.html"
-                },
-            ),
-            (
-                "search",
-                if standard {
-                    "函数"
-                } else {
-                    "语法"
-                },
-            ),
+            ("navigation", &document.navigation("top-nav-link")),
+            ("mobile_navigation", &document.navigation("mobile-doc-link")),
+            ("search", search),
             ("style", read("docs/template/style.css")?.trim_end()),
             ("script", read("docs/template/script.js")?.trim_end()),
             ("toc", self.toc.trim_end()),
-            ("hero", &self.hero),
-            ("content", self.content.trim_end()),
+            ("hero", &hero),
+            ("content", content.trim_end()),
         ] {
             let marker = format!("{{{{{name}}}}}");
             if !html.contains(&marker) {
@@ -417,8 +496,17 @@ impl Page {
     }
 }
 
-// 两份成品必须独立加载，文档链接只能指向本页或另一份成品。
-fn validate(page: &str, other: &str, cross_link: &str) -> Result<()> {
+// 源码、测试和 README 使用仓库内的相对路径。页面本身不依赖这些文件。
+fn repository_link(file: &str) -> bool {
+    let Some(path) = file.strip_prefix("../") else {
+        return false;
+    };
+    (path == "README.md" || path.starts_with("src/") || path.starts_with("tests/"))
+        && !path.split('/').any(|part| part == "..")
+        && Path::new(path).exists()
+}
+
+fn validate(document: Document, page: &str, output: &[(Document, String)]) -> Result<()> {
     let mut id_set = HashSet::new();
     let markup = split(page, "<script>")?.0;
     for id in markup.split(" id=\"").skip(1) {
@@ -434,10 +522,13 @@ fn validate(page: &str, other: &str, cross_link: &str) -> Result<()> {
         let valid = if file.is_empty() {
             id_set.contains(id)
         } else {
-            file == cross_link && other.contains(&format!(" id=\"{id}\""))
+            output
+                .iter()
+                .any(|(target, html)| document.link(*target) == file && html.contains(&format!(" id=\"{id}\"")))
+                || (document != Standard && repository_link(file))
         };
         if !valid {
-            return Err(format!("无效的离线链接 {href}").into());
+            return Err(format!("{} 无效的离线链接 {href}", document.path()).into());
         }
     }
     if markup.contains("class=\"doc-anchor\"")
@@ -450,42 +541,31 @@ fn validate(page: &str, other: &str, cross_link: &str) -> Result<()> {
     Ok(())
 }
 
-fn generate(folder: &Path) -> Result<[String; 2]> {
+fn generate(folder: &Path) -> Result<Vec<(Document, String)>> {
     let manifest = read("Cargo.toml")?;
     let version = manifest
         .lines()
         .find_map(|line| line.strip_prefix("version = \"").and_then(|v| v.strip_suffix('"')))
         .ok_or("Cargo.toml 中缺少版本号")?;
-    let syntax = markdown("docs/syntax.md", false)?;
-    let mut standard = markdown("docs/standard/README.md", false)?;
-    for name in MODULE_LIST {
-        standard.push_str(&markdown(&format!("docs/standard/{name}.md"), true)?);
+    let mut page_list = Vec::new();
+    for document in DOCUMENT_LIST {
+        let mut source = markdown(&format!("docs/{}", document.source()), false)?;
+        if document == Standard {
+            for name in MODULE_LIST {
+                source.push_str(&markdown(&format!("docs/standard/{name}.md"), true)?);
+            }
+        }
+        let html = render(folder, document.name(), &source)?;
+        page_list.push((document, Page::build(&html, document)?));
     }
-    let mut syntax = Page::build(&render(folder, "syntax", &syntax)?, false)?;
-    let mut standard = Page::build(&render(folder, "standard", &standard)?, true)?;
-    // 只改 rustdoc 生成的链接属性，示例和行内代码中的路径保留原文。
-    for (href, id) in &syntax.anchor_list {
-        syntax.content = syntax.content.replace(&format!("href=\"{href}\""), &format!("href=\"#{id}\""));
-        standard.content = standard.content.replace(
-            &format!("href=\"../syntax.md{href}\""),
-            &format!("href=\"../syntax.html#{id}\""),
-        );
+    let mut output = Vec::new();
+    for (document, page) in &page_list {
+        output.push((*document, page.layout(*document, version, &page_list)?));
     }
-    syntax.content = syntax.content.replace(
-        "href=\"standard/README.md\"",
-        "href=\"standard/index.html\"",
-    );
-    for (href, id) in &standard.anchor_list {
-        syntax.content = syntax.content.replace(
-            &format!("href=\"{href}\""),
-            &format!("href=\"standard/index.html#{id}\""),
-        );
+    for (document, html) in &output {
+        validate(*document, html, &output)?;
     }
-    let syntax = syntax.layout(false, version)?;
-    let standard = standard.layout(true, version)?;
-    validate(&syntax, &standard, "standard/index.html")?;
-    validate(&standard, &syntax, "../syntax.html")?;
-    Ok([syntax, standard])
+    Ok(output)
 }
 
 fn main() -> Result<()> {
@@ -500,15 +580,16 @@ fn main() -> Result<()> {
     let result = generate(&folder);
     fs::remove_dir_all(&folder)?;
     let mut stale = false;
-    for (path, html) in [SYNTAX, STANDARD].into_iter().zip(result?) {
-        if read(path).is_ok_and(|current| current == html) {
+    for (document, html) in result? {
+        let path = format!("docs/{}", document.path());
+        if read(&path).is_ok_and(|current| current == html) {
             continue;
         }
         if check {
             eprintln!("需要重新生成 {path}");
             stale = true;
         } else {
-            fs::write(path, html)?;
+            fs::write(&path, html)?;
             println!("已生成 {path}");
         }
     }

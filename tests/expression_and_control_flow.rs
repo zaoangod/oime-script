@@ -127,6 +127,39 @@ fn preserve_non_null_value_during_coalescing() {
 }
 
 #[test]
+fn assign_only_when_variable_is_null() {
+    for expression in ["false", "true", "0", "0.0", "''", "[]", "{}", "1..3"] {
+        let source = format!("x = {expression}; x ??= 1 / 0; return x;");
+        let target = eval(&format!("return {expression};"));
+        let actual = eval(&source);
+        assert_eq!(actual.type_name(), target.type_name(), "{expression}");
+        assert_eq!(actual, target, "{expression}");
+    }
+    assert_eq!(
+        eval("x = null; x ??= null ?? 3 |> $ * 2; x ??= unknown; return x;"),
+        6.into()
+    );
+    assert!(eval("x = null; x ??= null; return x;").is_null());
+}
+
+#[test]
+fn report_coalescing_assignment_read_and_evaluation_error() {
+    let engine = Engine::new();
+    for (source, message) in [
+        ("x ??= 2;", "unknown name 'x'"),
+        (
+            "if (false) { x = 1; } x ??= 2;",
+            "variable 'x' is uninitialized",
+        ),
+        ("x = null; x ??= missing;", "unknown name 'missing'"),
+    ] {
+        let error = engine.eval(source).expect_err(source);
+        assert_eq!(error.kind, ErrorKind::Runtime);
+        assert_eq!(error.message, message);
+    }
+}
+
+#[test]
 fn bind_coalescing_between_or_and_conditional() {
     for (expression, target) in [
         ("false || null ?? 7", 7.into()),
@@ -250,21 +283,26 @@ fn evaluate_active_operand_once_in_conditional_and_coalescing() {
         Ok(argument_list[0].clone())
     });
     let source = r#"
+value = null;
+value ??= record(8);
+value ??= record(9);
 return [
   record(true) ? record(1) : record(2),
   record(false) ? record(3) : record(4),
   record(null) ?? record(5) ?? record(6),
   record(false) ?? record(7),
+  value,
 ];
 "#;
     assert_eq!(
         engine.eval(source).unwrap(),
-        Value::list([1.into(), 4.into(), 5.into(), false.into()])
+        Value::list([1.into(), 4.into(), 5.into(), false.into(), 8.into()])
     );
     assert_eq!(
         *call_log.lock().unwrap(),
         [
-            Value::from(true),
+            Value::from(8),
+            true.into(),
             1.into(),
             false.into(),
             4.into(),

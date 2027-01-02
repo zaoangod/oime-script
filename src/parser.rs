@@ -242,6 +242,7 @@ impl Parser<'_> {
             TokenKind::MultiplyAssign => Some(Binary::Multiply),
             TokenKind::DivideAssign => Some(Binary::Divide),
             TokenKind::RemainderAssign => Some(Binary::Remainder),
+            TokenKind::CoalesceAssign => Some(Binary::Coalesce),
             _ => {
                 self.expect(&TokenKind::Semicolon, "expected ';' after statement")?;
                 if !matches!(self.skip_group(place), ExpressionKind::Call(..)) {

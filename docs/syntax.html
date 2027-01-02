@@ -1424,10 +1424,22 @@ return [
                 <h3 id="sec-4-1">4.1 赋值与复合赋值</h3>
                 <ul>
                     <li>赋值是<strong>语句</strong>，不能嵌套在表达式内部，也不作为脚本或函数返回值。</li>
-                    <li>首次给变量赋值直接写 <code>name = value;</code>。右侧表达式先求值，结果写入当前函数或脚本顶层的绑定。复合赋值支持 <code>+=</code>、<code>-=</code>、<code>*=</code>、<code>/=</code>、<code>%=</code>。例如 <code>n += f();</code> 先读取 <code>n</code>，再调用 <code>f()</code>，最后将相加的结果写回 <code>n</code>。</li>
-                    <li>赋值目标可以是变量，也可以是从变量开始的字段或下标链。例如 <code>a.item_list[i].count += 1;</code> 先读取 <code>a</code>，再从左到右求各级键（每个下标表达式只求值一次），最后求右侧的值并更新路径。函数调用结果或加括号的变量不能作路径的起点。</li>
+                    <li>首次给变量赋值直接写 <code>name = value;</code>。右侧表达式先求值，结果写入当前函数或脚本顶层的绑定。算术复合赋值支持 <code>+=</code>、<code>-=</code>、<code>*=</code>、<code>/=</code>、<code>%=</code>。例如 <code>n += f();</code> 先读取 <code>n</code>，再调用 <code>f()</code>，最后将相加的结果写回 <code>n</code>。</li>
+                    <li>普通赋值和算术复合赋值的目标可以是变量，也可以是从变量开始的字段或下标链。例如 <code>a.item_list[i].count += 1;</code> 先读取 <code>a</code>，再从左到右求各级键（每个下标表达式只求值一次），最后求右侧的值并更新路径。函数调用结果或加括号的变量不能作路径的起点。</li>
                     <li>路径上的查找和越界检查发生在右侧求值之后。例如 <code>fn f() { return 1; } a = []; a[0] += f();</code> 会先调用 <code>f()</code>，再报告下标越界。若读取根变量或计算下标时就出错，右侧不会执行。</li>
                 </ul>
+
+                <h4>空值合并赋值 <code>??=</code></h4>
+                <p><code>name ??= expression;</code> 先读取变量。只有值为 <code>null</code> 时，才对右侧求值一次并写回。其他值（包括 <code>false</code>、<code>0</code> 和空字符串）保持不变，右侧仍须通过编译检查。</p>
+                <p><code>??=</code> 的三个字符必须连写，左侧只能是单个可写变量名。<code>user.name ??= '匿名';</code> 和 <code>item_list[0] ??= 1;</code> 都是语法错误。读取未定义或未初始化的变量会报运行错误。</p>
+                <div class="code-block">
+                    <pre><code class="lang-oime">name = null;
+name ??= '匿名';
+active = false;
+active ??= true;
+name ??= 1 / 0;  # 已有值，跳过除法
+return [name, active];  # =&gt; ['匿名', false]</code></pre>
+                </div>
 
                 <h4>只读全局绑定</h4>
                 <p>宿主通过 <code>set_global</code> 注入的值、注册的全局函数和内置全局函数都对脚本只读。脚本可直接读取、传参或通过 <code>export name;</code> 导出。要修改数据，请先赋给另一个局部变量。</p>
@@ -1603,7 +1615,7 @@ return [reader_list[0](), reader_list[1](), value];
                             <li><strong>表达式体</strong> <code>(...) =&gt; expression</code>：隐式返回 <code>expression</code> 的值；</li>
                             <li><strong>代码块体</strong> <code>(...) =&gt; { ... }</code>：须显式写 <code>return expression;</code>，未 <code>return</code> 返回 <code>null</code>；</li>
                             <li><strong>返回映射字面量</strong>：<code>=&gt;</code> 后紧跟 <code>{</code> 一律按代码块解析，直接返回映射须加括号：<code>(x) =&gt; ({value: x})</code>、<code>() =&gt; ({})</code>；</li>
-                            <li>直接赋给普通变量（<code>f = (x) =&gt; x + 1;</code>）或 <code>export f = ...;</code> 时，诊断与 <code>to_string(f)</code> 借用变量名，其余匿名函数的诊断名为 <code>&lt;closure&gt;</code>。例如 <code>to_string(() =&gt; 1)</code> 返回 <code>'&lt;function &lt;closure&gt;&gt;'</code>。</li>
+                            <li>直接赋给普通变量（<code>f = (x) =&gt; x + 1;</code> 或 <code>f ??= (x) =&gt; x + 1;</code>）或 <code>export f = ...;</code> 时，诊断与 <code>to_string(f)</code> 借用变量名，其余匿名函数的诊断名为 <code>&lt;closure&gt;</code>。例如 <code>to_string(() =&gt; 1)</code> 返回 <code>'&lt;function &lt;closure&gt;&gt;'</code>。</li>
                         </ul>
                     </li>
                     <li><strong><code>return</code> 与返回值</strong>：<code>return expression;</code> 可在顶层或代码块函数体内提前返回。宿主通过 <code>Engine::eval</code> 或 <code>Module::value()</code> 读取顶层返回值。裸 <code>return;</code> 或自然执行到末尾都返回 <code>null</code>，空脚本和纯注释脚本也返回 <code>null</code>。顶层提前返回时保留已执行的 <code>export</code>。</li>
@@ -1652,7 +1664,7 @@ return scale(5);  # =&gt; 11</code></pre>
                 <p>假设外层函数有一个形参 <code>x</code>，内层闭包没有同名形参。在闭包内给 <code>x</code> 赋值，可能会新建局部变量，也可能会修改捕获的副本。两种情况都不会改变外层形参的值。</p>
                 <ul>
                     <li><strong>普通赋值</strong>先解析右侧。若闭包内还没有绑定 <code>x</code>，写 <code>x = 2;</code> 会新建局部变量。若闭包此前已经读取并捕获了外层的 <code>x</code>，赋值就会更新本次调用中的副本。</li>
-                    <li><strong>复合赋值</strong>要先读取原值。若闭包第一次使用 <code>x</code> 时就写 <code>x += 1;</code>，它会捕获外层形参。写成 <code>x = x + 1;</code> 效果相同，因为右侧也读取了 <code>x</code>。</li>
+                    <li><strong>复合赋值</strong>（包括 <code>??=</code>）要先读取原值。若闭包第一次使用 <code>x</code> 时就写 <code>x += 1;</code>，它会捕获外层形参。写成 <code>x = x + 1;</code> 效果相同，因为右侧也读取了 <code>x</code>。</li>
                 </ul>
                 <p>下面的形参 <code>length</code> 与内置全局函数同名。闭包先读取这个形参，每次调用都从捕获的 <code>4</code> 开始计算。</p>
                 <div class="code-block">
@@ -1825,6 +1837,7 @@ statement                 = function_declaration
                            | "continue" ";"
                            | "return" [ expression ] ";"
                            | place assignment_operator expression ";"
+                           | IDENT "??=" expression ";"
                            | expression ";" ;                 (* 忽略外层分组括号后，最外层必须是函数调用 *)
 
 assignment_operator       = "=" | "+=" | "-=" | "*=" | "/=" | "%=" ;
@@ -1982,7 +1995,7 @@ if_statement              = "if" "(" expression ")" block [ "else" ( if_statemen
               source.startsWith('>=', cursor) || source.startsWith('+=', cursor) ||
               source.startsWith('-=', cursor) || source.startsWith('*=', cursor) ||
               source.startsWith('/=', cursor) || source.startsWith('%=', cursor)) {
-            const operatorLength = source.startsWith('..=', cursor) ? 3 : 2;
+            const operatorLength = source.startsWith('..=', cursor) || source.startsWith('??=', cursor) ? 3 : 2;
             output += '<span class="token-operator">' + escapeHtml(source.slice(cursor, cursor + operatorLength)) + '</span>';
             cursor += operatorLength;
             continue;

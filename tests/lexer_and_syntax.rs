@@ -65,7 +65,7 @@ fn require_coalescing_operand_pair_and_validate_inactive_side() {
         "return 1 ??;",
         "return 1 ? ? 2;",
         "return 1 ??? 2;",
-        "x ??= 2;",
+        "return x ??= 2;",
         "return 1 ?? $;",
         "return 1 ?? (2 |> 3);",
         "return 1 ?? 2 == 3 == 4;",
@@ -74,6 +74,32 @@ fn require_coalescing_operand_pair_and_validate_inactive_side() {
         assert_eq!(error.kind, ErrorKind::Syntax, "{source}: {error}");
     }
     assert_eq!(eval("return '??'??'other';"), "??".into());
+}
+
+#[test]
+fn restrict_coalescing_assignment_to_a_single_variable() {
+    let engine = Engine::new();
+    assert_eq!(eval("值=null;值??=2;return 值;"), 2.into());
+    for source in [
+        "x ?? = 1;",
+        "x ? ?= 1;",
+        "x ??= ;",
+        "x ??= y ??= 1;",
+        "(x) ??= 1;",
+        "f() ??= 1;",
+        "import list; list ??= 1;",
+        "x = 1; x ??= $;",
+        "x = 1; x ??= (2 |> 3);",
+    ] {
+        let error = engine.compile(source).expect_err(source);
+        assert_eq!(error.kind, ErrorKind::Syntax, "{source}: {error}");
+    }
+    for place in ["m.key", "m['key']", "item_list[0]", "m.list[0].item"] {
+        let error = engine.compile(&format!("\n  {place} ??= 1;")).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Syntax);
+        assert_eq!((error.location.line, error.location.column), (2, 3));
+        assert!(error.message.contains("??="));
+    }
 }
 
 #[test]

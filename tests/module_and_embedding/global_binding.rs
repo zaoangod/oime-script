@@ -12,6 +12,7 @@ fn report_global_conflict_at_binding_name() {
         "输入 *= 2;",
         "输入 /= 2;",
         "输入 %= 2;",
+        "输入 ??= 2;",
         "输入.item_list[0] += 1;",
         "输入['new'] = 1;",
         "输入[0] = 1;",
@@ -48,6 +49,7 @@ fn check_unreachable_binding_before_side_effect() {
     for source in [
         "tick(); if (false) { tick = null; }",
         "tick(); return; length = 1;",
+        "tick(); length ??= 1;",
         "tick(); for (assert in []) {}",
         "tick(); fn type() {}",
         "tick(); export to_string = 0;",

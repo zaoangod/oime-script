@@ -165,6 +165,31 @@ return [
 }
 
 #[test]
+fn name_arrow_function_on_coalescing_assignment() {
+    assert_eq!(
+        eval("f = null; f ??= (x) => x + 1; return [to_string(f), f(2)];"),
+        Value::list(["<function f>".into(), 3.into()])
+    );
+}
+
+#[test]
+fn coalesce_parameter_and_capture_without_changing_outer_value() {
+    let source = r#"
+default_value = null;
+fn choose(value) {
+    default_value ??= 7;
+    value ??= default_value;
+    return value;
+}
+return [choose(null), choose(false), default_value];
+"#;
+    assert_eq!(
+        eval(source),
+        Value::list([7.into(), false.into(), Value::NULL])
+    );
+}
+
+#[test]
 fn capture_by_value_across_scope_and_isolate_each_call() {
     let source = r#"
 base = 2;

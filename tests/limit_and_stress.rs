@@ -68,6 +68,9 @@ fn charge_only_active_coalescing_path() {
     for (source, step_count, target) in [
         ("return false ?? 7;", 5, false.into()),
         ("return null ?? 7;", 7, Value::from(7)),
+        // ??= 包含顶层调用、一个槽位、初始化、读取、跳转和返回。仅 null 分支加载并写回右值。
+        ("x = false; x ??= 7; return x;", 8, false.into()),
+        ("x = null; x ??= 7; return x;", 10, 7.into()),
     ] {
         let run = |max_step| {
             Engine::with_limit(Limit {

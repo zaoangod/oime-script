@@ -642,9 +642,26 @@ impl Compiler<'_> {
         // 直接重绑定导入模块在编译期拒绝；修改模块成员留待运行时报只读错误。
         if path.is_empty() {
             self.ensure_writable(name, at)?;
+        } else if matches!(operator, Some(Binary::Coalesce)) {
+            return Err(self.error(at, "'??=' requires a single variable name"));
         }
         if !path.is_empty() || operator.is_some() {
             self.read(name, at);
+        }
+        if let Some(Binary::Coalesce) = operator {
+            // ??= 是语句。Branch 弹出旧值，非 null 时直接跳过右侧求值和写回。
+            let jump = self.emit(
+                Opcode::Branch {
+                    condition: BranchCondition::NotNull,
+                    target: 0,
+                },
+                at,
+            );
+            self.compile_expression(value, Some(name), depth)?;
+            let slot = self.unit().bind(name, Some(at));
+            self.emit(Opcode::Store(slot), at);
+            self.patch(jump, self.instruction_index());
+            return Ok(());
         }
         for key in path.iter().rev() {
             self.compile_expression(*key, None, depth)?;

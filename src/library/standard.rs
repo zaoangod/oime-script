@@ -21,11 +21,12 @@ type CollectionUpdate = fn(&mut Budget<'_>, Value, &[Value]) -> RuntimeResult<Va
 
 static ASCII_CHAR_TABLE: LazyLock<[Value; 128]> = LazyLock::new(|| array::from_fn(|byte| Value::from_char(char::from(byte as u8))));
 
-// 仅允许无需回调脚本或宿主的标准函数接管首个实参。别名仍指向同一个静态对象。
+// 通过 PUSH_FN 和 SET_FN 的地址识别可接管首个实参的内置函数。别名也指向同一个静态对象。
+// 这两条更新路径都不会回调脚本或宿主。
 pub(crate) fn collection_update(function: &BuiltinFunction) -> Option<CollectionUpdate> {
-    if std::ptr::eq(function, &list::PUSH) {
+    if std::ptr::eq(function, &list::PUSH_FN) {
         Some(list::push_into_list)
-    } else if std::ptr::eq(function, &map::SET) {
+    } else if std::ptr::eq(function, &map::SET_FN) {
         Some(map::set_in_map)
     } else {
         None

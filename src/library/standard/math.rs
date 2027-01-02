@@ -10,25 +10,23 @@ use crate::{
     vm::Context,
 };
 
-pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
-    &builtin("math.min", Arity::Exact(2), |context, argument_list| {
-        extremum(context, argument_list, Ordering::Greater)
-    }),
-    &builtin("math.max", Arity::Exact(2), |context, argument_list| {
-        extremum(context, argument_list, Ordering::Less)
-    }),
-    &builtin("math.clamp", Arity::Exact(3), clamp),
-    &builtin("math.abs", Arity::Exact(1), abs),
-    &builtin("math.floor", Arity::Exact(1), |context, argument_list| {
-        round_number(&argument_list[0], f64::floor, context.name)
-    }),
-    &builtin("math.ceil", Arity::Exact(1), |context, argument_list| {
-        round_number(&argument_list[0], f64::ceil, context.name)
-    }),
-    &builtin("math.round", Arity::Exact(1), |context, argument_list| {
-        round_number(&argument_list[0], f64::round, context.name)
-    }),
-];
+pub(super) static MIN_FN: BuiltinFunction = builtin("math.min", Arity::Exact(2), min_fn);
+pub(super) static MAX_FN: BuiltinFunction = builtin("math.max", Arity::Exact(2), max_fn);
+pub(super) static CLAMP_FN: BuiltinFunction = builtin("math.clamp", Arity::Exact(3), clamp_fn);
+pub(super) static ABS_FN: BuiltinFunction = builtin("math.abs", Arity::Exact(1), abs_fn);
+pub(super) static FLOOR_FN: BuiltinFunction = builtin("math.floor", Arity::Exact(1), floor_fn);
+pub(super) static CEIL_FN: BuiltinFunction = builtin("math.ceil", Arity::Exact(1), ceil_fn);
+pub(super) static ROUND_FN: BuiltinFunction = builtin("math.round", Arity::Exact(1), round_fn);
+
+pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[&MIN_FN, &MAX_FN, &CLAMP_FN, &ABS_FN, &FLOOR_FN, &CEIL_FN, &ROUND_FN];
+
+fn min_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+    extremum(context, argument_list, Ordering::Greater)
+}
+
+fn max_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+    extremum(context, argument_list, Ordering::Less)
+}
 
 fn extremum(context: &mut Context<'_, '_>, argument_list: &[Value], select_right_if: Ordering) -> RuntimeResult<Value> {
     let (left, right) = (&argument_list[0], &argument_list[1]);
@@ -48,7 +46,7 @@ fn extremum(context: &mut Context<'_, '_>, argument_list: &[Value], select_right
     Ok(result.clone())
 }
 
-fn clamp(_context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn clamp_fn(_context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let (value, low, high) = (&argument_list[0], &argument_list[1], &argument_list[2]);
     let compare = |left: &Value, right: &Value| {
         left.compare_number(right)
@@ -67,12 +65,24 @@ fn clamp(_context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResu
     Ok(result.clone())
 }
 
-fn abs(_context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn abs_fn(_context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     match argument_list[0].data {
         Data::Int(value) => value.checked_abs().map(Into::into).ok_or_else(|| Fault::runtime("integer overflow")),
         Data::Float(value) => Ok(value.abs().into()),
         _ => Err(Fault::runtime("math.abs expects a number")),
     }
+}
+
+fn floor_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+    round_number(&argument_list[0], f64::floor, context.name)
+}
+
+fn ceil_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+    round_number(&argument_list[0], f64::ceil, context.name)
+}
+
+fn round_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+    round_number(&argument_list[0], f64::round, context.name)
 }
 
 fn round_number(value: &Value, round: fn(f64) -> f64, name: &str) -> RuntimeResult<Value> {

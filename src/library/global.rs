@@ -8,14 +8,14 @@ use crate::{
     vm::Context,
 };
 
-pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
-    &builtin("type", Arity::Exact(1), type_of),
-    &builtin("length", Arity::Exact(1), length),
-    &builtin("to_string", Arity::Exact(1), to_string),
-    &builtin("assert", Arity::Range(1, 2), assert_condition),
-];
+pub(super) static TYPE_FN: BuiltinFunction = builtin("type", Arity::Exact(1), type_fn);
+pub(super) static LENGTH_FN: BuiltinFunction = builtin("length", Arity::Exact(1), length_fn);
+pub(super) static ASSERT_FN: BuiltinFunction = builtin("assert", Arity::Range(1, 2), assert_fn);
+pub(super) static TO_STRING_FN: BuiltinFunction = builtin("to_string", Arity::Exact(1), to_string_fn);
 
-fn length(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[&TYPE_FN, &LENGTH_FN, &ASSERT_FN, &TO_STRING_FN];
+
+fn length_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let value = &argument_list[0];
     let count = match &value.data {
         Data::String(text) => {
@@ -34,7 +34,7 @@ fn length(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResu
     Ok(i64::try_from(count).map_err(|_| Fault::runtime("length exceeds integer range"))?.into())
 }
 
-fn to_string(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn to_string_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let value = &argument_list[0];
     if value.as_str().is_some() {
         return Ok(value.clone());
@@ -44,11 +44,11 @@ fn to_string(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeR
     Ok(text.into())
 }
 
-fn type_of(_context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn type_fn(_context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     Ok(argument_list[0].type_name().into())
 }
 
-fn assert_condition(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn assert_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let message = match argument_list.get(1) {
         Some(value) => value.as_str().ok_or_else(|| Fault::runtime("assert expects a string message"))?,
         None => "assertion failed",

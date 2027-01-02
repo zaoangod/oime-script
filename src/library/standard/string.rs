@@ -8,39 +8,52 @@ use crate::{
     vm::Context,
 };
 
+pub(super) static TRIM_FN: BuiltinFunction = builtin("string.trim", Arity::Exact(1), trim_fn);
+pub(super) static TRIM_START_FN: BuiltinFunction = builtin("string.trim_start", Arity::Exact(1), trim_start_fn);
+pub(super) static TRIM_END_FN: BuiltinFunction = builtin("string.trim_end", Arity::Exact(1), trim_end_fn);
+pub(super) static UPPER_FN: BuiltinFunction = builtin("string.upper", Arity::Exact(1), upper_fn);
+pub(super) static LOWER_FN: BuiltinFunction = builtin("string.lower", Arity::Exact(1), lower_fn);
+pub(super) static HAS_PREFIX_FN: BuiltinFunction = builtin("string.has_prefix", Arity::Exact(2), has_prefix_fn);
+pub(super) static HAS_SUFFIX_FN: BuiltinFunction = builtin("string.has_suffix", Arity::Exact(2), has_suffix_fn);
+pub(super) static INDEX_FN: BuiltinFunction = builtin("string.index", Arity::Exact(2), index_fn);
+pub(super) static LAST_INDEX_FN: BuiltinFunction = builtin("string.last_index", Arity::Exact(2), last_index_fn);
+pub(super) static SLICE_FN: BuiltinFunction = builtin("string.slice", Arity::Range(2, 3), slice_fn);
+pub(super) static SPLIT_FN: BuiltinFunction = builtin("string.split", Arity::Exact(2), split_fn);
+pub(super) static LINE_LIST_FN: BuiltinFunction = builtin("string.line_list", Arity::Exact(1), line_list_fn);
+pub(super) static CHAR_LIST_FN: BuiltinFunction = builtin("string.char_list", Arity::Exact(1), char_list_fn);
+pub(super) static STRIP_PREFIX_FN: BuiltinFunction = builtin("string.strip_prefix", Arity::Exact(2), strip_prefix_fn);
+pub(super) static STRIP_SUFFIX_FN: BuiltinFunction = builtin("string.strip_suffix", Arity::Exact(2), strip_suffix_fn);
+pub(super) static REVERSE_FN: BuiltinFunction = builtin("string.reverse", Arity::Exact(1), reverse_fn);
+pub(super) static REPLACE_FN: BuiltinFunction = builtin("string.replace", Arity::Range(3, 4), replace_fn);
+pub(super) static REPEAT_FN: BuiltinFunction = builtin("string.repeat", Arity::Exact(2), repeat_fn);
+pub(super) static PAD_START_FN: BuiltinFunction = builtin("string.pad_start", Arity::Range(2, 3), pad_start_fn);
+pub(super) static PAD_END_FN: BuiltinFunction = builtin("string.pad_end", Arity::Range(2, 3), pad_end_fn);
+pub(super) static TO_INT_FN: BuiltinFunction = builtin("string.to_int", Arity::Range(1, 2), to_int_fn);
+pub(super) static TO_FLOAT_FN: BuiltinFunction = builtin("string.to_float", Arity::Exact(1), to_float_fn);
+
 pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
-    &builtin("string.trim", Arity::Exact(1), |context, argument_list| {
-        trim_with(context, &argument_list[0], str::trim)
-    }),
-    &builtin(
-        "string.trim_start",
-        Arity::Exact(1),
-        |context, argument_list| trim_with(context, &argument_list[0], str::trim_start),
-    ),
-    &builtin(
-        "string.trim_end",
-        Arity::Exact(1),
-        |context, argument_list| trim_with(context, &argument_list[0], str::trim_end),
-    ),
-    &builtin("string.upper", Arity::Exact(1), upper),
-    &builtin("string.lower", Arity::Exact(1), lower),
-    &builtin("string.has_prefix", Arity::Exact(2), has_prefix),
-    &builtin("string.has_suffix", Arity::Exact(2), has_suffix),
-    &builtin("string.index", Arity::Exact(2), index),
-    &builtin("string.last_index", Arity::Exact(2), last_index),
-    &builtin("string.slice", Arity::Range(2, 3), slice),
-    &builtin("string.split", Arity::Exact(2), split),
-    &builtin("string.line_list", Arity::Exact(1), line_list),
-    &builtin("string.char_list", Arity::Exact(1), char_list),
-    &builtin("string.strip_prefix", Arity::Exact(2), strip_prefix),
-    &builtin("string.strip_suffix", Arity::Exact(2), strip_suffix),
-    &builtin("string.reverse", Arity::Exact(1), reverse),
-    &builtin("string.replace", Arity::Range(3, 4), replace),
-    &builtin("string.repeat", Arity::Exact(2), repeat),
-    &builtin("string.pad_start", Arity::Range(2, 3), pad_start),
-    &builtin("string.pad_end", Arity::Range(2, 3), pad_end),
-    &builtin("string.to_int", Arity::Range(1, 2), to_int),
-    &builtin("string.to_float", Arity::Exact(1), to_float),
+    &TRIM_FN,
+    &TRIM_START_FN,
+    &TRIM_END_FN,
+    &UPPER_FN,
+    &LOWER_FN,
+    &HAS_PREFIX_FN,
+    &HAS_SUFFIX_FN,
+    &INDEX_FN,
+    &LAST_INDEX_FN,
+    &SLICE_FN,
+    &SPLIT_FN,
+    &LINE_LIST_FN,
+    &CHAR_LIST_FN,
+    &STRIP_PREFIX_FN,
+    &STRIP_SUFFIX_FN,
+    &REVERSE_FN,
+    &REPLACE_FN,
+    &REPEAT_FN,
+    &PAD_START_FN,
+    &PAD_END_FN,
+    &TO_INT_FN,
+    &TO_FLOAT_FN,
 ];
 
 fn expect_first_str<'a>(value: &'a Value, name: &str) -> RuntimeResult<&'a str> {
@@ -49,6 +62,18 @@ fn expect_first_str<'a>(value: &'a Value, name: &str) -> RuntimeResult<&'a str> 
 
 fn expect_string_argument<'a>(value: &'a Value, name: &str, role: &str) -> RuntimeResult<&'a str> {
     value.as_str().ok_or_else(|| Fault::runtime(format!("{name} expects a string {role}")))
+}
+
+fn trim_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+    trim_with(context, &argument_list[0], str::trim)
+}
+
+fn trim_start_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+    trim_with(context, &argument_list[0], str::trim_start)
+}
+
+fn trim_end_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+    trim_with(context, &argument_list[0], str::trim_end)
 }
 
 fn trim_with(context: &mut Context<'_, '_>, value: &Value, operation: impl FnOnce(&str) -> &str) -> RuntimeResult<Value> {
@@ -62,7 +87,7 @@ fn trim_with(context: &mut Context<'_, '_>, value: &Value, operation: impl FnOnc
     }
 }
 
-fn upper(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn upper_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let text = expect_first_str(&argument_list[0], context.name)?;
     context.budget().check_byte(text.len())?;
     if text.is_ascii() {
@@ -90,7 +115,7 @@ fn upper(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResul
     Ok(output.into())
 }
 
-fn lower(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn lower_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let text = expect_first_str(&argument_list[0], context.name)?;
     context.budget().check_byte(text.len())?;
     let output = text.to_lowercase();
@@ -106,12 +131,12 @@ fn affix_argument<'a>(context: &mut Context<'_, '_>, argument_list: &'a [Value],
     Ok((text, affix))
 }
 
-fn has_prefix(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn has_prefix_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let (text, prefix) = affix_argument(context, argument_list, "prefix")?;
     Ok(text.starts_with(prefix).into())
 }
 
-fn has_suffix(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn has_suffix_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let (text, suffix) = affix_argument(context, argument_list, "suffix")?;
     Ok(text.ends_with(suffix).into())
 }
@@ -132,15 +157,15 @@ fn index_with<'a>(
     }
 }
 
-fn index(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn index_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     index_with(context, argument_list, str::find)
 }
 
-fn last_index(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn last_index_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     index_with(context, argument_list, str::rfind)
 }
 
-fn slice(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn slice_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let text = expect_first_str(&argument_list[0], context.name)?;
     let (start_raw, end_raw) = expect_slice_index(argument_list, context.name)?;
     context.budget().check_byte(text.len())?;
@@ -213,7 +238,7 @@ fn boundary_pair(mut offset_iter: impl Iterator<Item = usize>, first: usize, las
     (first_byte, last_byte)
 }
 
-fn split(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn split_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let text = expect_first_str(&argument_list[0], context.name)?;
     let separator = expect_string_argument(&argument_list[1], context.name, "separator")?;
     context.budget().check_byte(text.len())?;
@@ -230,7 +255,7 @@ fn split(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResul
     )
 }
 
-fn line_list(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn line_list_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let text = expect_first_str(&argument_list[0], context.name)?;
     context.budget().check_byte(text.len())?;
     collect_string_part(
@@ -263,7 +288,7 @@ fn collect_string_part<'a>(
     Ok(output.into())
 }
 
-fn char_list(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn char_list_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let text = expect_first_str(&argument_list[0], context.name)?;
     context.budget().check_byte(text.len())?;
     collect_char_list(context.budget(), text)
@@ -286,15 +311,15 @@ fn strip_with<'a>(
     Ok(argument_list[0].clone())
 }
 
-fn strip_prefix(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn strip_prefix_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     strip_with(context, argument_list, "prefix", str::strip_prefix)
 }
 
-fn strip_suffix(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn strip_suffix_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     strip_with(context, argument_list, "suffix", str::strip_suffix)
 }
 
-fn reverse(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn reverse_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let text = expect_first_str(&argument_list[0], context.name)?;
     context.budget().check_byte(text.len())?;
     if text.is_ascii() {
@@ -307,7 +332,7 @@ fn reverse(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeRes
     Ok(output.into())
 }
 
-fn replace(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn replace_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let text = expect_first_str(&argument_list[0], context.name)?;
     let pattern = expect_string_argument(&argument_list[1], context.name, "search pattern")?;
     let replacement = expect_string_argument(&argument_list[2], context.name, "replacement")?;
@@ -517,7 +542,7 @@ fn append_repeat(output: &mut String, text: &str, count: usize) {
     }
 }
 
-fn repeat(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn repeat_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let text = expect_first_str(&argument_list[0], context.name)?;
     let count_raw = expect_non_negative(&argument_list[1], context.name, "count")?;
     if count_raw == 0 || text.is_empty() {
@@ -584,15 +609,15 @@ fn pad(context: &mut Context<'_, '_>, argument_list: &[Value], at_start: bool) -
     Ok(output.into())
 }
 
-fn pad_start(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn pad_start_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     pad(context, argument_list, true)
 }
 
-fn pad_end(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn pad_end_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     pad(context, argument_list, false)
 }
 
-fn to_int(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn to_int_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let text = expect_first_str(&argument_list[0], context.name)?;
     let radix = match argument_list.get(1) {
         Some(value) => {
@@ -615,7 +640,7 @@ fn to_int(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResu
     }
 }
 
-fn to_float(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn to_float_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let text = expect_first_str(&argument_list[0], context.name)?;
     context.budget().check_byte(text.len())?;
     match text.parse::<f64>() {

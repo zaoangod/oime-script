@@ -11,21 +11,32 @@ use crate::{
     vm::Context,
 };
 
-pub(super) static SET: BuiltinFunction = builtin("map.set", Arity::Exact(3), set);
+pub(super) static FROM_FN: BuiltinFunction = builtin("map.from", Arity::Exact(1), from_fn);
+pub(super) static KEY_LIST_FN: BuiltinFunction = builtin("map.key_list", Arity::Exact(1), key_list_fn);
+pub(super) static VALUE_LIST_FN: BuiltinFunction = builtin("map.value_list", Arity::Exact(1), value_list_fn);
+pub(super) static ENTRY_LIST_FN: BuiltinFunction = builtin("map.entry_list", Arity::Exact(1), entry_list_fn);
+pub(super) static GET_FN: BuiltinFunction = builtin("map.get", Arity::Range(2, 3), get_fn);
+pub(super) static SET_FN: BuiltinFunction = builtin("map.set", Arity::Exact(3), set_fn);
+pub(super) static REMOVE_FN: BuiltinFunction = builtin("map.remove", Arity::Exact(2), remove_fn);
+pub(super) static MERGE_FN: BuiltinFunction = builtin("map.merge", Arity::Exact(2), merge_fn);
+pub(super) static PICK_FN: BuiltinFunction = builtin("map.pick", Arity::Exact(2), pick_fn);
+pub(super) static OMIT_FN: BuiltinFunction = builtin("map.omit", Arity::Exact(2), omit_fn);
+pub(super) static FILTER_FN: BuiltinFunction = builtin("map.filter", Arity::Exact(2), filter_fn);
+pub(super) static TRANSFORM_FN: BuiltinFunction = builtin("map.transform", Arity::Exact(2), transform_fn);
 
 pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
-    &builtin("map.from", Arity::Exact(1), from_entry),
-    &builtin("map.key_list", Arity::Exact(1), key_list),
-    &builtin("map.value_list", Arity::Exact(1), value_list),
-    &builtin("map.entry_list", Arity::Exact(1), entry_list),
-    &builtin("map.get", Arity::Range(2, 3), get),
-    &SET,
-    &builtin("map.remove", Arity::Exact(2), remove),
-    &builtin("map.merge", Arity::Exact(2), merge),
-    &builtin("map.pick", Arity::Exact(2), pick),
-    &builtin("map.omit", Arity::Exact(2), omit),
-    &builtin("map.filter", Arity::Exact(2), filter),
-    &builtin("map.transform", Arity::Exact(2), transform),
+    &FROM_FN,
+    &KEY_LIST_FN,
+    &VALUE_LIST_FN,
+    &ENTRY_LIST_FN,
+    &GET_FN,
+    &SET_FN,
+    &REMOVE_FN,
+    &MERGE_FN,
+    &PICK_FN,
+    &OMIT_FN,
+    &FILTER_FN,
+    &TRANSFORM_FN,
 ];
 
 fn expect_map<'a>(value: &'a Value, name: &str, position: &str) -> RuntimeResult<&'a ValueMap> {
@@ -42,7 +53,7 @@ fn expect_key<'a>(value: &'a Value, name: &str) -> RuntimeResult<&'a Arc<str>> {
     }
 }
 
-fn from_entry(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn from_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let source = &argument_list[0];
     match &source.data {
         Data::Map(_) => Ok(source.clone()),
@@ -70,19 +81,19 @@ fn from_entry(context: &mut Context<'_, '_>, argument_list: &[Value]) -> Runtime
     }
 }
 
-fn key_list(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn key_list_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let map = expect_map(&argument_list[0], context.name, "first")?;
     collect_key_list(context.budget(), map)
 }
 
-fn value_list(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn value_list_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let map = expect_map(&argument_list[0], context.name, "first")?;
     context.budget().check_item(map.len())?;
     let output: Vec<Value> = map.values().cloned().collect();
     Ok(output.into())
 }
 
-fn entry_list(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn entry_list_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let map = expect_map(&argument_list[0], context.name, "first")?;
     context.budget().check_item(map.len())?;
     context.budget().charge(map.len())?;
@@ -93,7 +104,7 @@ fn entry_list(context: &mut Context<'_, '_>, argument_list: &[Value]) -> Runtime
     Ok(output.into())
 }
 
-fn get(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn get_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let map = expect_map(&argument_list[0], context.name, "first")?;
     let key = expect_key(&argument_list[1], context.name)?;
     context.budget().check_byte(key.len())?;
@@ -103,7 +114,7 @@ fn get(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<
         .unwrap_or_else(|| argument_list.get(2).cloned().unwrap_or(Value::NULL)))
 }
 
-fn set(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn set_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     set_in_map(
         context.budget(),
         argument_list[0].clone(),
@@ -115,12 +126,12 @@ pub(super) fn set_in_map(budget: &mut Budget<'_>, mut input: Value, rest: &[Valu
     let Data::Map(map) = &mut input.data else {
         return Err(Fault::runtime("map.set expects a map as first argument"));
     };
-    let key = expect_key(&rest[0], SET.name)?.clone();
+    let key = expect_key(&rest[0], SET_FN.name)?.clone();
     budget.set_map_entry(map, key, rest[1].clone(), None)?;
     Ok(input)
 }
 
-fn remove(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn remove_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let map = expect_map(&argument_list[0], context.name, "first")?;
     let key = expect_key(&argument_list[1], context.name)?;
     context.budget().check_byte(key.len())?;
@@ -133,7 +144,7 @@ fn remove(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResu
     Ok(Value::from_map(output))
 }
 
-fn merge(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn merge_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let left = expect_map(&argument_list[0], context.name, "first")?;
     let right = expect_map(&argument_list[1], context.name, "second")?;
     context.budget().charge(right.len())?;
@@ -196,7 +207,7 @@ fn key_iter<'a>(context: &mut Context<'_, '_>, value: &'a Value) -> RuntimeResul
     }))
 }
 
-fn pick(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn pick_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let map = expect_map(&argument_list[0], context.name, "first")?;
     let mut output = ValueMap::new();
     for key in key_iter(context, &argument_list[1])? {
@@ -208,7 +219,7 @@ fn pick(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult
     Ok(Value::from_map(output))
 }
 
-fn omit(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn omit_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let map = expect_map(&argument_list[0], context.name, "first")?;
     let key_list = key_iter(context, &argument_list[1])?;
     let mut omit_set = HashSet::with_capacity(key_list.len());
@@ -236,7 +247,7 @@ fn omit(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult
     Ok(Value::from_map(output))
 }
 
-fn filter(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn filter_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let map = expect_map(&argument_list[0], context.name, "first")?;
     let predicate = expect_callable(&argument_list[1], context.name)?;
     context.budget().charge(map.len())?;
@@ -251,7 +262,7 @@ fn filter(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResu
     Ok(Value::from_map(output))
 }
 
-fn transform(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn transform_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let map = expect_map(&argument_list[0], context.name, "first")?;
     let callback = expect_callable(&argument_list[1], context.name)?;
     context.budget().check_item(map.len())?;

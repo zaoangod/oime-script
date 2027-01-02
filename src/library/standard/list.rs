@@ -12,31 +12,52 @@ use crate::{
     vm::Context,
 };
 
-pub(super) static PUSH: BuiltinFunction = builtin("list.push", Arity::Exact(2), push);
+pub(super) static FROM_FN: BuiltinFunction = builtin("list.from", Arity::Exact(1), from_fn);
+pub(super) static JOIN_FN: BuiltinFunction = builtin("list.join", Arity::Exact(2), join_fn);
+pub(super) static MAP_FN: BuiltinFunction = builtin("list.map", Arity::Exact(2), map_fn);
+pub(super) static FILTER_FN: BuiltinFunction = builtin("list.filter", Arity::Exact(2), filter_fn);
+pub(super) static REDUCE_FN: BuiltinFunction = builtin("list.reduce", Arity::Exact(3), reduce_fn);
+pub(super) static GROUP_BY_FN: BuiltinFunction = builtin("list.group_by", Arity::Exact(2), group_by_fn);
+pub(super) static SUM_FN: BuiltinFunction = builtin("list.sum", Arity::Exact(1), sum_fn);
+pub(super) static FLAT_MAP_FN: BuiltinFunction = builtin("list.flat_map", Arity::Exact(2), flat_map_fn);
+pub(super) static FIND_FN: BuiltinFunction = builtin("list.find", Arity::Exact(2), find_fn);
+pub(super) static ANY_FN: BuiltinFunction = builtin("list.any", Arity::Exact(2), any_fn);
+pub(super) static ALL_FN: BuiltinFunction = builtin("list.all", Arity::Exact(2), all_fn);
+pub(super) static PUSH_FN: BuiltinFunction = builtin("list.push", Arity::Exact(2), push_fn);
+pub(super) static SLICE_FN: BuiltinFunction = builtin("list.slice", Arity::Range(2, 3), slice_fn);
+pub(super) static TAKE_FN: BuiltinFunction = builtin("list.take", Arity::Exact(2), take_fn);
+pub(super) static DROP_FN: BuiltinFunction = builtin("list.drop", Arity::Exact(2), drop_fn);
+pub(super) static REVERSE_FN: BuiltinFunction = builtin("list.reverse", Arity::Exact(1), reverse_fn);
+pub(super) static FLATTEN_FN: BuiltinFunction = builtin("list.flatten", Arity::Exact(1), flatten_fn);
+pub(super) static SORT_FN: BuiltinFunction = builtin("list.sort", Arity::Exact(1), sort_fn);
+pub(super) static SORT_BY_FN: BuiltinFunction = builtin("list.sort_by", Arity::Exact(2), sort_by_fn);
+pub(super) static INDEX_FN: BuiltinFunction = builtin("list.index", Arity::Exact(2), index_fn);
+pub(super) static ENUMERATE_FN: BuiltinFunction = builtin("list.enumerate", Arity::Exact(1), enumerate_fn);
+pub(super) static APPLY_FN: BuiltinFunction = builtin("list.apply", Arity::Exact(2), apply_fn);
 
 pub(super) static FUNCTION_LIST: &[&BuiltinFunction] = &[
-    &builtin("list.from", Arity::Exact(1), from_iterable),
-    &builtin("list.join", Arity::Exact(2), join),
-    &builtin("list.map", Arity::Exact(2), map),
-    &builtin("list.filter", Arity::Exact(2), filter),
-    &builtin("list.reduce", Arity::Exact(3), reduce),
-    &builtin("list.group_by", Arity::Exact(2), group_by),
-    &builtin("list.sum", Arity::Exact(1), sum),
-    &builtin("list.flat_map", Arity::Exact(2), flat_map),
-    &builtin("list.find", Arity::Exact(2), find),
-    &builtin("list.any", Arity::Exact(2), any),
-    &builtin("list.all", Arity::Exact(2), all),
-    &PUSH,
-    &builtin("list.slice", Arity::Range(2, 3), slice_item),
-    &builtin("list.take", Arity::Exact(2), take),
-    &builtin("list.drop", Arity::Exact(2), drop_item),
-    &builtin("list.reverse", Arity::Exact(1), reverse),
-    &builtin("list.flatten", Arity::Exact(1), flatten),
-    &builtin("list.sort", Arity::Exact(1), sort),
-    &builtin("list.sort_by", Arity::Exact(2), sort_by),
-    &builtin("list.index", Arity::Exact(2), index),
-    &builtin("list.enumerate", Arity::Exact(1), enumerate),
-    &builtin("list.apply", Arity::Exact(2), apply),
+    &FROM_FN,
+    &JOIN_FN,
+    &MAP_FN,
+    &FILTER_FN,
+    &REDUCE_FN,
+    &GROUP_BY_FN,
+    &SUM_FN,
+    &FLAT_MAP_FN,
+    &FIND_FN,
+    &ANY_FN,
+    &ALL_FN,
+    &PUSH_FN,
+    &SLICE_FN,
+    &TAKE_FN,
+    &DROP_FN,
+    &REVERSE_FN,
+    &FLATTEN_FN,
+    &SORT_FN,
+    &SORT_BY_FN,
+    &INDEX_FN,
+    &ENUMERATE_FN,
+    &APPLY_FN,
 ];
 
 fn expect_list<'a>(value: &'a Value, name: &str) -> RuntimeResult<&'a [Value]> {
@@ -110,7 +131,7 @@ fn compare_sort_key(left: &Value, right: &Value, kind: SortKind) -> Ordering {
     }
 }
 
-fn from_iterable(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn from_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let source = &argument_list[0];
     match &source.data {
         Data::List(_) => Ok(source.clone()),
@@ -143,7 +164,7 @@ fn from_iterable(context: &mut Context<'_, '_>, argument_list: &[Value]) -> Runt
     }
 }
 
-fn join(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn join_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let item_list = expect_list(&argument_list[0], context.name)?;
     let separator = argument_list[1]
         .as_str()
@@ -192,12 +213,12 @@ fn map_item(context: &mut Context<'_, '_>, item_list: &[Value], callback: &Value
     Ok(output)
 }
 
-fn map(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn map_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let (item_list, callback) = expect_list_callback(argument_list, context.name)?;
     Ok(map_item(context, item_list, callback)?.into())
 }
 
-fn filter(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn filter_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let (item_list, predicate) = expect_list_callback(argument_list, context.name)?;
     context.budget().charge(item_list.len())?;
     let mut output = Vec::new();
@@ -210,7 +231,7 @@ fn filter(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResu
     Ok(output.into())
 }
 
-fn reduce(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn reduce_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let item_list = expect_list(&argument_list[0], context.name)?;
     let callback = expect_callable(&argument_list[2], context.name)?;
     context.budget().charge(item_list.len())?;
@@ -221,7 +242,7 @@ fn reduce(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResu
     Ok(accumulator)
 }
 
-fn group_by(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn group_by_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let (item_list, key_function) = expect_list_callback(argument_list, context.name)?;
     context.budget().check_item(item_list.len())?;
     let mut group_list: Vec<(Arc<str>, Vec<Value>)> = Vec::new();
@@ -286,7 +307,7 @@ fn insert_group_item(budget: &mut Budget<'_>, group_map: &mut ValueMap, key: Arc
     Ok(())
 }
 
-fn sum(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn sum_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let item_list = expect_list(&argument_list[0], context.name)?;
     let budget = context.budget();
     budget.charge(item_list.len())?;
@@ -310,7 +331,7 @@ fn check_list_growth(current: usize, extra: usize, limit: usize) -> RuntimeResul
         .ok_or_else(|| Fault::limit("collection length limit exceeded"))
 }
 
-fn flat_map(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn flat_map_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let (item_list, callback) = expect_list_callback(argument_list, context.name)?;
     context.budget().charge(item_list.len())?;
     let max_len = context.budget().limit.max_collection_len;
@@ -339,19 +360,19 @@ fn find_item<'a>(context: &mut Context<'_, '_>, argument_list: &'a [Value], targ
     Ok(None)
 }
 
-fn find(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn find_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     Ok(find_item(context, argument_list, true)?.cloned().unwrap_or(Value::NULL))
 }
 
-fn any(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn any_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     Ok(find_item(context, argument_list, true)?.is_some().into())
 }
 
-fn all(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn all_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     Ok(find_item(context, argument_list, false)?.is_none().into())
 }
 
-fn push(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn push_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     push_into_list(
         context.budget(),
         argument_list[0].clone(),
@@ -387,7 +408,7 @@ fn list_range(context: &mut Context<'_, '_>, source: &Value, item_list: &[Value]
     Ok(slice.to_vec().into())
 }
 
-fn slice_item(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn slice_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let item_list = expect_list(&argument_list[0], context.name)?;
     let (start, end) = expect_slice_index(argument_list, context.name)?;
     let len = item_list.len();
@@ -401,27 +422,27 @@ fn split_index(value: &Value, name: &str, len: usize) -> RuntimeResult<usize> {
     Ok(clamp_slice_index(count, len))
 }
 
-fn take(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn take_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let item_list = expect_list(&argument_list[0], context.name)?;
     let end = split_index(&argument_list[1], context.name, item_list.len())?;
     list_range(context, &argument_list[0], item_list, 0..end)
 }
 
-fn drop_item(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn drop_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let item_list = expect_list(&argument_list[0], context.name)?;
     let len = item_list.len();
     let start = split_index(&argument_list[1], context.name, len)?;
     list_range(context, &argument_list[0], item_list, start..len)
 }
 
-fn reverse(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn reverse_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let item_list = expect_list(&argument_list[0], context.name)?;
     context.budget().check_item(item_list.len())?;
     let output: Vec<Value> = item_list.iter().rev().cloned().collect();
     Ok(output.into())
 }
 
-fn flatten(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn flatten_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let item_list = expect_list(&argument_list[0], context.name)?;
     context.budget().charge(item_list.len())?;
     let max_len = context.budget().limit.max_collection_len;
@@ -440,7 +461,7 @@ fn flatten(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeRes
     Ok(output.into())
 }
 
-fn sort(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn sort_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let item_list = expect_list(&argument_list[0], context.name)?;
     context.budget().check_item(item_list.len())?;
     let Some(kind) = classify_sort_key(item_list, context.name)? else {
@@ -452,7 +473,7 @@ fn sort(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult
     Ok(output.into())
 }
 
-fn sort_by(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn sort_by_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let (item_list, key_function) = expect_list_callback(argument_list, context.name)?;
     let key_list = map_item(context, item_list, key_function)?;
     let Some(kind) = classify_sort_key(&key_list, context.name)? else {
@@ -489,13 +510,13 @@ fn sort_by_index<I: Copy>(
     output.into()
 }
 
-fn index(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn index_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let item_list = expect_list(&argument_list[0], context.name)?;
     let position = context.budget().list_index(item_list, &argument_list[1])?;
     Ok(position.map_or(Value::NULL, |index| (index as i64).into()))
 }
 
-fn enumerate(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn enumerate_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let item_list = expect_list(&argument_list[0], context.name)?;
     context.budget().check_item(item_list.len())?;
     context.budget().charge(item_list.len())?;
@@ -507,7 +528,7 @@ fn enumerate(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeR
     Ok(output.into())
 }
 
-fn apply(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
+fn apply_fn(context: &mut Context<'_, '_>, argument_list: &[Value]) -> RuntimeResult<Value> {
     let (item_list, callback) = expect_list_callback(argument_list, context.name)?;
     context.call(callback, item_list)
 }

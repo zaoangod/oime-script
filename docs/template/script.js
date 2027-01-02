@@ -206,6 +206,29 @@
     element.innerHTML = highlightEbnf(element.textContent);
   });
 
+  // 窄屏的列名取自原表头，不向复制内容和搜索索引插入重复文本。
+  document.querySelectorAll('.table-wrap table').forEach((table) => {
+    const header = table.tHead?.rows[0]?.cells;
+    if (!header || !table.tBodies.length) return;
+    for (const row of table.tBodies[0].rows) {
+      if (row.cells.length !== header.length) return;
+      for (const cell of row.cells) {
+        cell.dataset.label = header[cell.cellIndex].textContent;
+      }
+    }
+    table.classList.add('stackable');
+  });
+
+  document.querySelectorAll('.standard td:first-child code').forEach((code) => {
+    const signature = code.textContent;
+    const index = signature.indexOf('(');
+    if (index < 0) return;
+    const name = document.createElement('span');
+    name.className = 'function-name';
+    name.textContent = signature.slice(0, index);
+    code.replaceChildren(name, '(', document.createElement('wbr'), signature.slice(index + 1));
+  });
+
   // 4. Scroll spy for sidebar TOC
   const tocLinkList = Array.from(document.querySelectorAll('.toc-link'));
   const targetList = tocLinkList

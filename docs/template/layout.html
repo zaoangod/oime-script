@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!-- 由 tools/generate_doc.rs 生成，请编辑 Markdown 和 docs/template/。 -->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>oime-script {{title}}</title>
+    <style>
+{{style}}
+    </style>
+</head>
+<body class="{{page}}">
+<header class="topbar">
+    <div class="topbar-left">
+        <button aria-label="打开目录" class="menu-button" id="menuButton" type="button">☰</button>
+        <a aria-label="oime-script，返回页首" class="brand" href="#top">
+            <span class="brand-mark">{}</span>
+            <span class="brand-name">oime-script</span>
+        </a>
+        <span class="version-pill">v{{version}}</span>
+        <nav aria-label="文档切换" class="top-nav">
+            <a class="top-nav-link{{syntax_active}}" href="{{syntax_link}}">语法</a>
+            <a class="top-nav-link{{standard_active}}" href="{{standard_link}}">标准库</a>
+        </nav>
+    </div>
+    <div class="topbar-right">
+        <div class="search-box">
+        <span aria-hidden="true" class="search-icon">
+          <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7.5"></circle>
+            <line x1="16.65" x2="21" y1="16.65" y2="21"></line>
+          </svg>
+        </span>
+            <input autocomplete="off" class="search-input" id="searchInput" placeholder="搜索{{search}}..." type="search">
+            <div class="search-result-panel" id="searchResultPanel" role="listbox"></div>
+        </div>
+        <button aria-label="切换浅色或深色主题" class="theme-button" id="themeButton" type="button">
+        <span aria-hidden="true" class="theme-icon">
+          <svg class="icon-moon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>
+          </svg>
+          <svg class="icon-sun" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4.5"></circle>
+            <line x1="12" x2="12" y1="2.5" y2="5"></line>
+            <line x1="12" x2="12" y1="19" y2="21.5"></line>
+            <line x1="4.93" x2="6.7" y1="4.93" y2="6.7"></line>
+            <line x1="17.3" x2="19.07" y1="17.3" y2="19.07"></line>
+            <line x1="2.5" x2="5" y1="12" y2="12"></line>
+            <line x1="19" x2="21.5" y1="12" y2="12"></line>
+            <line x1="4.93" x2="6.7" y1="19.07" y2="17.3"></line>
+            <line x1="17.3" x2="19.07" y1="6.7" y2="4.93"></line>
+          </svg>
+        </span>
+            <span id="themeLabel">主题</span>
+        </button>
+    </div>
+</header>
+
+<div class="sidebar-backdrop" id="backdrop"></div>
+
+<div class="layout">
+    <aside aria-label="文档目录" class="sidebar" id="sidebar">
+        <nav aria-label="移动端文档切换" class="mobile-doc-switch">
+            <a class="mobile-doc-link{{syntax_active}}" href="{{syntax_link}}">语法</a>
+            <a class="mobile-doc-link{{standard_active}}" href="{{standard_link}}">标准库</a>
+        </nav>
+        <div class="sidebar-label">目录</div>
+        <ul class="toc-list" id="tocList">
+{{toc}}
+        </ul>
+    </aside>
+    <main class="main" id="top">
+        <article class="content">
+            <header class="hero">
+{{hero}}
+            </header>
+{{content}}
+        </article>
+    </main>
+</div>
+<script>
+{{script}}
+</script>
+</body>
+</html>

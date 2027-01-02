@@ -1,865 +1,920 @@
 <!DOCTYPE html>
+<!-- 由 tools/generate_doc.rs 生成，请编辑 Markdown 和 docs/template/。 -->
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>oime-script 语法参考文档</title>
     <style>
-        :root {
-          --bg: #ffffff;
-          --bg-panel: #ffffff;
-          --bg-surface: #f7f5f1;
-          --bg-code: #111317;
-          --bg-inline-code: #f4f2ee;
-          --bg-callout: #faf7f2;
-          --bg-warn: #fdf6ee;
-          --border: #ebe6de;
-          --border-strong: #d8d0c4;
-          --control-border: #e5d2bc;
-          --control-border-hover: #cfa982;
-          --code-border: transparent;
-          --text: #1a202c;
-          --text-secondary: #4a5568;
-          --placeholder: #596577;
-          --toc-link: #374151;
-          --toc-sub-text: #596577;
-          --toc-num: #596577;
-          --section-number: #7d4a35;
-          --table-scroll-edge: rgba(26, 32, 44, 0.14);
-          --accent: #9c4221;
-          --accent-strong: #7b341e;
-          --accent-soft: rgba(156, 66, 33, 0.08);
-          --accent-on-solid: #ffffff;
-          --warn: #9a4708;
-          --code-text: #e6edf3;
-          --token-keyword: #ff8b6a;
-          --token-string: #9ecbff;
-          --token-number: #f2cc60;
-          --token-comment: #9ca6b3;
-          --token-result: #7ee787;
-          --token-operator: #d2a8ff;
-          --token-function: #79c0ff;
-          --token-pipe: #ffa657;
-          --shadow-header: 0 1px 3px rgba(0, 0, 0, 0.07), 0 1px 2px rgba(0, 0, 0, 0.04);
-          --shadow-medium: 0 10px 28px rgba(20, 20, 20, 0.12);
-          --radius: 8px;
-          --sidebar-width: 268px;
-          --header-height: 60px;
-          --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-          --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
-        }
-
-        html[data-theme="dark"] {
-          --bg: #111317;
-          --bg-panel: #171a20;
-          --bg-surface: #181b21;
-          --bg-code: #07090c;
-          --bg-inline-code: #1e222a;
-          --bg-callout: #181b21;
-          --bg-warn: #1f1913;
-          --border: #242933;
-          --border-strong: #343b48;
-          --control-border: #323946;
-          --control-border-hover: #535d70;
-          --code-border: #2d3543;
-          --text: #e6e8ec;
-          --text-secondary: #9aa3b2;
-          --placeholder: #8c96a6;
-          --toc-link: #c5ccd8;
-          --toc-sub-text: #949eae;
-          --toc-num: #848e9e;
-          --section-number: #c98f76;
-          --table-scroll-edge: rgba(0, 0, 0, 0.45);
-          --accent: #e57a54;
-          --accent-strong: #f29d7a;
-          --accent-soft: rgba(229, 122, 84, 0.14);
-          --accent-on-solid: #111317;
-          --warn: #f2aa52;
-          --shadow-header: 0 1px 0 rgba(255, 255, 255, 0.05);
-          --shadow-medium: 0 12px 32px rgba(0, 0, 0, 0.45);
-        }
-
-        * { box-sizing: border-box; }
-        html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-height) + 24px); }
-
-        body {
-          margin: 0;
-          background: var(--bg);
-          color: var(--text);
-          font-family: var(--font-sans);
-          font-size: 1.125rem;
-          line-height: 1.75;
-          -webkit-font-smoothing: antialiased;
-        }
-
-        /* Top bar */
-        .topbar {
-          position: fixed;
-          top: 0;
-          left: 0;
-          right: 0;
-          height: var(--header-height);
-          background: var(--bg-panel);
-          border-bottom: 1px solid var(--border);
-          box-shadow: var(--shadow-header);
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 0 24px;
-          z-index: 40;
-          gap: 16px;
-        }
-
-        .topbar-left {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          min-width: 0;
-        }
-
-        .menu-button {
-          display: none;
-          align-items: center;
-          justify-content: center;
-          width: 36px;
-          height: 36px;
-          flex-shrink: 0;
-          border-radius: 6px;
-          border: 1px solid var(--control-border);
-          background: var(--bg-panel);
-          color: var(--text);
-          font-size: 1rem;
-          cursor: pointer;
-        }
-
-        .menu-button[aria-expanded="true"] {
-          border-color: var(--accent);
-          color: var(--accent-strong);
-          background: var(--accent-soft);
-        }
-
-        .brand {
-          display: inline-flex;
-          align-items: center;
-          gap: 10px;
-          text-decoration: none;
-          color: var(--text);
-          font-weight: 700;
-          font-size: 1.125rem;
-          letter-spacing: -0.015em;
-          white-space: nowrap;
-        }
-
-        .brand-mark {
-          width: 28px;
-          height: 28px;
-          flex-shrink: 0;
-          border-radius: 5px;
-          background: var(--accent);
-          color: var(--accent-on-solid);
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          font-family: var(--font-mono);
-          font-size: 0.8125rem;
-          font-weight: 700;
-          line-height: 1;
-        }
-
-        .version-pill {
-          font-family: var(--font-mono);
-          font-size: 0.8125rem;
-          font-weight: 600;
-          color: var(--placeholder);
-          white-space: nowrap;
-        }
-
-        .top-nav {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          margin-left: 6px;
-          padding-left: 14px;
-          border-left: 1px solid var(--border);
-        }
-
-        .top-nav-link {
-          padding: 5px 8px;
-          text-decoration: none;
-          font-size: 1rem;
-          font-weight: 500;
-          color: var(--text-secondary);
-          border-bottom: 2px solid transparent;
-          transition: color 0.14s, border-color 0.14s;
-          white-space: nowrap;
-        }
-
-        .top-nav-link:hover {
-          color: var(--text);
-        }
-
-        .top-nav-link.active {
-          color: var(--accent-strong);
-          border-bottom-color: var(--accent);
-          font-weight: 650;
-        }
-
-        .topbar-right {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .search-box {
-          position: relative;
-          display: flex;
-          align-items: center;
-        }
-
-        .search-input {
-          width: 240px;
-          height: 36px;
-          padding: 0 12px 0 34px;
-          border-radius: 6px;
-          border: 1px solid var(--control-border);
-          background: var(--bg);
-          color: var(--text);
-          font-size: 0.9375rem;
-          font-family: var(--font-sans);
-          outline: none;
-          transition: border-color 0.15s, width 0.15s;
-        }
-
-        .search-input::placeholder {
-          color: var(--placeholder);
-          opacity: 1;
-        }
-
-        .search-input::-webkit-search-cancel-button {
-          -webkit-appearance: none;
-          appearance: none;
-        }
-
-        .search-input:hover {
-          border-color: var(--control-border-hover);
-        }
-
-        .search-input:focus {
-          border-color: var(--accent);
-          width: 280px;
-        }
-
-        .search-icon {
-          position: absolute;
-          left: 10px;
-          color: var(--placeholder);
-          pointer-events: none;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .search-icon svg,
-        .theme-icon svg {
-          width: 16px;
-          height: 16px;
-          display: block;
-        }
-
-        .search-result-panel {
-          position: absolute;
-          top: calc(100% + 6px);
-          right: 0;
-          width: 360px;
-          max-height: 392px;
-          overflow-y: auto;
-          background: var(--bg-panel);
-          border: 1px solid var(--border-strong);
-          border-radius: var(--radius);
-          box-shadow: var(--shadow-medium);
-          display: none;
-          padding: 6px;
-          z-index: 50;
-        }
-
-        .search-highlight {
-          background: var(--accent-soft);
-          color: var(--accent-strong);
-          font-weight: 650;
-          padding: 0 2px;
-          border-radius: 3px;
-        }
-
-        .search-result-panel.open { display: block; }
-
-        .search-item {
-          display: block;
-          padding: 8px 10px;
-          border-radius: 6px;
-          text-decoration: none;
-          color: var(--text);
-          font-size: 1rem;
-          line-height: 1.5;
-          transition: background 0.12s;
-        }
-
-        .search-item:hover, .search-item.active {
-          background: var(--accent-soft);
-        }
-
-        .search-item-title {
-          font-weight: 600;
-          color: var(--text);
-          display: block;
-        }
-
-        .search-item-snippet {
-          font-size: 0.875rem;
-          color: var(--text-secondary);
-          display: block;
-          margin-top: 2px;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-
-        .search-empty {
-          padding: 12px 10px;
-          font-size: 0.875rem;
-          color: var(--text-secondary);
-          text-align: center;
-        }
-
-        .theme-button {
-          height: 36px;
-          padding: 0 12px;
-          border-radius: 6px;
-          border: 1px solid var(--control-border);
-          background: var(--bg-panel);
-          color: var(--accent-strong);
-          font-size: 0.9375rem;
-          font-weight: 500;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          transition: border-color 0.15s, color 0.15s;
-          white-space: nowrap;
-        }
-
-        .theme-icon {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        html[data-theme="dark"] .icon-moon { display: none; }
-        html:not([data-theme="dark"]) .icon-sun { display: none; }
-
-        .theme-button:hover {
-          border-color: var(--control-border-hover);
-        }
-
-        /* Layout: seamless single-canvas two-column layout */
-        .layout {
-          display: flex;
-          padding-top: var(--header-height);
-          min-height: 100vh;
-        }
-
-        .sidebar {
-          position: fixed;
-          top: var(--header-height);
-          left: 0;
-          bottom: 0;
-          width: var(--sidebar-width);
-          background: var(--bg);
-          border-right: 1px solid var(--border);
-          overflow-y: auto;
-          padding: 28px 16px 40px 24px;
-          z-index: 30;
-        }
-
-        .mobile-doc-switch {
-          display: none;
-          gap: 16px;
-          padding: 0 8px 10px;
-          margin-bottom: 14px;
-          border-bottom: 1px solid var(--border);
-        }
-
-        .mobile-doc-link {
-          padding: 6px 2px;
-          text-decoration: none;
-          font-size: 0.9375rem;
-          font-weight: 500;
-          color: var(--text-secondary);
-          border-bottom: 2px solid transparent;
-          margin-bottom: -11px;
-        }
-
-        .mobile-doc-link.active {
-          color: var(--accent-strong);
-          border-bottom-color: var(--accent);
-          font-weight: 700;
-        }
-
-        .sidebar-label {
-          font-size: 0.8125rem;
-          font-weight: 600;
-          letter-spacing: 0.06em;
-          color: var(--placeholder);
-          padding: 0 8px 10px;
-        }
-
-        .toc-list {
-          list-style: none;
-          margin: 0;
-          padding: 0;
-        }
-
-        .toc-link {
-          display: flex;
-          align-items: baseline;
-          gap: 8px;
-          padding: 5px 8px;
-          border-left: 2px solid transparent;
-          text-decoration: none;
-          color: var(--toc-link);
-          font-size: 1rem;
-          font-weight: 450;
-          line-height: 1.45;
-          transition: color 0.12s, border-color 0.12s;
-        }
-
-        .toc-num {
-          font-family: var(--font-mono);
-          font-size: 0.8125rem;
-          color: var(--toc-num);
-          min-width: 19px;
-          font-variant-numeric: tabular-nums;
-        }
-
-        .toc-sub {
-          list-style: none;
-          margin: 2px 0 8px 18px;
-          padding: 0 0 0 10px;
-          border-left: 1px solid var(--border);
-        }
-
-        .toc-sub .toc-link {
-          padding: 3.5px 6px;
-          border-left: 2px solid transparent;
-          margin-left: -11px;
-          padding-left: 15px;
-          font-size: 0.9375rem;
-          font-weight: 400;
-          color: var(--toc-sub-text);
-        }
-
-        .toc-link:hover,
-        .toc-sub .toc-link:hover {
-          color: var(--accent);
-        }
-
-        .toc-link.active {
-          color: var(--accent-strong);
-          border-left-color: var(--accent);
-          font-weight: 700;
-        }
-
-        .toc-sub .toc-link.active {
-          color: var(--accent-strong);
-          border-left-color: var(--accent);
-          font-weight: 650;
-        }
-
-        .toc-link.active .toc-num { color: var(--accent-strong); }
-
-        .sidebar-backdrop {
-          display: none;
-          position: fixed;
-          inset: 0;
-          background: rgba(0, 0, 0, 0.38);
-          z-index: 25;
-        }
-
-        /* Main content: editorial measure */
-        .main {
-          margin-left: var(--sidebar-width);
-          flex: 1;
-          min-width: 0;
-          padding: 36px 48px 96px;
-        }
-
-        .content {
-          max-width: 940px;
-          margin: 0 auto;
-        }
-
-        /* Document header: borderless direct entry */
-        .hero {
-          padding: 0 0 24px;
-          margin-bottom: 32px;
-          border-bottom: 1px solid var(--border);
-        }
-
-        .hero h1 {
-          margin: 0 0 12px;
-          font-size: clamp(1.75rem, 1.5rem + 1vw, 2.125rem);
-          font-weight: 700;
-          line-height: 1.25;
-          letter-spacing: -0.02em;
-          color: var(--accent);
-          text-wrap: balance;
-        }
-
-        .hero p {
-          margin: 0;
-          color: var(--text-secondary);
-          font-size: 1.0625rem;
-          line-height: 1.75;
-        }
-
-        .meta-strip {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 4px 18px;
-          margin-top: 14px;
-          font-family: var(--font-mono);
-          font-size: 0.875rem;
-          color: var(--text-secondary);
-        }
-
-        .nowrap { white-space: nowrap; }
-
-        .doc-section a { color: var(--accent-strong); }
-
-        /* Sections & headings */
-        section.doc-section {
-          margin-bottom: 52px;
-        }
-
-        h2 {
-          font-size: clamp(1.5rem, 1.375rem + 0.5vw, 1.625rem);
-          font-weight: 700;
-          line-height: 1.3;
-          margin: 0 0 16px;
-          letter-spacing: -0.015em;
-          color: var(--accent);
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .sec-badge {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-          font-family: var(--font-mono);
-          font-size: 1.25rem;
-          font-weight: 700;
-          line-height: 1;
-          color: var(--section-number);
-          font-variant-numeric: tabular-nums;
-        }
-
-        h3 {
-          font-size: 1.25rem;
-          font-weight: 650;
-          line-height: 1.38;
-          margin: 28px 0 10px;
-          color: var(--text);
-        }
-
-        p { margin: 0 0 14px; }
-
-        .content p, .content li { overflow-wrap: anywhere; }
-
-        ul {
-          margin: 8px 0 16px;
-          padding-left: 22px;
-        }
-
-        li { margin-bottom: 7px; }
-        li > ul { margin-top: 6px; margin-bottom: 6px; }
-
-        strong { color: var(--text); font-weight: 650; }
-
-        /* Inline code: subtle and airy */
-        code {
-          font-family: var(--font-mono);
-          font-size: 0.92em;
-          background: var(--bg-inline-code);
-          padding: 1px 5px;
-          border-radius: 4px;
-          color: var(--text);
-        }
-
-        /* Reserved keywords: calm single flat grid without 17 borders */
-        .chip-group {
-          display: grid;
-          grid-template-columns: repeat(6, minmax(0, 1fr));
-          gap: 8px 14px;
-          margin: 14px 0 20px;
-          padding: 14px 18px;
-          border-radius: var(--radius);
-          background: var(--bg-surface);
-        }
-
-        .chip {
-          font-family: var(--font-mono);
-          font-size: 1rem;
-          font-weight: 600;
-          color: var(--accent);
-        }
-
-        /* Callouts: left semantic bar only, no 4-sided box */
-        .callout {
-          padding: 14px 18px;
-          border-radius: 0 6px 6px 0;
-          background: var(--bg-callout);
-          border-left: 3px solid var(--accent);
-          margin: 20px 0;
-          font-size: 1.0625rem;
-        }
-
-        .callout.warn {
-          background: var(--bg-warn);
-          border-left-color: var(--warn);
-        }
-
-        .callout-title {
-          font-weight: 700;
-          font-size: 1rem;
-          margin-bottom: 6px;
-          color: var(--accent);
-        }
-
-        .callout.warn .callout-title { color: var(--warn); }
-
-        .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
-
-        /* Tables: editorial horizontal rules, no outer card frame */
-        .table-wrap {
-          overflow-x: auto;
-          margin: 16px 0 24px;
-          background:
-            linear-gradient(to right, var(--bg) 30%, transparent),
-            linear-gradient(to left, var(--bg) 30%, transparent),
-            radial-gradient(farthest-side at 0 50%, var(--table-scroll-edge), transparent),
-            radial-gradient(farthest-side at 100% 50%, var(--table-scroll-edge), transparent);
-          background-position: left center, right center, left center, right center;
-          background-repeat: no-repeat;
-          background-size: 24px 100%, 24px 100%, 14px 100%, 14px 100%;
-          background-attachment: local, local, scroll, scroll;
-        }
-
-        table {
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 1rem;
-        }
-
-        th, td {
-          padding: 11px 12px;
-          text-align: left;
-          border-bottom: 1px solid var(--border);
-          vertical-align: top;
-        }
-
-        th {
-          background: transparent;
-          border-top: 1px solid var(--border-strong);
-          border-bottom: 1.5px solid var(--border-strong);
-          font-weight: 650;
-          font-size: 0.9375rem;
-          color: var(--text);
-          white-space: nowrap;
-        }
-
-        th code,
-        td code {
-          background: transparent;
-          padding: 0;
-          font-size: 0.9375rem;
-          font-weight: 500;
-        }
-
-        th code {
-          font-weight: 650;
-        }
-
-        tr.highlight-row td {
-          background: var(--accent-soft);
-        }
-
-        .priority-pill {
-          display: inline-block;
-          font-family: var(--font-mono);
-          font-size: 0.9375rem;
-          font-weight: 600;
-          color: var(--text-secondary);
-          font-variant-numeric: tabular-nums;
-          white-space: nowrap;
-        }
-
-        tr.highlight-row .priority-pill {
-          background: var(--accent);
-          color: var(--accent-on-solid);
-          padding: 2px 8px;
-          border-radius: 4px;
-          font-weight: 700;
-        }
-
-        /* Code blocks: high-contrast visual anchor (TOML rhythm) */
-        .code-block {
-          margin: 20px 0 26px;
-          border-radius: var(--radius);
-          overflow: hidden;
-          background: var(--bg-code);
-          border: 1px solid var(--code-border);
-        }
-
-        .code-block pre {
-          margin: 0;
-          padding: 14px 18px;
-          overflow-x: auto;
-          font-family: var(--font-mono);
-          font-size: 1rem;
-          line-height: 1.72;
-          color: var(--code-text);
-        }
-
-        .code-block code {
-          background: none;
-          padding: 0;
-          color: inherit;
-          font-size: inherit;
-        }
-
-        /* Syntax highlight tokens */
-        .token-keyword { color: var(--token-keyword); font-weight: 600; }
-        .token-string { color: var(--token-string); }
-        .token-number { color: var(--token-number); }
-        .token-comment { color: var(--token-comment); font-style: italic; }
-        .token-result { color: var(--token-result); font-weight: 600; }
-        .token-operator { color: var(--token-operator); }
-        .token-function { color: var(--token-function); }
-        .token-pipe { color: var(--token-pipe); font-weight: 700; }
-
-        @media (min-width: 641px) {
-          p code, li code {
-            display: inline-block;
-            max-width: 100%;
-          }
-          #sec-2 > .table-wrap table th:nth-child(1),
-          #sec-2 > .table-wrap table td:nth-child(1) { width: 11%; }
-          #sec-2 > .table-wrap table th:nth-child(2),
-          #sec-2 > .table-wrap table td:nth-child(2) { width: 20%; }
-          #sec-2 > .table-wrap table th:nth-child(3),
-          #sec-2 > .table-wrap table td:nth-child(3) { width: 21%; }
-          #sec-2 > .table-wrap table th:nth-child(4),
-          #sec-2 > .table-wrap table td:nth-child(4) { width: 16%; }
-          #sec-2 > .table-wrap table th:nth-child(5),
-          #sec-2 > .table-wrap table td:nth-child(5) { width: 32%; }
-        }
-
-        /* Responsive */
-        @media (max-width: 980px) {
-          .menu-button { display: inline-flex; }
-          .sidebar {
-            background: var(--bg-panel);
-            border-right: 1px solid var(--border);
-            transform: translateX(-100%);
-            box-shadow: none;
-            visibility: hidden;
-            transition: transform 0.2s ease, visibility 0s linear 0.2s;
-            padding: 20px 16px 36px;
-          }
-          .sidebar.open {
-            transform: translateX(0);
-            box-shadow: var(--shadow-medium);
-            visibility: visible;
-            transition: transform 0.2s ease, visibility 0s linear 0s;
-          }
-          .sidebar-backdrop.open { display: block; }
-          .main {
-            margin-left: 0;
-            padding: 28px 24px 72px;
-          }
-          .search-input { width: 190px; }
-          .search-input:focus { width: 220px; }
-        }
-
-        @media (max-width: 768px) {
-          .topbar { padding: 0 12px; gap: 10px; }
-          .topbar-left { gap: 8px; flex-shrink: 0; }
-          .version-pill,
-          .top-nav { display: none; }
-          .mobile-doc-switch { display: flex; }
-          .topbar-right { flex: 1; min-width: 0; justify-content: flex-end; gap: 8px; }
-          .search-box { flex: 1; min-width: 0; max-width: 240px; }
-          .search-input,
-          .search-input:focus {
-            width: 100%;
-            font-size: max(1rem, 16px);
-          }
-          .search-result-panel {
-            position: fixed;
-            top: calc(var(--header-height) + 6px);
-            left: 12px;
-            right: 12px;
-            width: auto;
-            max-height: min(62vh, 392px);
-            padding: 8px;
-          }
-          .chip-group {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-          }
-          th, td {
-            padding: 9px 10px;
-            font-size: 0.9375rem;
-          }
-          .theme-button {
-            width: 36px;
-            padding: 0;
-            justify-content: center;
-            flex-shrink: 0;
-          }
-          #themeLabel {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            padding: 0;
-            margin: -1px;
-            overflow: hidden;
-            clip: rect(0, 0, 0, 0);
-            white-space: nowrap;
-            border: 0;
-          }
-        }
-
-        @media (max-width: 480px) {
-          .main { padding: 24px 16px 64px; }
-          .brand { font-size: 1rem; gap: 8px; }
-          .meta-strip {
-            display: grid;
-            grid-template-columns: repeat(2, max-content);
-            gap: 4px 20px;
-          }
-          .code-block pre { padding: 12px 14px; font-size: 0.9375rem; }
-        }
-
-        @media (max-width: 23em) {
-          .brand-name { display: none; }
-          .chip-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        }
+:root {
+  --bg: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-surface: #f7f5f1;
+  --bg-code: #111317;
+  --bg-inline-code: #f4f2ee;
+  --bg-callout: #faf7f2;
+  --bg-warn: #fdf6ee;
+  --border: #ebe6de;
+  --border-strong: #d8d0c4;
+  --control-border: #e5d2bc;
+  --control-border-hover: #cfa982;
+  --code-border: transparent;
+  --text: #1a202c;
+  --text-secondary: #4a5568;
+  --placeholder: #596577;
+  --toc-link: #374151;
+  --toc-sub-text: #596577;
+  --toc-num: #596577;
+  --section-number: #7d4a35;
+  --table-scroll-edge: rgba(26, 32, 44, 0.14);
+  --accent: #9c4221;
+  --accent-strong: #7b341e;
+  --accent-soft: rgba(156, 66, 33, 0.08);
+  --accent-on-solid: #ffffff;
+  --warn: #9a4708;
+  --code-text: #e6edf3;
+  --token-keyword: #ff8b6a;
+  --token-string: #9ecbff;
+  --token-number: #f2cc60;
+  --token-comment: #9ca6b3;
+  --token-result: #7ee787;
+  --token-operator: #d2a8ff;
+  --token-function: #79c0ff;
+  --token-pipe: #ffa657;
+  --shadow-header: 0 1px 3px rgba(0, 0, 0, 0.07), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-medium: 0 10px 28px rgba(20, 20, 20, 0.12);
+  --radius: 8px;
+  --sidebar-width: 268px;
+  --header-height: 60px;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+html[data-theme="dark"] {
+  --bg: #111317;
+  --bg-panel: #171a20;
+  --bg-surface: #181b21;
+  --bg-code: #07090c;
+  --bg-inline-code: #1e222a;
+  --bg-callout: #181b21;
+  --bg-warn: #1f1913;
+  --border: #242933;
+  --border-strong: #343b48;
+  --control-border: #323946;
+  --control-border-hover: #535d70;
+  --code-border: #2d3543;
+  --text: #e6e8ec;
+  --text-secondary: #9aa3b2;
+  --placeholder: #8c96a6;
+  --toc-link: #c5ccd8;
+  --toc-sub-text: #949eae;
+  --toc-num: #848e9e;
+  --section-number: #c98f76;
+  --table-scroll-edge: rgba(0, 0, 0, 0.45);
+  --accent: #e57a54;
+  --accent-strong: #f29d7a;
+  --accent-soft: rgba(229, 122, 84, 0.14);
+  --accent-on-solid: #111317;
+  --warn: #f2aa52;
+  --shadow-header: 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-medium: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-height) + 24px); }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 1.125rem;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Top bar */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--header-height);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-header);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  z-index: 40;
+  gap: 16px;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.menu-button {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  background: var(--bg-panel);
+  color: var(--text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.menu-button[aria-expanded="true"] {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1.125rem;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  background: var(--accent);
+  color: var(--accent-on-solid);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.version-pill {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--placeholder);
+  white-space: nowrap;
+}
+
+.top-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+}
+
+.top-nav-link {
+  padding: 5px 8px;
+  text-decoration: none;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  transition: color 0.14s, border-color 0.14s;
+  white-space: nowrap;
+}
+
+.top-nav-link:hover {
+  color: var(--text);
+}
+
+.top-nav-link.active {
+  color: var(--accent-strong);
+  border-bottom-color: var(--accent);
+  font-weight: 650;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-input {
+  width: 240px;
+  height: 36px;
+  padding: 0 12px 0 34px;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-family: var(--font-sans);
+  outline: none;
+  transition: border-color 0.15s, width 0.15s;
+}
+
+.search-input::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+
+.search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-input:hover {
+  border-color: var(--control-border-hover);
+}
+
+.search-input:focus {
+  border-color: var(--accent);
+  width: 280px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--placeholder);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-icon svg,
+.theme-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.search-result-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 360px;
+  max-height: 392px;
+  overflow-y: auto;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-medium);
+  display: none;
+  padding: 6px;
+  z-index: 50;
+}
+
+.search-highlight {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 650;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+
+.search-result-panel.open { display: block; }
+
+.search-item {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.5;
+  transition: background 0.12s;
+}
+
+.search-item:hover, .search-item.active {
+  background: var(--accent-soft);
+}
+
+.search-item-title {
+  font-weight: 600;
+  color: var(--text);
+  display: block;
+}
+
+.search-item-snippet {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  display: block;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-empty {
+  padding: 12px 10px;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.theme-button {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  background: var(--bg-panel);
+  color: var(--accent-strong);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+
+.theme-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-theme="dark"] .icon-moon { display: none; }
+html:not([data-theme="dark"]) .icon-sun { display: none; }
+
+.theme-button:hover {
+  border-color: var(--control-border-hover);
+}
+
+/* Layout: seamless single-canvas two-column layout */
+.layout {
+  display: flex;
+  padding-top: var(--header-height);
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 28px 16px 40px 24px;
+  z-index: 30;
+}
+
+.mobile-doc-switch {
+  display: none;
+  gap: 16px;
+  padding: 0 8px 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mobile-doc-link {
+  padding: 6px 2px;
+  text-decoration: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -11px;
+}
+
+.mobile-doc-link.active {
+  color: var(--accent-strong);
+  border-bottom-color: var(--accent);
+  font-weight: 700;
+}
+
+.sidebar-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--placeholder);
+  padding: 0 8px 10px;
+}
+
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.toc-link {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 8px;
+  border-left: 2px solid transparent;
+  text-decoration: none;
+  color: var(--toc-link);
+  font-size: 1rem;
+  font-weight: 450;
+  line-height: 1.45;
+  transition: color 0.12s, border-color 0.12s;
+}
+
+.toc-num {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--toc-num);
+  min-width: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.toc-sub {
+  list-style: none;
+  margin: 2px 0 8px 18px;
+  padding: 0 0 0 10px;
+  border-left: 1px solid var(--border);
+}
+
+.toc-sub .toc-link {
+  padding: 3.5px 6px;
+  border-left: 2px solid transparent;
+  margin-left: -11px;
+  padding-left: 15px;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--toc-sub-text);
+}
+
+.toc-link:hover,
+.toc-sub .toc-link:hover {
+  color: var(--accent);
+}
+
+.toc-link.active {
+  color: var(--accent-strong);
+  border-left-color: var(--accent);
+  font-weight: 700;
+}
+
+.toc-sub .toc-link.active {
+  color: var(--accent-strong);
+  border-left-color: var(--accent);
+  font-weight: 650;
+}
+
+.toc-link.active .toc-num { color: var(--accent-strong); }
+
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.38);
+  z-index: 25;
+}
+
+/* Main content: editorial measure */
+.main {
+  margin-left: var(--sidebar-width);
+  flex: 1;
+  min-width: 0;
+  padding: 36px 48px 96px;
+}
+
+.content {
+  max-width: 940px;
+  margin: 0 auto;
+}
+
+/* Document header: borderless direct entry */
+.hero {
+  padding: 0 0 24px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hero h1 {
+  margin: 0 0 12px;
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.125rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+  text-wrap: balance;
+}
+
+.hero p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  margin-top: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+nav.meta-strip { gap: 6px 18px; }
+
+.meta-strip a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border-strong);
+  padding-bottom: 1px;
+  transition: color 0.14s, border-color 0.14s;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-strip a:hover {
+  color: var(--accent-strong);
+  border-bottom-color: var(--accent);
+}
+
+.nowrap { white-space: nowrap; }
+
+.doc-section a { color: var(--accent-strong); }
+
+/* Sections & headings */
+section.doc-section {
+  margin-bottom: 52px;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 1.375rem + 0.5vw, 1.625rem);
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 16px;
+  letter-spacing: -0.015em;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+h2 code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: 0.96em;
+  font-weight: 700;
+}
+
+.sec-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--section-number);
+  font-variant-numeric: tabular-nums;
+}
+
+h3 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.38;
+  margin: 28px 0 10px;
+  color: var(--text);
+}
+
+p { margin: 0 0 14px; }
+
+.content p, .content li { overflow-wrap: anywhere; }
+
+ul {
+  margin: 8px 0 16px;
+  padding-left: 22px;
+}
+
+li { margin-bottom: 7px; }
+li > ul { margin-top: 6px; margin-bottom: 6px; }
+
+strong { color: var(--text); font-weight: 650; }
+
+/* Inline code: subtle and airy */
+code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  background: var(--bg-inline-code);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--text);
+}
+
+/* 保留字网格 */
+.chip-group {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 14px 0 20px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.chip {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* Callouts: left semantic bar only, no 4-sided box */
+.callout {
+  padding: 14px 18px;
+  border-radius: 0 6px 6px 0;
+  background: var(--bg-callout);
+  border-left: 3px solid var(--accent);
+  margin: 20px 0;
+  font-size: 1.0625rem;
+}
+
+.callout.warn {
+  background: var(--bg-warn);
+  border-left-color: var(--warn);
+}
+
+.callout-title {
+  font-weight: 700;
+  font-size: 1rem;
+  margin-bottom: 6px;
+  color: var(--accent);
+}
+
+.callout.warn .callout-title { color: var(--warn); }
+
+.callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* Tables: editorial horizontal rules, no outer card frame */
+.table-wrap {
+  overflow-x: auto;
+  margin: 16px 0 24px;
+  background:
+    linear-gradient(to right, var(--bg) 30%, transparent),
+    linear-gradient(to left, var(--bg) 30%, transparent),
+    radial-gradient(farthest-side at 0 50%, var(--table-scroll-edge), transparent),
+    radial-gradient(farthest-side at 100% 50%, var(--table-scroll-edge), transparent);
+  background-position: left center, right center, left center, right center;
+  background-repeat: no-repeat;
+  background-size: 24px 100%, 24px 100%, 14px 100%, 14px 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+th, td {
+  padding: 11px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+th {
+  background: transparent;
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1.5px solid var(--border-strong);
+  font-weight: 650;
+  font-size: 0.9375rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+th code,
+td code {
+  background: transparent;
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+th code {
+  font-weight: 650;
+}
+
+.standard td:nth-child(1) code {
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.standard td:nth-child(2) {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.standard td:nth-child(3) {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.standard td:nth-child(2) code,
+.standard td:nth-child(3) code {
+  color: inherit;
+  font-weight: 500;
+}
+
+.standard td:nth-child(4) { min-width: 14.375rem; }
+
+tr.highlight-row td {
+  background: var(--accent-soft);
+}
+
+.priority-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+tr.highlight-row .priority-pill {
+  background: var(--accent);
+  color: var(--accent-on-solid);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+/* Code blocks: high-contrast visual anchor (TOML rhythm) */
+.code-block {
+  margin: 20px 0 26px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-code);
+  border: 1px solid var(--code-border);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 14px 18px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  line-height: 1.72;
+  color: var(--code-text);
+}
+
+.code-block code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* Syntax highlight tokens */
+.token-keyword { color: var(--token-keyword); font-weight: 600; }
+.token-string { color: var(--token-string); }
+.token-number { color: var(--token-number); }
+.token-comment { color: var(--token-comment); font-style: italic; }
+.token-result { color: var(--token-result); font-weight: 600; }
+.token-operator { color: var(--token-operator); }
+.token-function { color: var(--token-function); }
+.token-pipe { color: var(--token-pipe); font-weight: 700; }
+
+@media (min-width: 641px) {
+  p code, li code {
+    display: inline-block;
+    max-width: 100%;
+  }
+  .standard table th:nth-child(1), .standard table td:nth-child(1) { width: 38%; }
+  .standard table th:nth-child(2), .standard table td:nth-child(2) { width: 8%; }
+  .standard table th:nth-child(3), .standard table td:nth-child(3) { width: 15%; }
+  .standard table th:nth-child(4), .standard table td:nth-child(4) { width: 39%; }
+  #sec-2 > .table-wrap table th:nth-child(1),
+  #sec-2 > .table-wrap table td:nth-child(1) { width: 11%; }
+  #sec-2 > .table-wrap table th:nth-child(2),
+  #sec-2 > .table-wrap table td:nth-child(2) { width: 20%; }
+  #sec-2 > .table-wrap table th:nth-child(3),
+  #sec-2 > .table-wrap table td:nth-child(3) { width: 21%; }
+  #sec-2 > .table-wrap table th:nth-child(4),
+  #sec-2 > .table-wrap table td:nth-child(4) { width: 16%; }
+  #sec-2 > .table-wrap table th:nth-child(5),
+  #sec-2 > .table-wrap table td:nth-child(5) { width: 32%; }
+}
+
+/* Responsive */
+@media (max-width: 980px) {
+  .menu-button { display: inline-flex; }
+  .sidebar {
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    transform: translateX(-100%);
+    box-shadow: none;
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+    padding: 20px 16px 36px;
+  }
+  .sidebar.open {
+    transform: translateX(0);
+    box-shadow: var(--shadow-medium);
+    visibility: visible;
+    transition: transform 0.2s ease, visibility 0s linear 0s;
+  }
+  .sidebar-backdrop.open { display: block; }
+  .main {
+    margin-left: 0;
+    padding: 28px 24px 72px;
+  }
+  .search-input { width: 190px; }
+  .search-input:focus { width: 220px; }
+}
+
+@media (max-width: 768px) {
+  .topbar { padding: 0 12px; gap: 10px; }
+  .topbar-left { gap: 8px; flex-shrink: 0; }
+  .version-pill,
+  .top-nav { display: none; }
+  .mobile-doc-switch { display: flex; }
+  .topbar-right { flex: 1; min-width: 0; justify-content: flex-end; gap: 8px; }
+  .search-box { flex: 1; min-width: 0; max-width: 240px; }
+  .search-input,
+  .search-input:focus {
+    width: 100%;
+    font-size: max(1rem, 16px);
+  }
+  .search-result-panel {
+    position: fixed;
+    top: calc(var(--header-height) + 6px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: min(62vh, 392px);
+    padding: 8px;
+  }
+  .chip-group {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  th, td {
+    padding: 9px 10px;
+    font-size: 0.9375rem;
+  }
+  .theme-button {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  #themeLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .main { padding: 24px 16px 64px; }
+  .brand { font-size: 1rem; gap: 8px; }
+  .syntax .meta-strip {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 4px 20px;
+  }
+  .code-block pre { padding: 12px 14px; font-size: 0.9375rem; }
+}
+
+@media (max-width: 23em) {
+  .brand-name { display: none; }
+  .chip-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
     </style>
 </head>
-<body>
+<body class="syntax">
 <header class="topbar">
     <div class="topbar-left">
         <button aria-label="打开目录" class="menu-button" id="menuButton" type="button">☰</button>
@@ -916,645 +971,347 @@
         </nav>
         <div class="sidebar-label">目录</div>
         <ul class="toc-list" id="tocList">
-            <li>
-                <a class="toc-link" href="#sec-1"><span class="toc-num">01</span><span>词法规则</span></a>
-                <ul class="toc-sub">
-                    <li><a class="toc-link" href="#sec-1-1">文件、编码、空白与分号</a></li>
-                    <li><a class="toc-link" href="#sec-1-2">注释与标识符</a></li>
-                    <li><a class="toc-link" href="#sec-1-3">保留字</a></li>
-                </ul>
-            </li>
-            <li>
-                <a class="toc-link" href="#sec-2"><span class="toc-num">02</span><span>数据类型与字面量</span></a>
-                <ul class="toc-sub">
-                    <li><a class="toc-link" href="#sec-2-1">整数与浮点数</a></li>
-                    <li><a class="toc-link" href="#sec-2-2">字符串与转义</a></li>
-                    <li><a class="toc-link" href="#sec-2-3">列表、映射与范围</a></li>
-                </ul>
-            </li>
-            <li>
-                <a class="toc-link" href="#sec-3"><span class="toc-num">03</span><span>运算符与优先级</span></a>
-                <ul class="toc-sub">
-                    <li><a class="toc-link" href="#sec-3-1">优先级总表</a></li>
-                    <li><a class="toc-link" href="#sec-3-2">管道运算符 |&gt; 与 $</a></li>
-                    <li><a class="toc-link" href="#sec-3-3">数值与逻辑规则</a></li>
-                    <li><a class="toc-link" href="#sec-3-4">成员判断 in</a></li>
-                    <li><a class="toc-link" href="#sec-3-5">条件表达式 ? :</a></li>
-                    <li><a class="toc-link" href="#sec-3-6">空值合并运算符 ??</a></li>
-                </ul>
-            </li>
-            <li>
-                <a class="toc-link" href="#sec-4"><span class="toc-num">04</span><span>变量、赋值与容器访问</span></a>
-            </li>
-            <li>
-                <a class="toc-link" href="#sec-5"><span class="toc-num">05</span><span>代码块与控制流</span></a>
-                <ul class="toc-sub">
-                    <li><a class="toc-link" href="#sec-5-1">条件 if / else</a></li>
-                    <li><a class="toc-link" href="#sec-5-2">循环 while 与 for</a></li>
-                </ul>
-            </li>
-            <li>
-                <a class="toc-link" href="#sec-6"><span class="toc-num">06</span><span>函数与调用</span></a>
-            </li>
-            <li>
-                <a class="toc-link" href="#sec-7"><span class="toc-num">07</span><span>作用域与闭包</span></a>
-            </li>
-            <li>
-                <a class="toc-link" href="#sec-8"><span class="toc-num">08</span><span>模块导入与导出</span></a>
-            </li>
-            <li>
-                <a class="toc-link" href="#sec-9"><span class="toc-num">09</span><span>错误类别与运行限制</span></a>
-            </li>
-            <li>
-                <a class="toc-link" href="#sec-10"><span class="toc-num">10</span><span>简明语法总览（EBNF）</span></a>
-            </li>
+<li><a class="toc-link" href="#sec-1"><span class="toc-num">01</span><span>词法规则</span></a>
+<ul class="toc-sub">
+<li><a class="toc-link" href="#sec-1-1">文件、编码、空白与分号</a></li>
+<li><a class="toc-link" href="#sec-1-2">注释与标识符</a></li>
+<li><a class="toc-link" href="#sec-1-3">保留字</a></li>
+</ul>
+</li>
+<li><a class="toc-link" href="#sec-2"><span class="toc-num">02</span><span>数据类型与字面量</span></a>
+<ul class="toc-sub">
+<li><a class="toc-link" href="#sec-2-1">整数与浮点数</a></li>
+<li><a class="toc-link" href="#sec-2-2">字符串与转义</a></li>
+<li><a class="toc-link" href="#sec-2-3">列表、映射与范围</a></li>
+</ul>
+</li>
+<li><a class="toc-link" href="#sec-3"><span class="toc-num">03</span><span>运算符与优先级</span></a>
+<ul class="toc-sub">
+<li><a class="toc-link" href="#sec-3-1">优先级总表</a></li>
+<li><a class="toc-link" href="#sec-3-2">管道运算符 |&gt; 与 $</a></li>
+<li><a class="toc-link" href="#sec-3-3">数值与逻辑规则</a></li>
+<li><a class="toc-link" href="#sec-3-4">成员判断 in</a></li>
+<li><a class="toc-link" href="#sec-3-5">条件表达式 ? :</a></li>
+<li><a class="toc-link" href="#sec-3-6">空值合并运算符 ??</a></li>
+</ul>
+</li>
+<li><a class="toc-link" href="#sec-4"><span class="toc-num">04</span><span>变量、赋值与容器访问</span></a>
+</li>
+<li><a class="toc-link" href="#sec-5"><span class="toc-num">05</span><span>代码块与控制流</span></a>
+<ul class="toc-sub">
+<li><a class="toc-link" href="#sec-5-1">条件 if / else</a></li>
+<li><a class="toc-link" href="#sec-5-2">循环 while 与 for</a></li>
+</ul>
+</li>
+<li><a class="toc-link" href="#sec-6"><span class="toc-num">06</span><span>函数与调用</span></a>
+</li>
+<li><a class="toc-link" href="#sec-7"><span class="toc-num">07</span><span>作用域与闭包</span></a>
+</li>
+<li><a class="toc-link" href="#sec-8"><span class="toc-num">08</span><span>模块导入与导出</span></a>
+</li>
+<li><a class="toc-link" href="#sec-9"><span class="toc-num">09</span><span>错误类别与运行限制</span></a>
+</li>
+<li><a class="toc-link" href="#sec-10"><span class="toc-num">10</span><span>简明语法总览（EBNF）</span></a>
+</li>
         </ul>
     </aside>
-
     <main class="main" id="top">
         <article class="content">
             <header class="hero">
-                <h1>oime-script 脚本语法参考</h1>
-                <p>
-                    本文适用于 oime-script 0.0.1-alpha.0。脚本自上而下执行。用 <code>Engine::new().eval(...)</code> 运行示例，<code class="nowrap"># =&gt;</code> 标出顶层返回值。
-                </p>
-                <div class="meta-strip">
-                    <span>.ime 源文件</span>
-                    <span>10 种值类型</span>
-                    <span>15 个保留字</span>
-                    <span>11 级优先级</span>
-                </div>
+<h1>oime-script 脚本语法参考</h1>
+<p>本文适用于 oime-script 0.0.1-alpha.0。脚本自上而下执行。用 <code>Engine::new().eval(...)</code> 运行示例，<code class="nowrap"># =&gt;</code> 标出顶层返回值。</p>
+<div class="meta-strip"><span>.ime 源文件</span><span>10 种值类型</span><span>15 个保留字</span><span>11 级优先级</span></div>
             </header>
+<section class="doc-section" id="sec-1">
+<h2><span class="sec-badge">01</span> <span>词法规则</span></h2>
 
-            <!-- Section 1 -->
-            <section class="doc-section" id="sec-1">
-                <h2><span class="sec-badge">01</span> 词法规则</h2>
-
-                <h3 id="sec-1-1">1.1 文件、编码、空白与分号</h3>
-                <ul>
-                    <li>项目约定脚本文件使用 <code>.ime</code> 扩展名，例如 <code>report.ime</code>。引擎接收 UTF-8 源码字符串，宿主可用 <code>compile_with_name</code> 指定诊断中显示的文件名。</li>
-                    <li>空格、制表符（<code>\t</code>）及换行（<code>\n</code> 或 <code>\r\n</code>）可分隔词元。表达式可在词元之间换行，块由花括号划定。</li>
-                    <li>除本身以 <code>{ ... }</code> 结尾的块语句（<code>fn</code>、<code>export fn</code>、<code>if / else</code>、<code>while</code>、<code>for</code>）外，<strong>每条语句必须以分号 <code>;</code> 结尾</strong>（含代码块与脚本的最后一条语句）。</li>
-                    <li>表达式单独成句时，忽略外层分组括号后必须是函数调用。调用语句会丢弃返回值，如 <code>(length('茶'));</code>。<code>1;</code>、<code>f() + 1;</code> 和 <code>x |&gt; f($);</code> 都会报语法错误。</li>
-                    <li>多余的空分号 <code>;</code> 会被忽略；列表、实参、形参和映射均允许末尾尾随逗号。</li>
-                </ul>
-
-                <h3 id="sec-1-2">1.2 注释与标识符</h3>
-                <ul>
-                    <li><strong>注释</strong>：<code>#</code> 从当前位置起注释到行尾，没有多行块注释；字符串字面量内的 <code>#</code> 视为普通字符。</li>
-                    <li><strong>标识符</strong>：区分大小写。首字符为 <code>_</code> 或任意 Unicode 字母（<code>char::is_alphabetic</code>），后续字符可为 <code>_</code>、Unicode 字母或数字（<code>char::is_alphanumeric</code>）。合法示例：<code>count</code>、<code>_cache</code>、<code>row2</code>、<code>总分</code>、<code>用户名</code>、<code>and</code>、<code>or</code>、<code>not</code>。</li>
-                </ul>
-
-                <div class="code-block">
-            <pre><code class="lang-oime"># 整行注释
+<h3 id="sec-1-1">1.1 文件、编码、空白与分号</h3>
+<ul>
+<li>项目约定脚本文件使用 <code>.ime</code> 扩展名，例如 <code>report.ime</code>。引擎接收 UTF-8 源码字符串，宿主可用 <code>compile_with_name</code> 指定诊断中显示的文件名。</li>
+<li>空格、制表符（<code>\t</code>）及换行（<code>\n</code> 或 <code>\r\n</code>）可分隔词元。表达式可在词元之间换行，块由花括号划定。</li>
+<li>除本身以 <code>{ ... }</code> 结尾的块语句（<code>fn name(...) { ... }</code>、<code>export fn name(...) { ... }</code>、<code>if (...) { ... } [else ...]</code>、<code>while (...) { ... }</code>、<code>for (...) { ... }</code>）外，<strong>每条语句必须以分号 <code>;</code> 结尾</strong>（包括代码块与脚本的最后一条语句）。</li>
+<li>表达式单独成句时，忽略外层分组括号后必须是函数调用。调用语句会丢弃返回值，如 <code>(length('茶'));</code>。<code>1;</code>、<code>f() + 1;</code> 和 <code>x |&gt; f($);</code> 都会报语法错误。</li>
+<li>多余的空分号 <code>;</code> 会被自动忽略；列表元素、调用实参、函数形参和映射条目均允许末尾尾随逗号。</li>
+</ul>
+<h3 id="sec-1-2">1.2 注释与标识符</h3>
+<ul>
+<li><strong>注释</strong>：<code>#</code> 从当前位置起注释到行尾，没有多行块注释。字符串字面量内的 <code>#</code> 视为普通字符。</li>
+<li><strong>标识符</strong>：区分大小写。首字符为 <code>_</code> 或任意 Unicode 字母（<code>char::is_alphabetic</code>），后续字符可为 <code>_</code>、Unicode 字母或数字（<code>char::is_alphanumeric</code>）。合法示例：<code>count</code>、<code>_cache</code>、<code>row2</code>、<code>总分</code>、<code>用户名</code>、<code>and</code>、<code>or</code>、<code>not</code>。</li>
+</ul>
+<div class="code-block"><pre><code class="lang-oime"># 整行注释
 x = 1
   + 2;  # 可自由跨行，以分号结尾
-return x;  # =&gt; 3</code></pre>
-                </div>
+return x;  # =&gt; 3</code></pre></div><h3 id="sec-1-3">1.3 保留字</h3>
+<p><strong>15 个保留字</strong>不可用作标识符或无引号映射键。</p>
+<div class="chip-group"><span class="chip">null</span><span class="chip">true</span><span class="chip">false</span><span class="chip">fn</span><span class="chip">if</span><span class="chip">else</span><span class="chip">while</span><span class="chip">for</span><span class="chip">in</span><span class="chip">break</span><span class="chip">continue</span><span class="chip">return</span><span class="chip">export</span><span class="chip">import</span><span class="chip">as</span></div>
+<ul>
+<li><code>import name as alias;</code> 中的 <code>as</code> 引出模块别名。</li>
+<li><code>in</code> 在 <code>for (x in item_list)</code> 中引出可迭代值，在表达式 <code>x in item_list</code> 中判断成员关系。</li>
+<li>不支持 <code>|x| { ... }</code> 竖线函数语法（词法阶段会直接提示改用 <code>fn name(...)</code> 或 <code>(...) =&gt; ...</code>）。</li>
+</ul>
+</section>
+<section class="doc-section" id="sec-2">
+<h2><span class="sec-badge">02</span> <span>数据类型与字面量</span></h2>
+<p>脚本共有 10 种运行时类型（按 <code>type(value)</code> 返回值）：</p>
+<div class="table-wrap"><table><thead><tr><th><code>type(v)</code></th><th>字面量 / 来源</th><th><code>to_string(v)</code> 输出</th><th>真值</th><th>相等性（<code>==</code>）规则</th></tr></thead><tbody>
+<tr><td><code>Null</code></td><td><code>null</code></td><td><code>'null'</code></td><td><strong>假</strong></td><td>仅与 <code>null</code> 相等</td></tr>
+<tr><td><code>Bool</code></td><td><code>true</code>、<code>false</code></td><td><code>'true'</code> / <code>'false'</code></td><td><code>false</code> 为<strong>假</strong>，<code>true</code> 为<strong>真</strong></td><td>布尔值相等</td></tr>
+<tr><td><code>Int</code></td><td><code>42</code>、<code>-7</code></td><td>十进制文本</td><td>真（含 <code>0</code>）</td><td>数值相等（可与 <code>Float</code> 精确比较）</td></tr>
+<tr><td><code>Float</code></td><td><code>0.5</code>、<code>-3.14</code></td><td>浮点文本</td><td>真（含 <code>0.0</code>）</td><td>数值相等（可与 <code>Int</code> 精确比较）</td></tr>
+<tr><td><code>String</code></td><td><code>'你好'</code>、<code>"ok"</code></td><td>原文不变</td><td>真（含 <code>''</code>）</td><td>UTF-8 内容相等</td></tr>
+<tr><td><code>List</code></td><td><code>[]</code>、<code>[1, 'a']</code></td><td><code>'&lt;list of N&gt;'</code></td><td>真（含 <code>[]</code>）</td><td>长度相同且对应元素递归相等</td></tr>
+<tr><td><code>Map</code></td><td><code>{}</code>、<code>{a: 1, 'k-1': 2}</code></td><td><code>'&lt;map of N&gt;'</code></td><td>真（含 <code>{}</code>）</td><td>键集合相同且对应值递归相等</td></tr>
+<tr><td><code>Range</code></td><td><code>1..4</code>、<code>4..=1</code></td><td><code>'1..4'</code> / <code>'4..=1'</code></td><td>真</td><td>起点、终点、是否闭区间均相同</td></tr>
+<tr><td><code>Module</code></td><td><code>import math;</code> 后的 <code>math</code></td><td><code>'&lt;module NAME&gt;'</code></td><td>真</td><td>指向同一模块对象时相等</td></tr>
+<tr><td><code>Function</code></td><td><code>fn</code>、箭头函数、内置/宿主函数</td><td><code>'&lt;function ...&gt;'</code> / <code>'&lt;builtin ...&gt;'</code> / <code>'&lt;native ...&gt;'</code></td><td>真</td><td>指向同一函数对象时相等</td></tr>
+</tbody></table>
+</div>
+<h3 id="sec-2-1">2.1 整数与浮点数</h3>
+<ul>
+<li><strong>整数（<code>Int</code>）</strong>：有符号 64 位整数，字面量使用 ASCII 十进制数字，范围 <code>-9223372036854775808</code>（<code>i64::MIN</code>）至 <code>9223372036854775807</code>（<code>i64::MAX</code>）。
+<ul>
+<li>仅支持纯十进制数字（如 <code>0</code>、<code>42</code>、<code>-7</code>），不支持前导零（如 <code>00</code>、<code>07</code>）、下划线分组符（如 <code>1_000</code>）、进制前缀（如 <code>0x</code>、<code>0b</code>、<code>0o</code>）以及紧邻字母后缀。</li>
+</ul>
+</li>
+<li><strong>浮点数（<code>Float</code>）</strong>：有限 64 位 IEEE 754 浮点数（禁止 <code>NaN</code> 与 <code>±Infinity</code>）。
+<ul>
+<li>小数点两侧都要有十进制数字，例如 <code>0.5</code>、<code>3.14</code>。负数可用前缀 <code>-</code> 写成 <code>-3.14</code>。数值前只接受负号，<code>+1</code> 和 <code>+1.4</code> 都会产生语法错误。</li>
+<li>不支持整数部分前导零（如 <code>00.5</code>、<code>01.4</code>）、下划线分组符（如 <code>1.2_3</code>）、科学计数法（如 <code>2e3</code>、<code>1.2E-2</code>）及类型/字母后缀（如 <code>1.4f</code>）。超出有限范围的字面量产生语法错误。</li>
+<li><code>to_string</code> 保留整数值浮点数的 <code>.0</code>，例如 <code>to_string(4 / 2)</code> 为 <code>'2.0'</code>。正负浮点零都显示为 <code>'0.0'</code>。</li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-2-2">2.2 字符串与转义</h3>
+<ul>
+<li>支持单引号 <code>'...'</code> 和双引号 <code>"..."</code>，两者转义规则完全相同，字面量不能跨物理行。</li>
+<li>字符串不支持 <code>{var}</code> 插值，拼接动态文本请使用 <code>+</code> 和 <code>to_string(...)</code>。</li>
+</ul>
+<div class="table-wrap"><table><thead><tr><th>转义序列</th><th>含义</th><th>转义序列</th><th>含义</th></tr></thead><tbody>
+<tr><td><code>\\</code></td><td>反斜杠 <code>\</code></td><td><code>\n</code></td><td>换行符（U+000A）</td></tr>
+<tr><td><code>\'</code></td><td>单引号 <code>'</code></td><td><code>\r</code></td><td>回车符（U+000D）</td></tr>
+<tr><td><code>\"</code></td><td>双引号 <code>"</code></td><td><code>\t</code></td><td>制表符（U+0009）</td></tr>
+<tr><td><code>\u{H...}</code></td><td>1～6 位十六进制数表示的有效 Unicode 标量值（如 <code>\u{1F980}</code> 得 <code>'🦀'</code>）</td><td><code>\0</code></td><td>空字符（U+0000）</td></tr>
+</tbody></table>
+</div><div class="code-block"><pre><code class="lang-oime">图标 = &#39;\u{1F980}&#39;;
+消息 = &#39;共 &#39; + to_string(3) + &#39; 项&#39;;
+return [图标, 消息, length(&#39;e\u{301}&#39;)];  # =&gt; [&#39;🦀&#39;, &#39;共 3 项&#39;, 2]</code></pre></div><h3 id="sec-2-3">2.3 列表、映射与范围</h3>
+<ul>
+<li><strong>列表（<code>List</code>）</strong>：<code>[expression, ...]</code>，元素类型可混合。</li>
+<li><strong>映射（<code>Map</code>）</strong>：<code>{key: value, ...}</code>，键必须是字符串：
+<ul>
+<li>普通标识符可直接作键（<code>{name: '林'}</code>）；</li>
+<li>保留字或含连字符/空格等字符的键须加引号（<code>{'user-id': 7, 'if': 1}</code>）；</li>
+<li>同一字面量中不允许重复键，<code>{a: 1, "a": 2}</code> 也会报语法错误；</li>
+<li>迭代映射时按键的字典序排列。</li>
+</ul>
+</li>
+<li><strong>范围（<code>Range</code>）</strong>：<code>start..end</code>（左闭右开，不含 <code>end</code>）或 <code>start..=end</code>（闭区间，含 <code>end</code>）。两端必须为 <code>Int</code>，支持升序与降序，惰性按需迭代。未加括号连续使用范围运算符时，编译器在第二个范围运算符处报语法错误，包括混用 <code>..</code> 和 <code>..=</code>，如 <code>1..3..=5</code>。</li>
+</ul>
+</section>
+<section class="doc-section" id="sec-3">
+<h2><span class="sec-badge">03</span> <span>运算符与优先级</span></h2>
 
-                <h3 id="sec-1-3">1.3 保留字</h3>
-                <p><strong>15 个保留字</strong>不可用作标识符或无引号映射键：</p>
-                <div class="chip-group">
-                    <span class="chip">null</span><span class="chip">true</span><span class="chip">false</span>
-                    <span class="chip">fn</span><span class="chip">if</span><span class="chip">else</span>
-                    <span class="chip">while</span><span class="chip">for</span><span class="chip">in</span>
-                    <span class="chip">break</span><span class="chip">continue</span><span class="chip">return</span>
-                    <span class="chip">export</span><span class="chip">import</span><span class="chip">as</span>
-                </div>
-                <ul>
-                    <li><code>import name as alias;</code> 中的 <code>as</code> 引出模块别名。</li>
-                    <li><code>in</code> 在 <code>for (x in item_list)</code> 中引出可迭代值，在表达式 <code>x in item_list</code> 中判断成员关系。</li>
-                    <li>不支持 <code>|x| { ... }</code> 竖线函数语法（单独出现的 <code>|</code> 在词法阶段直接提示改用 <code>fn name(...)</code> 或 <code>(...) =&gt; ...</code>）。</li>
-                    <li><code>$</code> 是管道占位符词元，不是标识符字符。</li>
-                </ul>
-            </section>
+<h3 id="sec-3-1">3.1 优先级总表（从高到低）</h3>
+<p>所有比较运算符（含 <code>in</code>）优先级相同。连续使用多个比较运算符或多个范围运算符时，必须用括号分组。其他同级二元运算符从左向右结合，条件表达式从右向左结合。</p>
+<div class="table-wrap"><table><thead><tr><th>优先级</th><th>运算符 / 语法</th><th>类别</th><th>说明</th></tr></thead><tbody>
+<tr><td><span class="priority-pill">11 最高</span></td><td><code>f(...)</code>、<code>x[i]</code>、<code>x.key</code></td><td>后缀</td><td>函数调用、取下标、取字段</td></tr>
+<tr><td><span class="priority-pill">10</span></td><td><code>-x</code>、<code>!x</code></td><td>前缀</td><td><code>-</code> 取负，对最小的 <code>Int</code> 取负会溢出。<code>!</code> 对真值取反，返回 <code>Bool</code></td></tr>
+<tr><td><span class="priority-pill">9</span></td><td><code>*</code>、<code>/</code>、<code>%</code></td><td>二元</td><td>乘、除、取余</td></tr>
+<tr><td><span class="priority-pill">8</span></td><td><code>+</code>、<code>-</code></td><td>二元</td><td>数值加减；<code>+</code> 还可拼接两个 <code>String</code> 或两个 <code>List</code></td></tr>
+<tr><td><span class="priority-pill">7</span></td><td><code>..</code>、<code>..=</code></td><td>二元</td><td>构造整数范围</td></tr>
+<tr><td><span class="priority-pill">6</span></td><td><code>==</code>、<code>!=</code>、<code>&lt;</code>、<code>&lt;=</code>、<code>&gt;</code>、<code>&gt;=</code>、<code>in</code></td><td>二元</td><td>相等与不等比较、数值大小比较、<code>String</code> 字典序比较和 <a href="#sec-3-4"><code>in</code> 成员判断</a></td></tr>
+<tr><td><span class="priority-pill">5</span></td><td><code>&amp;&amp;</code></td><td>二元（短路）</td><td>左值为假直接返回左值，否则求值并返回右值</td></tr>
+<tr><td><span class="priority-pill">4</span></td><td><code>||</code></td><td>二元（短路）</td><td>左值为真直接返回左值，否则求值并返回右值</td></tr>
+<tr><td><span class="priority-pill">3</span></td><td><a href="#sec-3-6"><code>??</code></a></td><td>二元（短路）</td><td>左值为 <code>null</code> 时求值并返回右值，否则返回左值</td></tr>
+<tr><td><span class="priority-pill">2</span></td><td><a href="#sec-3-5"><code>condition ? a : b</code></a></td><td>三元（条件）</td><td>条件为真时只求值 <code>a</code>，否则只求值 <code>b</code></td></tr>
+<tr class="highlight-row"><td><span class="priority-pill">1 最低</span></td><td><code>|&gt;</code></td><td>管道</td><td>将左值绑定到占位符 <code>$</code> 后求值右侧表达式</td></tr>
+</tbody></table>
+</div>
+<p><code>!</code> 和一元 <code>-</code> 的优先级相同，连续的前缀运算符从右向左结合。调用、下标和字段访问优先，例如 <code>!f()</code> 等价于 <code>!(f())</code>。<code>!a == b</code> 等价于 <code>(!a) == b</code>。要对比较结果取反，写作 <code>!(a == b)</code>。</p>
+<div class="code-block"><pre><code class="lang-oime">return [!0 == 1, !(0 == 1)];  # =&gt; [false, true]</code></pre></div><h3 id="sec-3-2">3.2 管道运算符 <code>|&gt;</code> 与显式占位符 <code>$</code></h3>
+<p>管道从左向右结合，<code>|&gt;</code> 的两个字符必须连写。<code>left |&gt; right</code> 先对 <code>left</code> 求值一次，把结果绑定到本级的占位符 <code>$</code>，再求值右侧表达式 <code>right</code>。</p>
+<ul>
+<li><strong>管道不能独立成句</strong>，即使最后一级是函数调用。将 <code>x |&gt; f($);</code> 写成 <code>f(x);</code>，将 <code>x |&gt; g($) |&gt; f($);</code> 写成 <code>f(x |&gt; g($));</code>。需要保留管道结果时用赋值或 <code>return</code>。</li>
+<li><code>|&gt;</code> 的<strong>优先级最低</strong>。每段都可以使用算术、比较、逻辑运算、空值合并和条件表达式，如 <code>raw || '默认' |&gt; $ + '!'</code>、<code>n |&gt; $ &lt; 0 ? -$ : $ |&gt; to_string($)</code>。需要把整条管道放进更大表达式（如 <code>!(...)</code> 或 <code>(...) == (...)</code>）时加圆括号。</li>
+<li><strong>单次求值、可多次引用</strong>：<code>left</code> 只求值一次，同一级右侧可以出现多个 <code>$</code>（如 <code>item_list |&gt; {first: $[0], count: length($)}</code>）。<code>$</code> 始终代表单个值，不自动拆包，也不会绕过函数实参数量检查。</li>
+<li><strong>嵌套管道</strong>中，内层管道右侧的 <code>$</code> 指向内层输入，退出内层后 <code>$</code> 仍指向外层输入。例如 <code>10 |&gt; $ + (2 |&gt; $ * 3) + $</code> 得到 <code>26</code>，<code>10 |&gt; ($ |&gt; $ * 2)</code> 得到 <code>20</code>。需要在内层同时使用两级输入时，建议先把外层输入赋给变量。</li>
+</ul>
+<div class="callout warn"><div class="callout-title">管道编译期静态校验</div>
+<ul>
+<li>每一级右侧必须至少引用一次属于本级的 <code>$</code>，函数调用不会自动补入首参。<code>item_list |&gt; length</code>、<code>item_list |&gt; list.take(2)</code> 和 <code>1 |&gt; (2 |&gt; $ + 1)</code> 均报语法错误。</li>
+<li><code>$</code> 只能出现在 <code>|&gt;</code> 右侧，且<strong>不能跨越函数体边界</strong>（箭头函数体内部不能引用外层管道的 <code>$</code>，但可在内部再写自己的 <code>|&gt;</code>）。</li>
+<li><code>$</code> 不是标识符，不能用作变量名、形参名、循环变量、导入别名或赋值左值（字符串字面量内的 <code>$</code> 仍是普通字符）。</li>
+</ul>
+</div>
+<div class="code-block"><pre><code class="lang-oime">fn subtract(left, right) { return left - right; }
 
-            <!-- Section 2 -->
-            <section class="doc-section" id="sec-2">
-                <h2><span class="sec-badge">02</span> 数据类型与字面量</h2>
-                <p>脚本共有 10 种运行时类型（按全局函数 <code>type(value)</code> 返回的类型名）：</p>
-
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                        <tr>
-                            <th><code>type(v)</code></th>
-                            <th>字面量 / 来源</th>
-                            <th><code>to_string(v)</code> 输出</th>
-                            <th>真值</th>
-                            <th>相等性（<code>==</code>）规则</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr>
-                            <td><code>Null</code></td>
-                            <td><code>null</code></td>
-                            <td><code>'null'</code></td>
-                            <td><strong>假</strong></td>
-                            <td>仅与 <code>null</code> 相等</td>
-                        </tr>
-                        <tr>
-                            <td><code>Bool</code></td>
-                            <td><code>true</code>、<code>false</code></td>
-                            <td><code>'true'</code> / <code>'false'</code></td>
-                            <td><code>false</code> 为<strong>假</strong>，<code>true</code> 为<strong>真</strong></td>
-                            <td>布尔值相等</td>
-                        </tr>
-                        <tr>
-                            <td><code>Int</code></td>
-                            <td><code>42</code>、<code>-7</code></td>
-                            <td>十进制文本</td>
-                            <td>真（含 <code>0</code>）</td>
-                            <td>数值相等（可与 <code>Float</code> 精确比较）</td>
-                        </tr>
-                        <tr>
-                            <td><code>Float</code></td>
-                            <td><code>0.5</code>、<code>-3.14</code></td>
-                            <td>浮点文本</td>
-                            <td>真（含 <code>0.0</code>）</td>
-                            <td>数值相等（可与 <code>Int</code> 精确比较）</td>
-                        </tr>
-                        <tr>
-                            <td><code>String</code></td>
-                            <td><code>'你好'</code>、<code>"ok"</code></td>
-                            <td>原文不变</td>
-                            <td>真（含 <code>''</code>）</td>
-                            <td>UTF-8 内容相等</td>
-                        </tr>
-                        <tr>
-                            <td><code>List</code></td>
-                            <td><code>[]</code>、<code>[1, 'a']</code></td>
-                            <td><code>'&lt;list of N&gt;'</code></td>
-                            <td>真（含 <code>[]</code>）</td>
-                            <td>长度相同且对应元素递归相等</td>
-                        </tr>
-                        <tr>
-                            <td><code>Map</code></td>
-                            <td><code>{}</code>、<code>{a: 1, 'k-1': 2}</code></td>
-                            <td><code>'&lt;map of N&gt;'</code></td>
-                            <td>真（含 <code>{}</code>）</td>
-                            <td>键集合相同且对应值递归相等</td>
-                        </tr>
-                        <tr>
-                            <td><code>Range</code></td>
-                            <td><code>1..4</code>、<code>4..=1</code></td>
-                            <td><code>'1..4'</code> / <code>'4..=1'</code></td>
-                            <td>真</td>
-                            <td>起点、终点、是否闭区间均相同</td>
-                        </tr>
-                        <tr>
-                            <td><code>Module</code></td>
-                            <td><code>import math;</code> 后的 <code>math</code></td>
-                            <td><code>'&lt;module NAME&gt;'</code></td>
-                            <td>真</td>
-                            <td>指向同一模块对象时相等</td>
-                        </tr>
-                        <tr>
-                            <td><code>Function</code></td>
-                            <td><code>fn</code>、箭头函数、内置/宿主函数</td>
-                            <td><code>'&lt;function ...&gt;'</code> / <code>'&lt;builtin ...&gt;'</code> / <code>'&lt;native ...&gt;'</code></td>
-                            <td>真</td>
-                            <td>指向同一函数对象时相等</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <h3 id="sec-2-1">2.1 整数与浮点数</h3>
-                <ul>
-                    <li><strong>整数（<code>Int</code>）</strong>：有符号 64 位整数，字面量使用 ASCII 十进制数字，范围 <code>-9223372036854775808</code>（<code>i64::MIN</code>）至 <code>9223372036854775807</code>（<code>i64::MAX</code>）。不支持前导零（如 <code>00</code>、<code>07</code>）、下划线分组符（如 <code>1_000</code>）、进制前缀（<code>0x</code>/<code>0b</code>/<code>0o</code>）及字母后缀。</li>
-                    <li><strong>浮点数（<code>Float</code>）</strong>为有限 64 位 IEEE 754 浮点数。小数点两侧都要有十进制数字，例如 <code>0.5</code>、<code>3.14</code>。负数可用前缀 <code>-</code> 写成 <code>-3.14</code>。数值前只接受负号，<code>+1</code> 和 <code>+1.4</code> 都会产生语法错误。整数部分前导零、下划线、科学计数法（如 <code>2e3</code>）、类型后缀及超出有限范围的字面量也会产生语法错误。</li>
-                    <li><code>to_string</code> 保留整数值浮点数的 <code>.0</code>，例如 <code>to_string(4 / 2)</code> 为 <code>'2.0'</code>，正负浮点零均显示为 <code>'0.0'</code>。</li>
-                </ul>
-
-                <h3 id="sec-2-2">2.2 字符串与转义</h3>
-                <ul>
-                    <li>支持单引号 <code>'...'</code> 和双引号 <code>"..."</code>，两者转义规则完全相同，字面量不能跨物理行。</li>
-                    <li>不支持 <code>{var}</code> 插值，拼接动态文本请使用 <code>+</code> 和 <code>to_string(...)</code>。</li>
-                </ul>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                        <tr>
-                            <th>转义序列</th>
-                            <th>含义</th>
-                            <th>转义序列</th>
-                            <th>含义</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr>
-                            <td><code>\\</code></td>
-                            <td>反斜杠 <code>\</code></td>
-                            <td><code>\n</code></td>
-                            <td>换行符（U+000A）</td>
-                        </tr>
-                        <tr>
-                            <td><code>\'</code></td>
-                            <td>单引号 <code>'</code></td>
-                            <td><code>\r</code></td>
-                            <td>回车符（U+000D）</td>
-                        </tr>
-                        <tr>
-                            <td><code>\"</code></td>
-                            <td>双引号 <code>"</code></td>
-                            <td><code>\t</code></td>
-                            <td>制表符（U+0009）</td>
-                        </tr>
-                        <tr>
-                            <td><code>\0</code></td>
-                            <td>空字符（U+0000）</td>
-                            <td><code>\u{H...}</code></td>
-                            <td>1～6 位十六进制 Unicode 标量值（如 <code>\u{1F980}</code> 得 <code>'🦀'</code>）</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="code-block">
-            <pre><code class="lang-oime">图标 = '\u{1F980}';
-消息 = '共 ' + to_string(3) + ' 项';
-return [图标, 消息, length('e\u{301}')];  # =&gt; ['🦀', '共 3 项', 2]</code></pre>
-                </div>
-
-                <h3 id="sec-2-3">2.3 列表、映射与范围</h3>
-                <ul>
-                    <li><strong>列表（<code>List</code>）</strong>：<code>[expression, ...]</code>，元素类型可混合。</li>
-                    <li><strong>映射（<code>Map</code>）</strong>：<code>{key: value, ...}</code>，键必须是字符串；普通标识符可直接作键（<code>{name: '林'}</code>），保留字或含连字符/空格等字符的键须加引号（<code>{'user-id': 7, 'if': 1}</code>）；同一字面量中不允许重复键，<code>{a: 1, "a": 2}</code> 也会报语法错误；迭代按键字典序排列。</li>
-                    <li><strong>范围（<code>Range</code>）</strong>：<code>start..end</code>（左闭右开，不含 <code>end</code>）或 <code>start..=end</code>（闭区间，含 <code>end</code>）。两端必须为 <code>Int</code>，支持升序与降序，惰性按需迭代。未加括号连续使用范围运算符时，编译器在第二个范围运算符处报语法错误，包括混用 <code>..</code> 和 <code>..=</code>，如 <code>1..3..=5</code>。</li>
-                </ul>
-            </section>
-
-            <!-- Section 3 -->
-            <section class="doc-section" id="sec-3">
-                <h2><span class="sec-badge">03</span> 运算符与优先级</h2>
-
-                <h3 id="sec-3-1">3.1 优先级总表（从高到低）</h3>
-                <p>所有比较运算符（含 <code>in</code>）优先级相同。连续使用多个比较运算符或多个范围运算符时，必须用括号分组。其他同级二元运算符从左向右结合，条件表达式从右向左结合。</p>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                        <tr>
-                            <th>优先级</th>
-                            <th>运算符 / 语法</th>
-                            <th>类别</th>
-                            <th>说明</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr>
-                            <td><span class="priority-pill">11 最高</span></td>
-                            <td><code>f(...)</code>、<code>x[i]</code>、<code>x.key</code></td>
-                            <td>后缀</td>
-                            <td>函数调用、取下标、取字段</td>
-                        </tr>
-                        <tr>
-                            <td><span class="priority-pill">10</span></td>
-                            <td><code>-x</code>、<code>!x</code></td>
-                            <td>前缀</td>
-                            <td><code>-</code> 取负，对最小 <code>Int</code>（<code>i64::MIN</code>）取负会溢出。<code>!</code> 对真值取反，返回 <code>Bool</code></td>
-                        </tr>
-                        <tr>
-                            <td><span class="priority-pill">9</span></td>
-                            <td><code>*</code>、<code>/</code>、<code>%</code></td>
-                            <td>二元</td>
-                            <td>乘、除、取余</td>
-                        </tr>
-                        <tr>
-                            <td><span class="priority-pill">8</span></td>
-                            <td><code>+</code>、<code>-</code></td>
-                            <td>二元</td>
-                            <td>数值加减；<code>+</code> 还可拼接两个 <code>String</code> 或两个 <code>List</code></td>
-                        </tr>
-                        <tr>
-                            <td><span class="priority-pill">7</span></td>
-                            <td><code>..</code>、<code>..=</code></td>
-                            <td>二元</td>
-                            <td>构造整数范围</td>
-                        </tr>
-                        <tr>
-                            <td><span class="priority-pill">6</span></td>
-                            <td><code>==</code>、<code>!=</code>、<code>&lt;</code>、<code>&lt;=</code>、<code>&gt;</code>、<code>&gt;=</code>、<code>in</code></td>
-                            <td>二元</td>
-                            <td>相等与不等比较、数值大小比较、<code>String</code> 字典序比较和 <a href="#sec-3-4"><code>in</code> 成员判断</a></td>
-                        </tr>
-                        <tr>
-                            <td><span class="priority-pill">5</span></td>
-                            <td><code>&amp;&amp;</code></td>
-                            <td>二元（短路）</td>
-                            <td>左值为假直接返回左值，否则求值并返回右值</td>
-                        </tr>
-                        <tr>
-                            <td><span class="priority-pill">4</span></td>
-                            <td><code>||</code></td>
-                            <td>二元（短路）</td>
-                            <td>左值为真直接返回左值，否则求值并返回右值</td>
-                        </tr>
-                        <tr>
-                            <td><span class="priority-pill">3</span></td>
-                            <td><a href="#sec-3-6"><code>??</code></a></td>
-                            <td>二元（短路）</td>
-                            <td>左值为 <code>null</code> 时求值并返回右值，否则返回左值</td>
-                        </tr>
-                        <tr>
-                            <td><span class="priority-pill">2</span></td>
-                            <td><a href="#sec-3-5"><code>condition ? a : b</code></a></td>
-                            <td>三元（条件）</td>
-                            <td>条件为真时只求值 <code>a</code>，否则只求值 <code>b</code></td>
-                        </tr>
-                        <tr class="highlight-row">
-                            <td><span class="priority-pill">1 最低</span></td>
-                            <td><code>|&gt;</code></td>
-                            <td>管道</td>
-                            <td>将左值求值一次并绑定到显式占位符 <code>$</code> 后求值右侧表达式</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <p><code>!</code> 和一元 <code>-</code> 的优先级相同，连续的前缀运算符从右向左结合。调用、下标和字段访问优先，例如 <code>!f()</code> 等价于 <code>!(f())</code>。<code>!a == b</code> 等价于 <code>(!a) == b</code>。要对比较结果取反，写作 <code>!(a == b)</code>。</p>
-                <div class="code-block">
-                    <pre><code class="lang-oime">return [!0 == 1, !(0 == 1)];  # =&gt; [false, true]</code></pre>
-                </div>
-
-                <h3 id="sec-3-2">3.2 管道运算符 <code>|&gt;</code> 与显式占位符 <code>$</code></h3>
-                <p>管道从左向右结合，<code>|&gt;</code> 的两个字符必须连写。<code>left |&gt; right</code> 先对 <code>left</code> 求值一次，把结果绑定到本级的占位符 <code>$</code>，再求值右侧表达式 <code>right</code>。</p>
-                <ul>
-                    <li><strong>管道不能独立成句</strong>，即使最后一级是函数调用。将 <code>x |&gt; f($);</code> 写成 <code>f(x);</code>，将 <code>x |&gt; g($) |&gt; f($);</code> 写成 <code>f(x |&gt; g($));</code>。需要保留管道结果时用赋值或 <code>return</code>。</li>
-                    <li><code>|&gt;</code> 的<strong>优先级最低</strong>。每段都可以使用算术、比较、逻辑运算、空值合并和条件表达式，如 <code>raw || '默认' |&gt; $ + '!'</code>、<code>n |&gt; $ &lt; 0 ? -$ : $ |&gt; to_string($)</code>。如需把整条管道嵌入更大表达式（如 <code>!(x |&gt; f($))</code> 或 <code>(a |&gt; f($)) == (b |&gt; g($))</code>），给管道加圆括号。</li>
-                    <li><strong>单次求值、可多次引用</strong>：<code>left</code> 只求值一次，同一级右侧可多次读取 <code>$</code>（如 <code>item_list |&gt; {head: $[0], size: length($)}</code>）。<code>$</code> 始终是单个 <code>Value</code>，不会自动拆包列表。</li>
-                    <li><strong>嵌套管道</strong>中，内层管道右侧的 <code>$</code> 指向内层输入，退出内层后 <code>$</code> 仍指向外层输入。例如 <code>10 |&gt; $ + (2 |&gt; $ * 3) + $</code> 得到 <code>26</code>，<code>10 |&gt; ($ |&gt; $ * 2)</code> 得到 <code>20</code>。需要在内层同时使用两级输入时，建议先把外层输入赋给变量。</li>
-                </ul>
-                <div class="callout warn">
-                    <div class="callout-title">管道编译期静态校验</div>
-                    <ul>
-                        <li>每一级右侧必须至少引用一次<strong>属于本级</strong>的 <code>$</code>，函数调用不会自动补入首参。<code>item_list |&gt; length</code>、<code>item_list |&gt; list.take(2)</code> 和 <code>1 |&gt; (2 |&gt; $ + 1)</code> 均报语法错误。</li>
-                        <li><code>$</code> 仅在 <code>|&gt;</code> 右侧有效，且<strong>不能跨越函数体边界</strong>（箭头函数体内不能引用外层管道的 <code>$</code>，但可在函数体内开启自己的 <code>|&gt;</code>）。</li>
-                        <li><code>$</code> 不可作为变量名、形参、循环变量、导入别名或赋值左值。</li>
-                    </ul>
-                </div>
-                <div class="code-block">
-            <pre><code class="lang-oime">fn subtract(left, right) { return left - right; }
-
-label = null || '默认' |&gt; $ + '!';
+label = null || &#39;默认&#39; |&gt; $ + &#39;!&#39;;
 difference = 10 |&gt; subtract(3, $) |&gt; $ * 2;
 summary = [10, 20, 30] |&gt; {head: $[0], size: length($)};
-return [label, difference, summary.head, summary.size];  # =&gt; ['默认!', -14, 10, 3]</code></pre>
-                </div>
-                <p>当 <code>|&gt;</code> 跟在 <code>? :</code>、<code>??</code>、<code>&amp;&amp;</code> 或 <code>||</code> 表达式后面时，管道接收整个表达式的结果。若只想在某个分支或短路运算的右侧执行管道，给该段管道加括号。</p>
-                <div class="code-block">
-                    <pre><code class="lang-oime">return [
+return [label, difference, summary.head, summary.size];  # =&gt; [&#39;默认!&#39;, -14, 10, 3]</code></pre></div>
+<p>当 <code>|&gt;</code> 跟在 <code>? :</code>、<code>??</code>、<code>&amp;&amp;</code> 或 <code>||</code> 表达式后面时，管道接收整个表达式的结果。若只想在某个分支或短路运算的右侧执行管道，给该段管道加括号。</p>
+<div class="code-block"><pre><code class="lang-oime">return [
   true ? 1 : 2 |&gt; $ + 10,
   true ? 1 : (2 |&gt; $ + 10),
   false &amp;&amp; 1 |&gt; to_string($),
   false &amp;&amp; (1 |&gt; to_string($)),
 ];
-# =&gt; [11, 1, 'false', false]</code></pre>
-                </div>
-                <p><code>list.push</code> 返回新列表。下例把新列表赋给 <code>score_list</code>，回调就能通过 <code>score_list[0]</code> 读取第一个分数。若在回调中写成 <code>$[0]</code>，会因跨函数引用外层的 <code>$</code> 而报语法错误。</p>
-                <div class="code-block">
-                    <pre><code class="lang-oime">import list;
+# =&gt; [11, 1, &#39;false&#39;, false]</code></pre></div>
+<p><code>list.push</code> 返回新列表。下例把新列表赋给 <code>score_list</code>，回调就能通过 <code>score_list[0]</code> 读取第一个分数。若在回调中写成 <code>$[0]</code>，会因跨函数引用外层的 <code>$</code> 而报语法错误。</p>
+<div class="code-block"><pre><code class="lang-oime">import list;
 
 score_list = [10, 15];
 score_list = score_list |&gt; list.push($, 22);  # score_list 变为 [10, 15, 22]
-return score_list |&gt; list.map($, (score) =&gt; score - score_list[0]);  # =&gt; [0, 5, 12]</code></pre>
-                </div>
-
-                <h3 id="sec-3-3">3.3 数值与逻辑规则要点</h3>
-                <ul>
-                    <li><code>/</code> <strong>总是返回 <code>Float</code></strong>（<code>4 / 2</code> 为 <code>2.0</code>，<code>7 / 2</code> 为 <code>3.5</code>）。</li>
-                    <li>两个 <code>Int</code> 做 <code>+</code>、<code>-</code>、<code>*</code>、<code>%</code> 保持 <code>Int</code>。有 <code>Float</code> 参与的算术运算返回 <code>Float</code>，大整数转为浮点数时可能舍入。<code>%</code> 的非零结果与被除数同号，例如 <code>-7 % 3</code> 得到 <code>-1</code>。</li>
-                    <li>整数溢出、浮点非有限值、除零与对零取余均触发 <code>ErrorKind::Runtime</code>。</li>
-                    <li>整数取余也可能溢出。<code>-9223372036854775808 % -1</code> 会触发 <code>Runtime</code> 错误。</li>
-                    <li><code>Int</code> 与 <code>Float</code> 比较不会因转 <code>f64</code> 丢精度（<code>9007199254740993 &gt; 9007199254740992.0</code> 为 <code>true</code>）。</li>
-                    <li>除数值类型相互比较外，不同类型的值用 <code>==</code> 比较得到 <code>false</code>，如 <code>'2' == 2</code>。</li>
-                    <li><code>a == b == c</code>、<code>a &lt; b == c</code> 和 <code>a == b &lt; c</code> 都会在第二个比较运算符处报语法错误。判断三个值是否相等可写 <code>a == b &amp;&amp; b == c</code>。比较两个条件的结果可写 <code>(a &lt; b) == (c &lt; d)</code>。</li>
-                    <li>判断数值区间时，将 <code>0 &lt;= n &lt; 10</code> 写成 <code>0 &lt;= n &amp;&amp; n &lt; 10</code>。若 <code>n</code> 是整数，也可写 <code>n in 0..10</code>。</li>
-                    <li>只有 <code>false</code> 和 <code>null</code> 为假；<code>0</code>、<code>0.0</code>、<code>''</code>、<code>[]</code>、<code>{}</code> 均为真。</li>
-                </ul>
-                <div class="code-block">
-            <pre><code class="lang-oime">return [7 / 2, !(1 &lt; 2), 0 || 9, null || '备用', false &amp;&amp; (1 / 0)];
-# =&gt; [3.5, false, 0, '备用', false]</code></pre>
-                </div>
-
-                <h3 id="sec-3-4">3.4 成员判断 <code>in</code></h3>
-                <p><code>x in item_list</code> 先求值 <code>x</code>，再求值 <code>item_list</code>，两者各求值一次，结果为 <code>Bool</code>。使用 <code>in</code> 无需导入模块。取反写作 <code>!(x in item_list)</code>。</p>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                        <tr>
-                            <th>右侧类型</th>
-                            <th>左侧类型</th>
-                            <th>判断规则</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr>
-                            <td><code>List</code></td>
-                            <td>任意</td>
-                            <td>按 <code>==</code> 逐项比较，找到相等元素就停止。列表和映射按内容递归比较</td>
-                        </tr>
-                        <tr>
-                            <td><code>Map</code></td>
-                            <td><code>String</code></td>
-                            <td>判断键是否存在，即使对应值为 <code>null</code> 或 <code>false</code> 也返回 <code>true</code></td>
-                        </tr>
-                        <tr>
-                            <td><code>String</code></td>
-                            <td><code>String</code></td>
-                            <td>判断是否包含指定子串，空串总能匹配</td>
-                        </tr>
-                        <tr>
-                            <td><code>Range</code></td>
-                            <td><code>Int</code></td>
-                            <td>按迭代规则判断整数是否在范围内。升序和降序都只比较端点，耗时与范围长度无关</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <p>其他类型组合（如 <code>1 in {}</code>、<code>1.0 in 1..3</code>）会触发 <code>ErrorKind::Runtime</code>。</p>
-                <p><code>in</code> 的优先级低于范围运算符，与 <code>==</code> 等比较运算符相同。<code>x in item_list == target</code> 会在 <code>==</code> 处触发 <code>ErrorKind::Syntax</code>。要将成员判断结果与预期值比较，写成 <code>(x in item_list) == target</code>。</p>
-                <div class="code-block">
-            <pre><code class="lang-oime">user = {role: 'editor', email: null};
+return score_list |&gt; list.map($, (score) =&gt; score - score_list[0]);  # =&gt; [0, 5, 12]</code></pre></div><h3 id="sec-3-3">3.3 数值与逻辑规则要点</h3>
+<ul>
+<li><code>/</code> <strong>总是返回 <code>Float</code></strong>（例如 <code>4 / 2</code> 为 <code>2.0</code>，<code>7 / 2</code> 为 <code>3.5</code>）。</li>
+<li>两个 <code>Int</code> 做 <code>+</code>、<code>-</code>、<code>*</code>、<code>%</code> 保持 <code>Int</code>。有 <code>Float</code> 参与的算术运算返回 <code>Float</code>，大整数转为浮点数时可能舍入。<code>%</code> 的非零结果与被除数同号，例如 <code>-7 % 3</code> 得到 <code>-1</code>。</li>
+<li>整数溢出、浮点结果变为非有限值、除零与对零取余均触发运行错误（<code>ErrorKind::Runtime</code>）。</li>
+<li>整数取余也可能溢出。<code>-9223372036854775808 % -1</code> 会触发 <code>Runtime</code> 错误。</li>
+<li><code>Int</code> 与 <code>Float</code> 比较不会因转 <code>f64</code> 丢精度（如 <code>9007199254740993 &gt; 9007199254740992.0</code> 为 <code>true</code>）。</li>
+<li>除数值类型相互比较外，不同类型的值用 <code>==</code> 比较得到 <code>false</code>，如 <code>'2' == 2</code>。</li>
+<li><code>a == b == c</code>、<code>a &lt; b == c</code> 和 <code>a == b &lt; c</code> 都会在第二个比较运算符处报语法错误。判断三个值是否相等可写 <code>a == b &amp;&amp; b == c</code>。比较两个条件的结果可写 <code>(a &lt; b) == (c &lt; d)</code>。</li>
+<li>判断数值区间时，将 <code>0 &lt;= n &lt; 10</code> 写成 <code>0 &lt;= n &amp;&amp; n &lt; 10</code>。若 <code>n</code> 是整数，也可写 <code>n in 0..10</code>。</li>
+<li>只有 <code>false</code> 和 <code>null</code> 为假；<code>0</code>、<code>0.0</code>、<code>''</code>、<code>[]</code>、<code>{}</code> 均为真。</li>
+</ul>
+<div class="code-block"><pre><code class="lang-oime">return [7 / 2, !(1 &lt; 2), 0 || 9, null || &#39;备用&#39;, false &amp;&amp; (1 / 0)];
+# =&gt; [3.5, false, 0, &#39;备用&#39;, false]</code></pre></div><h3 id="sec-3-4">3.4 成员判断 <code>in</code></h3>
+<p><code>x in item_list</code> 先求值 <code>x</code>，再求值 <code>item_list</code>，两者各求值一次，结果为 <code>Bool</code>。使用 <code>in</code> 无需导入模块。取反写作 <code>!(x in item_list)</code>。</p>
+<div class="table-wrap"><table><thead><tr><th>右侧类型</th><th>左侧类型</th><th>判断规则</th></tr></thead><tbody>
+<tr><td><code>List</code></td><td>任意</td><td>按 <code>==</code> 逐项比较，找到相等元素就停止。列表和映射按内容递归比较</td></tr>
+<tr><td><code>Map</code></td><td><code>String</code></td><td>判断键是否存在，即使对应值为 <code>null</code> 或 <code>false</code> 也返回 <code>true</code></td></tr>
+<tr><td><code>String</code></td><td><code>String</code></td><td>判断是否包含指定子串，空串总能匹配</td></tr>
+<tr><td><code>Range</code></td><td><code>Int</code></td><td>按迭代规则判断整数是否在范围内。升序和降序都只比较端点，耗时与范围长度无关</td></tr>
+</tbody></table>
+</div>
+<p>其他类型组合（如 <code>1 in {}</code>、<code>1.0 in 1..3</code>）会触发 <code>ErrorKind::Runtime</code>。</p>
+<p><code>in</code> 的优先级低于范围运算符，与 <code>==</code> 等比较运算符相同。<code>x in item_list == target</code> 会在 <code>==</code> 处触发 <code>ErrorKind::Syntax</code>。要将成员判断结果与预期值比较，写成 <code>(x in item_list) == target</code>。</p>
+<div class="code-block"><pre><code class="lang-oime">user = {role: &#39;editor&#39;, email: null};
 return [
-  user.role in ['admin', 'editor'],
-  'email' in user,
-  !('edit' in user.role),
+  user.role in [&#39;admin&#39;, &#39;editor&#39;],
+  &#39;email&#39; in user,
+  !(&#39;edit&#39; in user.role),
   1 in 5..1,
   1 in 5..=1,
 ];
-# =&gt; [true, true, false, false, true]</code></pre>
-                </div>
-
-                <h3 id="sec-3-5">3.5 条件表达式 <code>? :</code></h3>
-                <p><code>condition ? a : b</code> 先对 <code>condition</code> 求值一次。只有 <code>false</code> 和 <code>null</code> 为假。条件为真时求值 <code>a</code>，为假时求值 <code>b</code>。两个分支都必须通过编译期检查，运行时只执行选中的分支，原样返回它的值。</p>
-                <div class="code-block">
-            <pre><code class="lang-oime">label = (score) =&gt; score &gt;= 60 ? '通过' : '待补考';
-user = {name: '林'};
-email = 'email' in user ? user.email : '未填写';
+# =&gt; [true, true, false, false, true]</code></pre></div><h3 id="sec-3-5">3.5 条件表达式 <code>? :</code></h3>
+<p><code>condition ? a : b</code> 先对 <code>condition</code> 求值一次。只有 <code>false</code> 和 <code>null</code> 为假。条件为真时求值 <code>a</code>，为假时求值 <code>b</code>。两个分支都必须通过编译期检查，运行时只执行选中的分支，原样返回它的值。</p>
+<div class="code-block"><pre><code class="lang-oime">label = (score) =&gt; score &gt;= 60 ? &#39;通过&#39; : &#39;待补考&#39;;
+user = {name: &#39;林&#39;};
+email = &#39;email&#39; in user ? user.email : &#39;未填写&#39;;
 return [label(80), email, true ? false : 1 / 0];
-# =&gt; ['通过', '未填写', false]</code></pre>
-                </div>
-                <ul>
-                    <li><code>? :</code> 右结合，<code>a ? b : c ? d : e</code> 等价于 <code>a ? b : (c ? d : e)</code>。</li>
-                    <li><code>? :</code> 的优先级低于 <code>??</code>，高于 <code>|&gt;</code>。<code>a || b ? x : y |&gt; f($)</code> 等价于 <code>((a || b) ? x : y) |&gt; f($)</code>。若只在某个分支执行管道，给管道加括号，如 <code>ok ? (x |&gt; f($)) : y</code>。</li>
-                    <li>条件表达式不能作为赋值目标，也不能单独成句。即使两个分支都是调用，<code>ok ? f() : g();</code> 也会报语法错误。需要按条件执行语句时使用 <code>if</code>。</li>
-                </ul>
-
-                <h3 id="sec-3-6">3.6 空值合并运算符 <code>??</code></h3>
-                <p><code>a ?? b</code> 只对 <code>a</code> 求值一次。若结果为 <code>null</code>，再求值并返回 <code>b</code>，否则直接返回左值。两个问号必须连写。两侧都要通过编译检查。</p>
-                <p><code>false ?? true</code> 返回 <code>false</code>，而 <code>false || true</code> 返回 <code>true</code>。用 <code>??</code> 设置默认值时，<code>0</code>、<code>0.0</code>、空字符串、空列表和空映射也会原样保留。</p>
-                <p><code>??</code> 左结合，优先级低于 <code>||</code>，高于 <code>? :</code>。例如 <code>a ?? b || c</code> 等价于 <code>a ?? (b || c)</code>，<code>a ?? b ? x : y</code> 等价于 <code>(a ?? b) ? x : y</code>。</p>
-                <p><code>??</code> 不捕获运行错误。未定义或未初始化的变量、缺失的映射键和越界下标仍会报错。若键可能缺失，可用 <code>map.get</code> 读取，再用 <code>??</code> 为缺失或值为 <code>null</code> 的键提供默认值。</p>
-                <div class="code-block">
-                    <pre><code class="lang-oime">import map;
+# =&gt; [&#39;通过&#39;, &#39;未填写&#39;, false]</code></pre></div>
+<ul>
+<li><code>? :</code> 右结合，<code>a ? b : c ? d : e</code> 等价于 <code>a ? b : (c ? d : e)</code>。</li>
+<li><code>? :</code> 的优先级低于 <code>??</code>，高于 <code>|&gt;</code>。<code>a || b ? x : y |&gt; f($)</code> 等价于 <code>((a || b) ? x : y) |&gt; f($)</code>。若只在某个分支执行管道，给管道加括号，如 <code>ok ? (x |&gt; f($)) : y</code>。</li>
+<li>条件表达式不能作为赋值目标，也不能单独成句。即使两个分支都是调用，<code>ok ? f() : g();</code> 也会报语法错误。需要按条件执行语句时使用 <code>if</code>。</li>
+</ul>
+<h3 id="sec-3-6">3.6 空值合并运算符 <code>??</code></h3>
+<p><code>a ?? b</code> 只对 <code>a</code> 求值一次。若结果为 <code>null</code>，再求值并返回 <code>b</code>，否则直接返回左值。两个问号必须连写。两侧都要通过编译检查。</p>
+<p><code>false ?? true</code> 返回 <code>false</code>，而 <code>false || true</code> 返回 <code>true</code>。用 <code>??</code> 设置默认值时，<code>0</code>、<code>0.0</code>、空字符串、空列表和空映射也会原样保留。</p>
+<p><code>??</code> 左结合，优先级低于 <code>||</code>，高于 <code>? :</code>。例如 <code>a ?? b || c</code> 等价于 <code>a ?? (b || c)</code>，<code>a ?? b ? x : y</code> 等价于 <code>(a ?? b) ? x : y</code>。</p>
+<p><code>??</code> 不捕获运行错误。未定义或未初始化的变量、缺失的映射键和越界下标仍会报错。若键可能缺失，可用 <code>map.get</code> 读取，再用 <code>??</code> 为缺失或值为 <code>null</code> 的键提供默认值。</p>
+<div class="code-block"><pre><code class="lang-oime">import map;
 
 config = {active: false, label: null};
 return [
   config.active ?? true,
-  config.label ?? map.get(config, 'name') ?? '匿名',
+  config.label ?? map.get(config, &#39;name&#39;) ?? &#39;匿名&#39;,
   0 ?? (1 / 0),
 ];
-# =&gt; [false, '匿名', 0]</code></pre>
-                </div>
-            </section>
+# =&gt; [false, &#39;匿名&#39;, 0]</code></pre></div></section>
+<section class="doc-section" id="sec-4">
+<h2><span class="sec-badge">04</span> <span>变量、赋值与容器访问</span></h2>
 
-            <!-- Section 4 -->
-            <section class="doc-section" id="sec-4">
-                <h2><span class="sec-badge">04</span> 变量、赋值与容器访问</h2>
-
-                <h3 id="sec-4-1">4.1 赋值与复合赋值</h3>
-                <ul>
-                    <li>赋值是<strong>语句</strong>，不能嵌套在表达式内部，也不作为脚本或函数返回值。</li>
-                    <li>首次给变量赋值直接写 <code>name = value;</code>。右侧表达式先求值，结果写入当前函数或脚本顶层的绑定。算术复合赋值支持 <code>+=</code>、<code>-=</code>、<code>*=</code>、<code>/=</code>、<code>%=</code>。例如 <code>n += f();</code> 先读取 <code>n</code>，再调用 <code>f()</code>，最后将相加的结果写回 <code>n</code>。</li>
-                    <li>普通赋值和算术复合赋值的目标可以是变量，也可以是从变量开始的字段或下标链。例如 <code>a.item_list[i].count += 1;</code> 先读取 <code>a</code>，再从左到右求各级键（每个下标表达式只求值一次），最后求右侧的值并更新路径。函数调用结果或加括号的变量不能作路径的起点。</li>
-                    <li>路径上的查找和越界检查发生在右侧求值之后。例如 <code>fn f() { return 1; } a = []; a[0] += f();</code> 会先调用 <code>f()</code>，再报告下标越界。若读取根变量或计算下标时就出错，右侧不会执行。</li>
-                </ul>
-
-                <h4>空值合并赋值 <code>??=</code></h4>
-                <p><code>name ??= expression;</code> 先读取变量。只有值为 <code>null</code> 时，才对右侧求值一次并写回。其他值（包括 <code>false</code>、<code>0</code> 和空字符串）保持不变，右侧仍须通过编译检查。</p>
-                <p><code>??=</code> 的三个字符必须连写，左侧只能是单个可写变量名。<code>user.name ??= '匿名';</code> 和 <code>item_list[0] ??= 1;</code> 都是语法错误。读取未定义或未初始化的变量会报运行错误。</p>
-                <div class="code-block">
-                    <pre><code class="lang-oime">name = null;
-name ??= '匿名';
+<h3 id="sec-4-1">4.1 赋值与复合赋值</h3>
+<ul>
+<li>赋值是<strong>语句</strong>，不能嵌套在表达式内部。</li>
+<li>首次给变量赋值直接写 <code>name = value;</code>。右侧表达式先求值，结果写入当前函数或脚本顶层的绑定。</li>
+<li>算术复合赋值支持 <code>+=</code>、<code>-=</code>、<code>*=</code>、<code>/=</code>、<code>%=</code>。例如 <code>n += f();</code> 先读取 <code>n</code>，再调用 <code>f()</code>，最后将相加的结果写回 <code>n</code>。</li>
+<li>普通赋值和算术复合赋值的目标可以是变量，也可以是从变量开始的字段或下标链。例如 <code>a.item_list[i].count += 1;</code> 先读取 <code>a</code>，再从左到右求各级键（每个下标表达式只求值一次），最后求右侧的值并更新路径。函数调用结果或加括号的变量不能作路径的起点。</li>
+<li>路径上的查找和越界检查发生在右侧求值之后。例如 <code>fn f() { return 1; } a = []; a[0] += f();</code> 会先调用 <code>f()</code>，再报告下标越界。若读取根变量或计算下标时就出错，右侧不会执行。</li>
+</ul>
+<h4>空值合并赋值 <code>??=</code></h4>
+<p><code>name ??= expression;</code> 先读取变量。只有值为 <code>null</code> 时，才对右侧求值一次并写回。其他值（包括 <code>false</code>、<code>0</code> 和空字符串）保持不变，右侧仍须通过编译检查。</p>
+<p><code>??=</code> 的三个字符必须连写，左侧只能是单个可写变量名。<code>user.name ??= '匿名';</code> 和 <code>item_list[0] ??= 1;</code> 都是语法错误。读取未定义或未初始化的变量会报运行错误。</p>
+<div class="code-block"><pre><code class="lang-oime">name = null;
+name ??= &#39;匿名&#39;;
 active = false;
 active ??= true;
 name ??= 1 / 0;  # 已有值，跳过除法
-return [name, active];  # =&gt; ['匿名', false]</code></pre>
-                </div>
-
-                <h4>只读全局绑定</h4>
-                <p>宿主通过 <code>set_global</code> 注入的值、注册的全局函数和内置全局函数都对脚本只读。脚本可直接读取、传参或通过 <code>export name;</code> 导出。要修改数据，请先赋给另一个局部变量。</p>
-                <p>例如宿主提供 <code>base = 10</code> 时，<code>base = base;</code> 和 <code>base += 1;</code> 都会报错。写成 <code>total = base; for (n in [1, 2]) { total += n; }</code> 后，<code>total</code> 为 <code>13</code>，<code>base</code> 仍为 <code>10</code>。集合也一样。若宿主提供 <code>summary = {score_list: [10]}</code>，请用 <code>local = summary; local.score_list[0] += 1;</code>，直接写 <code>summary.score_list[0] += 1;</code> 会报错。</p>
-                <p>脚本顶层和每个函数分别在开始执行前检查本作用域的新绑定，包括赋值目标、具名函数、循环变量、导入名和带赋值的导出。与全局名称冲突时，<code>ErrorKind::Runtime</code> 指向首次绑定该名称的位置，即使它在未执行的分支中。函数体内的冲突到调用该函数时才检查。函数形参可以与全局名称同名，对形参赋值只影响本次调用。</p>
-
-                <h3 id="sec-4-2">4.2 下标与字段访问</h3>
-                <ul>
-                    <li><strong><code>String</code> 与 <code>List</code></strong> 使用 <code>Int</code> 下标，从 <code>0</code> 开始，支持负下标（<code>-1</code> 为最后一项）。字符串下标和 <code>length</code> 均按 Unicode 标量（<code>char</code>）计数，例如 <code>'a🦀界'[-2]</code> 为 <code>'🦀'</code>。字符串仅支持读取。读字符串、读写列表时下标都必须落在已有元素范围内。追加列表元素可写 <code>item_list += [value];</code>。</li>
-                    <li><strong><code>Map</code></strong>：支持 <code>m.key</code> 和 <code>m['key']</code>。普通赋值可在路径末端新增键（<code>m.user = {};</code>）；读取、复合赋值和访问中间路径均要求键已存在。保留字键用方括号访问（<code>m['if']</code>）。</li>
-                    <li><strong><code>Module</code></strong>：支持 <code>module.member</code> 或 <code>module['member']</code> 只读访问；修改或访问不存在成员报运行错误。</li>
-                </ul>
-
-                <p>映射字面量中的裸键按字面名称保存。用变量中的字符串作键时写 <code>m[key]</code>。遇到可选字段，可用 <code>map.get</code> 为缺失键指定默认值，已存在的 <code>null</code> 会原样返回。参见 <a href="standard/index.html#sec-map-query">map 查询</a>。</p>
-                <div class="code-block">
-            <pre><code class="lang-oime">import map;
-key = '昵称';
-user = {key: '字面键', email: null};
-user[key] = '林';
-return [user.key, user[key], map.get(user, 'email', '未填'), map.get(user, '电话', '未填')];
-# =&gt; ['字面键', '林', null, '未填']</code></pre>
-                </div>
-
-                <h3 id="sec-4-3">4.3 不可变值语义（写时复制）</h3>
-                <p>列表和映射可以共享底层存储。路径赋值时，引擎按需复制路径上仍被共享的容器，独占的容器可以原地更新。写回目标变量后，其他变量仍保留原值。下例中的 <code>copy</code> 和 <code>original</code> 因此可以读到不同的分数。</p>
-                <div class="code-block">
-            <pre><code class="lang-oime">original = {score_list: [60, 75]};
+return [name, active];  # =&gt; [&#39;匿名&#39;, false]</code></pre></div><h4>只读全局绑定</h4>
+<p>宿主通过 <code>set_global</code> 注入的值、注册的全局函数和内置全局函数都对脚本只读。脚本可直接读取、传参或通过 <code>export name;</code> 导出。要修改数据，请先赋给另一个局部变量。</p>
+<p>例如宿主提供 <code>base = 10</code> 时，<code>base = base;</code> 和 <code>base += 1;</code> 都会报错。写成 <code>total = base; for (n in [1, 2]) { total += n; }</code> 后，<code>total</code> 为 <code>13</code>，<code>base</code> 仍为 <code>10</code>。集合也一样。若宿主提供 <code>summary = {score_list: [10]}</code>，请用 <code>local = summary; local.score_list[0] += 1;</code>，直接写 <code>summary.score_list[0] += 1;</code> 会报错。</p>
+<p>脚本顶层和每个函数分别在开始执行前检查本作用域的新绑定，包括赋值目标、具名函数、循环变量、导入名和带赋值的导出。与全局名称冲突时，<code>ErrorKind::Runtime</code> 指向首次绑定该名称的位置，即使它在未执行的分支中。函数体内的冲突到调用该函数时才检查。函数形参可以与全局名称同名，对形参赋值只影响本次调用。</p>
+<h3 id="sec-4-2">4.2 下标与字段访问</h3>
+<ul>
+<li><strong>字符串（<code>String</code>）与列表（<code>List</code>）</strong>：使用 <code>Int</code> 下标，从 <code>0</code> 开始，支持负下标（<code>-1</code> 为最后一项）。字符串下标和 <code>length</code> 均按 <strong>Unicode 标量（<code>char</code>）</strong> 计数，例如 <code>'a🦀界'[-2]</code> 为 <code>'🦀'</code>。</li>
+<li><strong>映射（<code>Map</code>）</strong> 支持 <code>m.key</code> 和 <code>m['key']</code>。普通赋值可在路径末端新增键，如 <code>m.user = {};</code>。读取、复合赋值和访问中间路径均要求相应的键已存在，否则报运行错误。保留字键使用方括号访问，如 <code>m['if']</code>。</li>
+<li><strong>模块（<code>Module</code>）</strong>：可用 <code>module.member</code> 或 <code>module['member']</code> 只读访问；修改模块成员或访问不存在的成员报运行错误。</li>
+<li>字符串仅支持读取。读字符串、读写列表时下标都必须落在已有元素范围内。追加列表元素可写 <code>item_list += [value];</code>。</li>
+</ul>
+<p>映射字面量中的裸键按字面名称保存。用变量中的字符串作键时写 <code>m[key]</code>。遇到可选字段，可用 <code>map.get</code> 为缺失键指定默认值，已存在的 <code>null</code> 会原样返回。参见 <a href="standard/index.html#sec-map-query">map 查询</a>。</p>
+<div class="code-block"><pre><code class="lang-oime">import map;
+key = &#39;昵称&#39;;
+user = {key: &#39;字面键&#39;, email: null};
+user[key] = &#39;林&#39;;
+return [user.key, user[key], map.get(user, &#39;email&#39;, &#39;未填&#39;), map.get(user, &#39;电话&#39;, &#39;未填&#39;)];
+# =&gt; [&#39;字面键&#39;, &#39;林&#39;, null, &#39;未填&#39;]</code></pre></div><h3 id="sec-4-3">4.3 不可变值语义（写时复制）</h3>
+<p>列表和映射可以共享底层存储。路径赋值时，引擎按需复制路径上仍被共享的容器，独占的容器可以原地更新。写回目标变量后，其他变量仍保留原值。下例中的 <code>copy</code> 和 <code>original</code> 因此可以读到不同的分数。</p>
+<div class="code-block"><pre><code class="lang-oime">original = {score_list: [60, 75]};
 copy = original;
 copy.score_list[-1] += 5;
-copy['display-name'] = 'A';
-return [original.score_list[-1], copy.score_list[-1], copy['display-name']];
-# =&gt; [75, 80, 'A']</code></pre>
-                </div>
-            </section>
+copy[&#39;display-name&#39;] = &#39;A&#39;;
+return [original.score_list[-1], copy.score_list[-1], copy[&#39;display-name&#39;]];
+# =&gt; [75, 80, &#39;A&#39;]</code></pre></div></section>
+<section class="doc-section" id="sec-5">
+<h2><span class="sec-badge">05</span> <span>代码块与控制流</span></h2>
 
-            <!-- Section 5 -->
-            <section class="doc-section" id="sec-5">
-                <h2><span class="sec-badge">05</span> 代码块与控制流</h2>
-
-                <h3>代码块统一规则</h3>
-                <ul>
-                    <li>具名函数体、块式箭头函数体、<code>if / else if / else</code> 分支、<code>while</code> 与 <code>for</code> 循环体<strong>必须</strong>用 <code>{ ... }</code> 包围，即使只有一条语句。</li>
-                    <li><code>if</code>、<code>else if</code>、<code>while</code> 的条件及 <code>for</code> 的迭代头<strong>必须</strong>用 <code>(...)</code> 包围，括号内允许换行；<code>{</code> 可紧跟其后或另起一行。</li>
-                    <li>空块 <code>{}</code> 不执行任何语句。</li>
-                </ul>
-
-                <h3 id="sec-5-1">5.1 条件语句 <code>if / else if / else</code></h3>
-                <div class="callout">
-                    <div class="callout-title">控制流语句限定</div>
-                    <p><code>if</code> 仅作<strong>控制流语句</strong>使用。在赋值、运算或集合字面量中按条件选择一个值时，使用<a href="#sec-3-5">条件表达式 <code>condition ? a : b</code></a>。分支体内不能写裸值语句（如 <code>if (condition) { 1; }</code>）。</p>
-                </div>
-                <div class="code-block">
-            <pre><code class="lang-oime">fn sign(n) {
+<h3>代码块统一规则</h3>
+<ul>
+<li>具名函数体、块式箭头函数体、<code>if</code> / <code>else if</code> / <code>else</code> 分支、<code>while</code> 与 <code>for</code> 循环体<strong>必须</strong>使用 <code>{ ... }</code> 包围，即使只有一条语句。</li>
+<li><code>if</code>、<code>else if</code>、<code>while</code> 的条件以及 <code>for</code> 的迭代头<strong>必须</strong>使用 <code>(...)</code> 包围（如 <code>if (condition) { ... }</code>、<code>while (condition) { ... }</code>、<code>for (x in value_list) { ... }</code>、<code>for (k, v in value_list) { ... }</code>），括号内允许自由换行。</li>
+<li><code>{</code> 可以紧跟在 <code>)</code> 或 <code>else</code> 后，也可以另起一行。</li>
+<li>空块 <code>{}</code> 不执行任何语句；函数或脚本执行到末尾未 <code>return</code> 时返回 <code>null</code>。</li>
+</ul>
+<h3 id="sec-5-1">5.1 条件语句 <code>if / else if / else</code></h3>
+<div class="callout"><div class="callout-title">控制流语句限定</div>
+<p><code>if</code> 仅作<strong>控制流语句</strong>使用。在赋值、运算或集合字面量中按条件选择一个值时，使用<a href="#sec-3-5">条件表达式 <code>condition ? a : b</code></a>。分支体内必须书写有效语句（如赋值、调用、循环或 <code>return</code>），直接写 <code>if (condition) { 1; }</code> 会因裸值语句报语法错误。<code>else</code> / <code>else if</code> 可接在上一个 <code>}</code> 后面，也可另起一行。</p>
+</div>
+<div class="code-block"><pre><code class="lang-oime">fn sign(n) {
   if (n &lt; 0) {
-    return '负';
+    return &#39;负&#39;;
   } else if (n == 0) {
-    return '零';
+    return &#39;零&#39;;
   } else {
-    return '正';
+    return &#39;正&#39;;
   }
 }
 
-label = '待补考';
+label = &#39;待补考&#39;;
 if (80 &gt;= 60) {
-  label = '通过';
+  label = &#39;通过&#39;;
 }
-return [sign(0), label];  # =&gt; ['零', '通过']</code></pre>
-                </div>
-
-                <h3 id="sec-5-2">5.2 循环 <code>while</code> 与 <code>for</code></h3>
-                <ul>
-                    <li><code>while (condition) { ... }</code>：每轮进入循环体前判断条件。</li>
-                    <li><code>for (var in iterable) { ... }</code> 与 <code>for (k, v in iterable) { ... }</code>：单变量绑定每轮元素；双变量按「键/下标 + 值」绑定（而非拆解列表元素）。</li>
-                </ul>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                        <tr>
-                            <th>可迭代类型</th>
-                            <th>单变量 <code>for (x in iter)</code></th>
-                            <th>双变量 <code>for (k, v in iter)</code></th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr>
-                            <td><code>List</code></td>
-                            <td>按顺序取出每个元素</td>
-                            <td>从 <code>0</code> 开始的下标（<code>Int</code>）与对应元素</td>
-                        </tr>
-                        <tr>
-                            <td><code>String</code></td>
-                            <td>按顺序取出每个 Unicode 标量（单字符 <code>String</code>）</td>
-                            <td>从 <code>0</code> 开始的标量下标（<code>Int</code>）与对应单字符</td>
-                        </tr>
-                        <tr>
-                            <td><code>Map</code></td>
-                            <td>按键字典序取出每个键（<code>String</code>）</td>
-                            <td>按键字典序取出每个键（<code>String</code>）与对应值</td>
-                        </tr>
-                        <tr>
-                            <td><code>Range</code></td>
-                            <td>按步长 <code>+1</code> 或 <code>-1</code> 逐个生成整数（<code>2..2</code> 为空，<code>2..=2</code> 产生 <code>2</code>）</td>
-                            <td>从 <code>0</code> 开始的步数序号（<code>Int</code>）与生成的整数</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <ul>
-                    <li>双变量 <code>for</code> 的两个变量名必须不同（<code>for (k, k in m)</code> 报语法错误），不支持三变量或 <code>in</code> 前尾随逗号；只需其中一个值时可用普通标识符 <code>_</code> 占位（如 <code>for (_, v in m)</code>）。</li>
-                    <li><code>break;</code> 跳出最近一层循环，<code>continue;</code> 进入下一轮；循环外或跨函数边界使用报语法错误。</li>
-                    <li><code>for</code> 进入循环时先对可迭代对象求值一次；循环体内重写源变量不影响正在进行的迭代（<code>for (x, y in x)</code> 也安全）。若迭代为空且循环变量此前未赋值，循环后读取报未初始化错误。</li>
-                    <li>循环变量沿用所在函数或顶层的绑定。空循环不会覆盖已初始化的局部值。每轮创建的闭包会保存当轮捕获的值。</li>
-                </ul>
-                <div class="code-block">
-            <pre><code class="lang-oime"># while 与单变量 for
+return [sign(0), label];  # =&gt; [&#39;零&#39;, &#39;通过&#39;]</code></pre></div><h3 id="sec-5-2">5.2 循环 <code>while</code> 与 <code>for</code></h3>
+<ul>
+<li><code>while (condition) { ... }</code>：每次进入循环体前判断条件。</li>
+<li><code>for (var in iterable) { ... }</code> 与 <code>for (k, v in iterable) { ... }</code>：按顺序遍历可迭代值。单变量形式绑定每轮元素；双变量形式按“键/下标 + 值”绑定两个循环变量（而非拆解列表元素）：</li>
+</ul>
+<div class="table-wrap"><table><thead><tr><th>可迭代类型</th><th>单变量 <code>for (x in iter)</code></th><th>双变量 <code>for (k, v in iter)</code></th></tr></thead><tbody>
+<tr><td><code>List</code></td><td>按顺序取出每个元素</td><td>从 <code>0</code> 开始的下标（<code>Int</code>）与对应元素</td></tr>
+<tr><td><code>String</code></td><td>按顺序取出每个 Unicode 标量（单字符 <code>String</code>）</td><td>从 <code>0</code> 开始的 Unicode 标量下标（<code>Int</code>）与对应单字符</td></tr>
+<tr><td><code>Map</code></td><td>按键的字典序取出每个键（<code>String</code>），配合 <code>m[key]</code> 读取值</td><td>按键的字典序取出每个键（<code>String</code>）与对应值</td></tr>
+<tr><td><code>Range</code></td><td>按步长 <code>+1</code> 或 <code>-1</code> 逐个生成整数；<code>2..2</code> 为空，<code>2..=2</code> 只产生 <code>2</code></td><td>从 <code>0</code> 开始的步数序号（<code>Int</code>）与生成的整数</td></tr>
+</tbody></table>
+</div>
+<ul>
+<li>双变量 <code>for</code> 的两个变量名必须不同（如 <code>for (k, k in m)</code> 报语法错误），且不支持三个及以上变量或 <code>in</code> 前的尾随逗号（如 <code>for (k, in m)</code>、<code>for (k, v, in m)</code> 均报语法错误）。只需其中一个值时可用普通标识符 <code>_</code> 占位（如 <code>for (_, v in m)</code>）。</li>
+<li><code>break;</code> 跳出最近一层循环，<code>continue;</code> 进入最近一层循环的下一轮；在循环外或跨越函数边界使用报语法错误。</li>
+<li>循环语句本身不返回值（可配合变量赋值或 <code>return</code> 产出结果）。</li>
+<li><code>for</code> 在进入循环时先对可迭代表达式求值一次，再绑定循环变量。循环体内重新赋值给源变量时，正在进行的迭代继续遍历进入循环时取得的值；<code>for (x, y in x)</code> 也能安全读取进入前的 <code>x</code>。若可迭代值为空且循环变量此前未赋值，循环结束后读取会报未初始化错误。</li>
+<li>循环变量沿用所在函数或顶层的绑定。空循环不会覆盖已初始化的局部值。每轮创建的闭包会保存当轮捕获的值。</li>
+</ul>
+<div class="code-block"><pre><code class="lang-oime"># while 与单变量 for
 odd_list = [];
 for (n in 5..=0) {
   if (n == 1) { break; }
@@ -1567,13 +1324,10 @@ while (i &lt; length(odd_list)) {
   odd_list[i] *= 10;
   i += 1;
 }
-return odd_list;  # =&gt; [50, 30]</code></pre>
-                </div>
-                <div class="code-block">
-                    <pre><code class="lang-oime"># 双变量 for：遍历 Map / List / String / Range
+return odd_list;  # =&gt; [50, 30]</code></pre></div><div class="code-block"><pre><code class="lang-oime"># 双变量 for：遍历 Map / List / String / Range
 pair_list = [];
 for (key, value in {b: 2, a: 1}) {
-  pair_list += [key + '=' + to_string(value)];
+  pair_list += [key + &#39;=&#39; + to_string(value)];
 }
 
 number_list = [5, 3];
@@ -1582,8 +1336,8 @@ for (index, number in number_list) {
 }
 
 crab_index_list = [];
-for (index, character in 'a🦀界') {
-  if (character == '🦀') { crab_index_list += [index]; }
+for (index, character in &#39;a🦀界&#39;) {
+  if (character == &#39;🦀&#39;) { crab_index_list += [index]; }
 }
 
 step_list = [];
@@ -1592,83 +1346,75 @@ for (index, number in 5..=4) {
 }
 
 return [pair_list, number_list, crab_index_list, step_list];
-# =&gt; [['a=1', 'b=2'], [50, 30], [1], [[0, 5], [1, 4]]]</code></pre>
-                </div>
-                <div class="code-block">
-                    <pre><code class="lang-oime">reader_list = [];
-for (index, value in ['甲', '乙']) {
+# =&gt; [[&#39;a=1&#39;, &#39;b=2&#39;], [50, 30], [1], [[0, 5], [1, 4]]]</code></pre></div><div class="code-block"><pre><code class="lang-oime">reader_list = [];
+for (index, value in [&#39;甲&#39;, &#39;乙&#39;]) {
   reader_list += [() =&gt; [index, value]];
 }
 for (value in []) {}
 return [reader_list[0](), reader_list[1](), value];
-# =&gt; [[0, '甲'], [1, '乙'], '乙']</code></pre>
-                </div>
-            </section>
-
-            <!-- Section 6 -->
-            <section class="doc-section" id="sec-6">
-                <h2><span class="sec-badge">06</span> 函数与调用</h2>
-                <ul>
-                    <li><strong>具名函数</strong>：<code>fn name(a, b) { ... }</code>（零参数须写 <code>()</code>）。仅作语句使用，不可用作匿名表达式。</li>
-                    <li><strong>匿名函数（箭头函数）</strong>：统一使用带括号形参列表 <code>(...) =&gt; ...</code>（不支持省略单参括号的 <code>a =&gt; ...</code>），可赋给变量、放入集合、立即调用或作实参传入：
-                        <ul>
-                            <li><strong>表达式体</strong> <code>(...) =&gt; expression</code>：隐式返回 <code>expression</code> 的值；</li>
-                            <li><strong>代码块体</strong> <code>(...) =&gt; { ... }</code>：须显式写 <code>return expression;</code>，未 <code>return</code> 返回 <code>null</code>；</li>
-                            <li><strong>返回映射字面量</strong>：<code>=&gt;</code> 后紧跟 <code>{</code> 一律按代码块解析，直接返回映射须加括号：<code>(x) =&gt; ({value: x})</code>、<code>() =&gt; ({})</code>；</li>
-                            <li>直接赋给普通变量（<code>f = (x) =&gt; x + 1;</code> 或 <code>f ??= (x) =&gt; x + 1;</code>）或 <code>export f = ...;</code> 时，诊断与 <code>to_string(f)</code> 借用变量名，其余匿名函数的诊断名为 <code>&lt;closure&gt;</code>。例如 <code>to_string(() =&gt; 1)</code> 返回 <code>'&lt;function &lt;closure&gt;&gt;'</code>。</li>
-                        </ul>
-                    </li>
-                    <li><strong><code>return</code> 与返回值</strong>：<code>return expression;</code> 可在顶层或代码块函数体内提前返回。宿主通过 <code>Engine::eval</code> 或 <code>Module::value()</code> 读取顶层返回值。裸 <code>return;</code> 或自然执行到末尾都返回 <code>null</code>，空脚本和纯注释脚本也返回 <code>null</code>。顶层提前返回时保留已执行的 <code>export</code>。</li>
-                    <li><strong>函数调用</strong>：统一使用圆括号（如 <code>add(2, 3)</code>、<code>make()(6)</code>、<code>((x) =&gt; x + 1)(3)</code>）；先求被调表达式，再从左向右求各实参，严格校验实参数量（宿主注册函数可用 <code>Arity::Range</code> / <code>Arity::AtLeast</code>）。</li>
-                    <li>被调表达式成功求值后，虚拟机会等所有实参求值完毕，再检查该值能否调用以及实参数量是否匹配。例如 <code>length(1, 1 / 0)</code> 会先报告除零错误。</li>
-                    <li>字段调用 <code>object.f(x)</code> 会取出字段中的函数，再以 <code>x</code> 为唯一实参调用。例如 <code>operation_map = {twice: (x) =&gt; x * 2};</code> 之后，<code>operation_map.twice(3)</code> 得到 <code>6</code>。标准库同样按签名显式传参，如 <code>list.map(item_list, f)</code>。</li>
-                </ul>
-                <div class="code-block">
-            <pre><code class="lang-oime">fn make_record(x) { y = x * 2; return {value: y}; }
+# =&gt; [[0, &#39;甲&#39;], [1, &#39;乙&#39;], &#39;乙&#39;]</code></pre></div></section>
+<section class="doc-section" id="sec-6">
+<h2><span class="sec-badge">06</span> <span>函数与调用</span></h2>
+<ul>
+<li><strong>具名函数</strong>：<code>fn name(a, b) { ... }</code>（零参数也要写 <code>()</code>，如 <code>fn noop() {}</code>）。仅作为语句使用，在当前作用域绑定 <code>name</code>；<code>fn</code> 不用于匿名函数表达式。</li>
+<li><strong>匿名函数（箭头函数）</strong>：统一使用带括号参数列表的箭头语法 <code>(...) =&gt; ...</code>（不支持省略单参括号的 <code>a =&gt; ...</code>），是表达式，可赋给变量、放进集合、调用或作为实参传入：
+<ul>
+<li><strong>表达式体</strong> <code>(...) =&gt; expression</code>：隐式返回 <code>expression</code> 的值，例如 <code>(a) =&gt; a * a</code>、<code>(a, b) =&gt; a + b</code>、<code>() =&gt; (x) =&gt; x + 1</code>。</li>
+<li><strong>代码块体</strong> <code>(...) =&gt; { ... }</code>：可包含多条语句，须显式写 <code>return expression;</code> 返回值；空块 <code>() =&gt; {}</code> 或执行到末尾未 <code>return</code> 时返回 <code>null</code>。</li>
+<li><strong>返回映射字面量</strong>：<code>=&gt;</code> 后紧跟 <code>{</code> 一律按代码块解析；表达式体直接返回映射时须用圆括号包裹，例如 <code>(x) =&gt; ({value: x})</code>、<code>() =&gt; ({})</code>。</li>
+<li>直接赋给普通变量（<code>f = (x) =&gt; x + 1;</code> 或 <code>f ??= (x) =&gt; x + 1;</code>）或 <code>export f = (x) =&gt; x + 1;</code> 时，诊断与 <code>to_string(f)</code> 会借用该变量名，其余匿名函数的诊断名为 <code>&lt;closure&gt;</code>。例如 <code>to_string(() =&gt; 1)</code> 返回 <code>'&lt;function &lt;closure&gt;&gt;'</code>。</li>
+</ul>
+</li>
+<li>脚本函数的形参名必须唯一，调用时须逐个提供对应的实参。宿主注册回调时也可以用 <code>Arity::Range</code> 或 <code>Arity::AtLeast</code> 接受不同数量的实参。</li>
+<li><strong><code>return</code> 与返回值</strong>：<code>return expression;</code> 可在<strong>脚本顶层或代码块函数体内</strong>使用，立即结束当前脚本或函数并返回 <code>expression</code> 的值。</li>
+<li>单独写 <code>return;</code> 或执行到脚本/代码块函数体末尾未遇到 <code>return</code> 时，<strong>统一返回 <code>null</code></strong>（不会隐式返回最后一条语句的值；仅表达式体箭头函数 <code>(...) =&gt; expression</code> 隐式返回其表达式值）。</li>
+<li>顶层提前 <code>return</code> 时，此前已执行的 <code>export</code> 语句结果仍保留在模块导出表中。</li>
+</ul>
+<div class="code-block"><pre><code class="lang-oime">fn make_record(x) { y = x * 2; return {value: y}; }
 fn noop() {}
 fn fallthrough() { x = 42; }
 square = (a) =&gt; a * a;
 wrap = (x) =&gt; ({value: x});
 return [make_record(3).value, noop(), fallthrough(), square(4), wrap(7).value];
-# =&gt; [6, null, null, 16, 7]</code></pre>
-                </div>
-            </section>
-
-            <!-- Section 7 -->
-            <section class="doc-section" id="sec-7">
-                <h2><span class="sec-badge">07</span> 作用域与闭包</h2>
-                <ul>
-                    <li><strong>函数级作用域</strong>：脚本顶层为一个作用域，每个函数独立拥有作用域。<code>if</code> / <code>for</code> / <code>while</code> 块<strong>不创建新作用域</strong>，块内赋值的变量属于所在函数或模块。</li>
-                    <li><strong>动态初始化检查</strong>：若变量仅在未执行的分支中赋值，后续读取报运行错误（<code>variable '...' is uninitialized</code>）。</li>
-                    <li>闭包也会捕获未初始化状态。例如 <code>if (false) { x = 1; } f = () =&gt; x; x = 99; return f();</code> 在 <code>f</code> 读取 <code>x</code> 时出错。要让闭包捕获一个可用的空值，可在定义闭包前显式写 <code>x = null;</code>。</li>
-                    <li><strong>按源码顺序解析</strong>。先查当前函数和外层已建立的词法绑定。其余名称从本次模块运行取得的宿主全局表查找，闭包保留定义时的这份全局表。即使某个具名函数写在同一文件中，也应先声明再调用。</li>
-                    <li>具名函数可通过自身名字递归（形参同名时形参优先）。首次赋值的匿名函数没有自己的递归绑定。匿名函数赋给已有变量时，右侧可以引用该变量先前的值，如下面的 <code>scale</code>。</li>
-                    <li><strong>按值捕获闭包</strong>：创建闭包时按<strong>定义那一刻的值</strong>捕获外层局部变量；后续修改外层变量不影响已有闭包，每次调用重新建立局部状态，调用间互不污染。</li>
-                </ul>
-                <div class="code-block">
-            <pre><code class="lang-oime">base = 3;
+# =&gt; [6, null, null, 16, 7]</code></pre></div>
+<ul>
+<li><strong>函数调用</strong>统一使用圆括号，如 <code>add(2, 3)</code>、<code>noop()</code>、<code>make()(6)</code>、<code>((x) =&gt; x + 1)(3)</code>（表达式体箭头函数立即调用时须加外层括号）。</li>
+<li>求值顺序为先求被调函数表达式，再从左向右依次求值各个实参，最后执行调用。</li>
+<li>被调表达式成功求值后，虚拟机会等所有实参求值完毕，再检查该值能否调用以及实参数量是否匹配。例如 <code>length(1, 1 / 0)</code> 会先报告除零错误。</li>
+<li>字段调用 <code>object.f(x)</code> 会取出字段中的函数，再以 <code>x</code> 为唯一实参调用。例如 <code>operation_map = {twice: (x) =&gt; x * 2};</code> 之后，<code>operation_map.twice(3)</code> 得到 <code>6</code>。标准库同样按签名显式传参，如 <code>list.map(item_list, f)</code>。</li>
+<li>括号内支持换行和末尾尾随逗号。</li>
+</ul>
+</section>
+<section class="doc-section" id="sec-7">
+<h2><span class="sec-badge">07</span> <span>作用域与闭包</span></h2>
+<ul>
+<li><strong>函数级作用域</strong>：整个脚本顶层为一个作用域，每个函数各自拥有独立的作用域。<code>if</code> / <code>for</code> / <code>while</code> 块<strong>不创建新作用域</strong>，块内赋值的变量属于所在的函数或模块。</li>
+<li><strong>动态初始化检查</strong>：如果变量仅在某个未执行的分支中赋值，后续读取会报运行错误（<code>variable '...' is uninitialized</code>）。</li>
+<li>闭包也会捕获未初始化状态。例如 <code>if (false) { x = 1; } f = () =&gt; x; x = 99; return f();</code> 在 <code>f</code> 读取 <code>x</code> 时出错。要让闭包捕获一个可用的空值，可在定义闭包前显式写 <code>x = null;</code>。</li>
+<li>编译器按源码顺序解析名称，先查当前函数和外层已建立的词法绑定。其余名称从本次模块运行取得的宿主全局表查找，闭包保留定义时的这份全局表。即使某个具名函数写在同一文件中，也应先声明再调用。</li>
+<li>具名函数可以通过自己的名字递归，外部重绑定后，之前取得的引用仍可递归。若形参恰与函数同名，函数体内该名字指向形参。</li>
+<li><strong>按值捕获闭包</strong>：创建函数时，按<strong>定义那一刻的值</strong>捕获外层局部变量，后续修改外层变量不会影响已创建的闭包；每次调用闭包都会重新建立局部状态，调用间互不污染。</li>
+</ul>
+<div class="code-block"><pre><code class="lang-oime">base = 3;
 next = () =&gt; {
   base += 1;
   return base;
 };
 
 base = 20;
-return [next(), next(), base];  # =&gt; [4, 4, 20]</code></pre>
-                </div>
-                <div class="code-block">
-                    <pre><code class="lang-oime">scale = (n) =&gt; n * 2;
+return [next(), next(), base];  # =&gt; [4, 4, 20]</code></pre></div>
+<p>匿名函数赋给已有变量时，右侧可以引用该变量先前的值。下面的第二个 <code>scale</code> 捕获了第一个函数。首次赋值的匿名函数没有自己的递归绑定，需要通过自身名称递归时用 <code>fn</code> 声明。</p>
+<div class="code-block"><pre><code class="lang-oime">scale = (n) =&gt; n * 2;
 scale = (n) =&gt; scale(n) + 1;
-return scale(5);  # =&gt; 11</code></pre>
-                </div>
-                <h3 id="closure-assignment">闭包内的变量赋值</h3>
-                <p>假设外层函数有一个形参 <code>x</code>，内层闭包没有同名形参。在闭包内给 <code>x</code> 赋值，可能会新建局部变量，也可能会修改捕获的副本。两种情况都不会改变外层形参的值。</p>
-                <ul>
-                    <li><strong>普通赋值</strong>先解析右侧。若闭包内还没有绑定 <code>x</code>，写 <code>x = 2;</code> 会新建局部变量。若闭包此前已经读取并捕获了外层的 <code>x</code>，赋值就会更新本次调用中的副本。</li>
-                    <li><strong>复合赋值</strong>（包括 <code>??=</code>）要先读取原值。若闭包第一次使用 <code>x</code> 时就写 <code>x += 1;</code>，它会捕获外层形参。写成 <code>x = x + 1;</code> 效果相同，因为右侧也读取了 <code>x</code>。</li>
-                </ul>
-                <p>下面的形参 <code>length</code> 与内置全局函数同名。闭包先读取这个形参，每次调用都从捕获的 <code>4</code> 开始计算。</p>
-                <div class="code-block">
-                    <pre><code class="lang-oime">fn make_next(length) {
+return scale(5);  # =&gt; 11</code></pre></div>
+<h3 id="closure-assignment">闭包内的变量赋值</h3>
+<p>假设外层函数有一个形参 <code>x</code>，内层闭包没有同名形参。在闭包内给 <code>x</code> 赋值，可能会新建局部变量，也可能会修改捕获的副本。两种情况都不会改变外层形参的值。</p>
+<ul>
+<li><strong>普通赋值</strong>先解析右侧。若闭包内还没有绑定 <code>x</code>，写 <code>x = 2;</code> 会新建局部变量。若闭包此前已经读取并捕获了外层的 <code>x</code>，赋值就会更新本次调用中的副本。</li>
+<li><strong>复合赋值</strong>（包括 <code>??=</code>）要先读取原值。若闭包第一次使用 <code>x</code> 时就写 <code>x += 1;</code>，它会捕获外层形参。写成 <code>x = x + 1;</code> 效果相同，因为右侧也读取了 <code>x</code>。</li>
+</ul>
+<p>下面的形参 <code>length</code> 与内置全局函数同名。闭包先读取这个形参，每次调用都从捕获的 <code>4</code> 开始计算。</p>
+<div class="code-block"><pre><code class="lang-oime">fn make_next(length) {
   return () =&gt; {
     length += 1;
     return length;
@@ -1676,587 +1422,516 @@ return scale(5);  # =&gt; 11</code></pre>
 }
 
 next = make_next(4);
-return [next(), next()];  # =&gt; [5, 5]</code></pre>
-                </div>
-                <p>如果把 <code>length += 1;</code> 换成 <code>length = 5;</code>，闭包就会新建名为 <code>length</code> 的局部变量，与只读全局函数重名。<code>make_next(4)</code> 仍能创建闭包，但调用 <code>next()</code> 时，引擎会在执行函数体前报错（<code>cannot assign to read-only global variable 'length'</code>）。要避免冲突，可以给局部变量换个名字，例如 <code>count = 5; return count;</code>。</p>
-            </section>
+return [next(), next()];  # =&gt; [5, 5]</code></pre></div>
+<p>如果把 <code>length += 1;</code> 换成 <code>length = 5;</code>，闭包就会新建名为 <code>length</code> 的局部变量，与只读全局函数重名。<code>make_next(4)</code> 仍能创建闭包，但调用 <code>next()</code> 时，引擎会在执行函数体前报错（<code>cannot assign to read-only global variable 'length'</code>）。要避免冲突，可以给局部变量换个名字，例如 <code>count = 5; return count;</code>。</p>
+</section>
+<section class="doc-section" id="sec-8">
+<h2><span class="sec-badge">08</span> <span>模块导入与导出</span></h2>
 
-            <!-- Section 8 -->
-            <section class="doc-section" id="sec-8">
-                <h2><span class="sec-badge">08</span> 模块导入与导出</h2>
-
-                <h3 id="sec-8-1">8.1 导入 <code>import</code></h3>
-                <p>默认引擎提供 <code>list</code>、<code>map</code>、<code>math</code>、<code>string</code> 四个模块，详见<a href="standard/index.html">标准库文档</a>。</p>
-                <ul>
-                    <li>所有 <code>import</code> 必须集中在脚本顶层其他语句之前（之间允许空白、注释和空分号）。</li>
-                    <li><code>import name;</code> 按名称查执行引擎的模块注册表并绑定为 <code>name</code>。<code>import name as alias;</code> 绑定为 <code>alias</code>。加载其他脚本文件时，由宿主读取源码、运行脚本，再用 <code>register_module_export</code> 注册其导出表。未知模块触发运行错误（<code>unknown module '...'</code>）。</li>
-                    <li>导入后的模块是顶层<strong>只读绑定</strong>（类型 <code>Module</code>）：不可重复导入同名绑定，不可重赋值、不可 <code>export name = ...</code>、不可声明同名具名函数或用作顶层 <code>for</code> 循环变量（函数内部形参或局部变量可正常遮蔽）；可被闭包捕获。</li>
-                    <li>同一个模块可以用不同别名导入多次。脚本中的模块值支持按名称读取成员，对模块调用 <code>length</code>、用 <code>for</code> 遍历模块或在 <code>in</code> 右侧使用模块都会报运行错误。</li>
-                </ul>
-
-                <div class="code-block">
-                    <pre><code class="lang-oime">import math;
+<h3 id="sec-8-1">8.1 导入 <code>import</code></h3>
+<p>默认引擎提供 <code>list</code>、<code>map</code>、<code>math</code>、<code>string</code> 四个模块，详见<a href="standard/index.html">标准库文档</a>。</p>
+<ul>
+<li><code>import</code> 必须集中在脚本顶层其他语句之前。前面或两次导入之间允许空白、注释和空分号。</li>
+<li><code>import name;</code> 按名称在执行引擎的注册表中查找模块，绑定为 <code>name</code>。<code>import name as alias;</code> 将其绑定为 <code>alias</code>。加载其他脚本文件时，由宿主读取源码、运行脚本，再用 <code>register_module_export</code> 注册其导出表。</li>
+<li>导入后的模块是普通局部只读绑定（类型为 <code>Module</code>）：同一模块顶层不得重复导入同名绑定，也不得重新赋值、<code>export name = ...</code>、声明同名具名函数或用作顶层 <code>for</code> 循环变量（含双变量形式的任一位置；函数体内部形参或局部变量可正常遮蔽）；可被当前脚本内的函数闭包捕获，支持 <code>module.member</code> 与 <code>module['member']</code> 访问。</li>
+<li>导入不存在的模块触发运行错误（<code>unknown module '...'</code>）。</li>
+<li>同一个模块可以用不同别名导入多次。脚本中的模块值支持按名称读取成员，对模块调用 <code>length</code>、用 <code>for</code> 遍历模块或在 <code>in</code> 右侧使用模块都会报运行错误。</li>
+</ul>
+<div class="code-block"><pre><code class="lang-oime">import math;
 import math as numeric;
 
-return [math == numeric, type(math), to_string(math)];  # =&gt; [true, 'Module', '&lt;module math&gt;']</code></pre>
-                </div>
-
-                <h3 id="sec-8-2">8.2 导出 <code>export</code></h3>
-                <ul>
-                    <li>仅能在脚本顶层使用（函数或控制流块内报语法错误）。</li>
-                    <li>支持三种形式：<code>export fn name(parameter_list) { ... }</code>、<code>export name = expression;</code>、<code>export name;</code>（导出已有局部、全局或已导入模块）。</li>
-                    <li>导出表保存执行到 <code>export</code> 时刻的值快照；需导出更新后的值可再次 <code>export name;</code>。</li>
-                </ul>
-                <div class="code-block">
-            <pre><code class="lang-oime">version = 1;
+return [math == numeric, type(math), to_string(math)];  # =&gt; [true, &#39;Module&#39;, &#39;&lt;module math&gt;&#39;]</code></pre></div><h3 id="sec-8-2">8.2 导出 <code>export</code></h3>
+<ul>
+<li>只能在脚本顶层语句使用（函数体或 <code>if</code> / <code>while</code> / <code>for</code> 代码块内使用报语法错误）。</li>
+<li><code>export fn name(parameter_list) { ... }</code> 声明并导出函数。<code>export name = expression;</code> 绑定并导出变量。<code>export name;</code> 导出已有绑定（局部变量、宿主全局或已导入的模块）。</li>
+<li>导出表保存执行到 <code>export</code> 时的值。如需让宿主读到后续赋值的结果，再执行一次 <code>export name;</code>。脚本提前 <code>return</code> 时，只有已执行的导出出现在表中。</li>
+</ul>
+<div class="code-block"><pre><code class="lang-oime">version = 1;
 export version;
 version = 2;
 export fn add_version(n) { return n + version; }
 
-# 宿主通过 module.get("version") 读到 1，add_version 捕获的是 2。
-return add_version(10);  # =&gt; 12</code></pre>
-                </div>
-            </section>
-
-            <!-- Section 9 -->
-            <section class="doc-section" id="sec-9">
-                <h2><span class="sec-badge">09</span> 错误类别与运行限制</h2>
-                <p>所有编译与执行错误均携带 <code>ErrorKind</code>、源码名、从 1 开始的行列号（列按 Unicode 标量计数）及由内向外的脚本调用栈 <code>trace</code>。</p>
-
-                <h3 id="sec-9-1">9.1 错误类别（<code>ErrorKind</code>）</h3>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                        <tr>
-                            <th>类别</th>
-                            <th>触发条件举例</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr>
-                            <td><code>Syntax</code></td>
-                            <td>缺少分号、重复形参/循环变量/映射键、块内导入导出、循环外 <code>break;</code>、重赋值导入模块、独立裸值语句、管道漏写或越界使用 <code>$</code></td>
-                        </tr>
-                        <tr>
-                            <td><code>Runtime</code></td>
-                            <td>全局名称冲突、未知名称或模块、缺失映射键、修改模块成员、实参数量或类型不符、除零、整数溢出、浮点非有限、下标越界</td>
-                        </tr>
-                        <tr>
-                            <td><code>Limit</code></td>
-                            <td>超过 <code>Limit</code> 配置的配额或引擎固定结构上限</td>
-                        </tr>
-                        <tr>
-                            <td><code>Host</code></td>
-                            <td>Rust 宿主回调返回 <code>Err(String)</code>，消息带注册函数名</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <h3 id="sec-9-2">9.2 执行预算与固定结构上限</h3>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                        <tr>
-                            <th>限制项</th>
-                            <th>默认值 / 固定值</th>
-                            <th>作用范围</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr>
-                            <td><code>Limit::max_source_byte</code></td>
-                            <td><code>256 KiB</code></td>
-                            <td>编译时单份 UTF-8 源码字节数</td>
-                        </tr>
-                        <tr>
-                            <td><code>Limit::max_step</code></td>
-                            <td><code>100,000</code></td>
-                            <td>单次运行或调用的工作单位（含字节码与批量复制/格式化操作）</td>
-                        </tr>
-                        <tr>
-                            <td><code>Limit::max_call_depth</code></td>
-                            <td><code>64</code></td>
-                            <td>同时活跃的脚本调用帧数（模块顶层和脚本回调各占一帧）</td>
-                        </tr>
-                        <tr>
-                            <td>内置调用深度上限</td>
-                            <td><code>64</code>（固定）</td>
-                            <td>同时活跃的内置函数调用数，独立于脚本帧数</td>
-                        </tr>
-                        <tr>
-                            <td><code>Limit::max_collection_len</code></td>
-                            <td><code>16,384</code></td>
-                            <td>单个列表的元素数或单个映射的键数</td>
-                        </tr>
-                        <tr>
-                            <td><code>Limit::max_string_byte</code></td>
-                            <td><code>1 MiB</code></td>
-                            <td>单个字符串及映射键的 UTF-8 字节数</td>
-                        </tr>
-                        <tr>
-                            <td>结构递归嵌套上限</td>
-                            <td><code>48</code>（固定）</td>
-                            <td>配对定界符、解析和编译递归深度分别计数，外层结构也占用深度。赋值路径最多含 48 个字段或下标。</td>
-                        </tr>
-                        <tr>
-                            <td>左结合链 / 分支链上限</td>
-                            <td><code>512</code>（固定）</td>
-                            <td>迭代展平的二元、管道、调用、下标链及 <code>if / else if</code> 分支数。表达式链超限时，错误位置指向源码中的第 513 个操作。</td>
-                        </tr>
-                        <tr>
-                            <td>复合值嵌套深度上限</td>
-                            <td><code>64</code>（固定）</td>
-                            <td>列表、映射、模块成员与闭包捕获的运行时嵌套深度</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <p><code>max_call_depth</code> 设为 1 时，模块顶层在 <code>import list;</code> 后可以执行 <code>list.map(['ab'], length)</code>。若回调是脚本闭包，进入闭包还需要一帧。内置调用单独计数，最多同时活跃 64 层。</p>
-                <p>模块的成员数量独立于映射条目上限。读取模块成员时，引擎检查该值的字符串字节数、集合大小和浮点数有效性。赋值过程中读取模块成员也会执行这些检查，包括沿路径读取中间值和复合赋值读取旧值。模块成员始终只读。</p>
-                <p><code>max_step</code> 也计入调用准备和局部槽位。以 <code>return 1 |&gt; $;</code> 为例，顶层调用和一个管道槽位各占一步，加载常量、管道存取和返回共四步。预算为 6 时成功，为 5 时在 <code>return</code> 处报错。</p>
-                <p>脚本内的嵌套调用共用本次执行的预算，Rust 回调自身的耗时、内存和外部副作用由宿主管理。</p>
-            </section>
-
-            <!-- Section 10 -->
-            <section class="doc-section" id="sec-10">
-                <h2><span class="sec-badge">10</span> 简明语法总览（EBNF）</h2>
-                <p><code>{ ... }</code> 表示重复零次或多次，<code>[ ... ]</code> 表示可选，引号内为脚本原文。<code>IDENT</code> 为非保留字标识符；数字前的负号是独立词元。</p>
-                <div class="code-block">
-            <pre><code class="lang-ebnf">program                   = { ";" | import_statement } { ";" | export_statement | statement } ;
-block                     = "{" { ";" | statement } "}" ;
-import_statement          = "import" IDENT [ "as" IDENT ] ";" ;
-export_statement          = "export" ( function_declaration | IDENT [ "=" expression ] ";" ) ;
-function_declaration      = "fn" IDENT "(" [ parameter_list ] ")" block ;
+# 宿主通过 module.get(&quot;version&quot;) 读到 1，add_version 捕获的是 2。
+return add_version(10);  # =&gt; 12</code></pre></div></section>
+<section class="doc-section" id="sec-9">
+<h2><span class="sec-badge">09</span> <span>错误类别与运行限制</span></h2>
+<p>编译或执行失败时，宿主从 <code>Error.kind</code> 取得分类。<code>compile_with_name</code> 指定的源码名会随错误返回。行号和列号从 1 开始，列按 Unicode 标量计数。主位置指出出错之处，<code>trace</code> 按由内向外的顺序列出脚本调用者的位置。</p>
+<h3 id="sec-9-1">9.1 错误类别（<code>ErrorKind</code>）</h3><div class="table-wrap"><table><thead><tr><th>类别</th><th>触发条件举例</th></tr></thead><tbody>
+<tr><td><code>Syntax</code></td><td>缺少分号、重复形参/循环变量/映射键、块内导入导出、循环外 <code>break;</code>、给导入绑定重新赋值、独立的裸值表达式、管道漏写或越界使用 <code>$</code></td></tr>
+<tr><td><code>Runtime</code></td><td>全局名称冲突、未知名称或模块、读取缺失键、修改模块成员、参数个数或类型不符、除零、整数溢出、浮点结果非有限、下标越界</td></tr>
+<tr><td><code>Limit</code></td><td>超过 <code>Limit</code> 中的配额或实现中的固定结构上限</td></tr>
+<tr><td><code>Host</code></td><td>Rust 回调返回 <code>Err(String)</code>，消息中带有注册的函数名</td></tr>
+</tbody></table>
+</div><h3 id="sec-9-2">9.2 执行预算与固定结构上限</h3>
+<p>宿主可通过 <code>Engine::with_limit</code> 配置 <code>Limit</code> 字段。标注为固定值的上限由引擎统一执行。</p>
+<div class="table-wrap"><table><thead><tr><th>限制项</th><th>默认值 / 固定值</th><th>作用范围</th></tr></thead><tbody>
+<tr><td><code>Limit::max_source_byte</code></td><td><code>256 KiB</code></td><td>编译时单份 UTF-8 源码的字节数</td></tr>
+<tr><td><code>Limit::max_step</code></td><td><code>100,000</code></td><td>一次模块运行或一次从 Rust 发起的函数调用。执行字节码、分配局部槽位及复制集合等操作消耗工作单位</td></tr>
+<tr><td><code>Limit::max_call_depth</code></td><td><code>64</code></td><td>同时活跃的脚本帧数，包括正在执行的模块顶层</td></tr>
+<tr><td>内置调用深度上限</td><td><code>64</code>（固定）</td><td>同时活跃的内置函数调用数，独立于脚本帧数</td></tr>
+<tr><td><code>Limit::max_collection_len</code></td><td><code>16,384</code></td><td>每个列表的元素数或每个映射的键数</td></tr>
+<tr><td><code>Limit::max_string_byte</code></td><td><code>1 MiB</code></td><td>每个字符串及每个映射键的 UTF-8 字节数</td></tr>
+<tr><td>结构递归嵌套上限</td><td><code>48</code>（固定）</td><td>配对定界符、解析和编译递归深度分别计数，外层结构也占用深度。赋值路径最多含 48 个字段或下标</td></tr>
+<tr><td>左结合链 / 分支链上限</td><td><code>512</code>（固定）</td><td>二元运算、管道、调用和下标链的操作数，以及 <code>if / else if</code> 的条件分支数。表达式链超限时，错误指向第 513 个操作</td></tr>
+<tr><td>复合值嵌套深度上限</td><td><code>64</code>（固定）</td><td>列表、映射、模块成员与闭包捕获的运行时嵌套深度</td></tr>
+</tbody></table>
+</div>
+<p><code>max_call_depth</code> 设为 1 时，模块顶层在 <code>import list;</code> 后可以执行 <code>list.map(['ab'], length)</code>。若回调是脚本闭包，进入闭包还需要一帧。</p>
+<p><code>max_step</code> 也计入调用准备和局部槽位。以 <code>return 1 |&gt; $;</code> 为例，顶层调用和一个管道槽位各占一步，加载常量、管道存取和返回共四步。预算为 6 时成功，为 5 时在 <code>return</code> 处报错。</p>
+<p>模块的成员数量独立于映射条目上限。读取模块成员时，引擎检查该值的字符串字节数、集合大小和浮点数有效性。赋值过程中读取模块成员也会执行这些检查，包括沿路径读取中间值和复合赋值读取旧值。模块成员始终只读。</p>
+<p>脚本内的嵌套调用共用本次执行的预算，Rust 回调自身的耗时、内存和外部副作用由宿主管理。</p>
+</section>
+<section class="doc-section" id="sec-10">
+<h2><span class="sec-badge">10</span> <span>简明语法总览（EBNF）</span></h2>
+<p><code>{ ... }</code> 表示重复零次或多次，<code>[ ... ]</code> 表示可选，引号内为脚本原文。<code>IDENT</code> 是第 1 节的非保留字标识符。<code>INT</code>、<code>FLOAT</code> 和 <code>STRING</code> 按第 2 节读入，数字前的负号是单独的词元。</p>
+<div class="code-block"><pre><code class="lang-ebnf">program                   = { &quot;;&quot; | import_statement } { &quot;;&quot; | export_statement | statement } ;
+block                     = &quot;{&quot; { &quot;;&quot; | statement } &quot;}&quot; ;
+import_statement          = &quot;import&quot; IDENT [ &quot;as&quot; IDENT ] &quot;;&quot; ;
+export_statement          = &quot;export&quot; ( function_declaration | IDENT [ &quot;=&quot; expression ] &quot;;&quot; ) ;
+function_declaration      = &quot;fn&quot; IDENT &quot;(&quot; [ parameter_list ] &quot;)&quot; block ;
 
 statement                 = function_declaration
                            | if_statement
-                           | "while" "(" expression ")" block
-                           | "for" "(" IDENT [ "," IDENT ] "in" expression ")" block
-                           | "break" ";"
-                           | "continue" ";"
-                           | "return" [ expression ] ";"
-                           | place assignment_operator expression ";"
-                           | IDENT "??=" expression ";"
-                           | expression ";" ;                 (* 忽略外层分组括号后，最外层必须是函数调用 *)
+                           | &quot;while&quot; &quot;(&quot; expression &quot;)&quot; block
+                           | &quot;for&quot; &quot;(&quot; IDENT [ &quot;,&quot; IDENT ] &quot;in&quot; expression &quot;)&quot; block
+                           | &quot;break&quot; &quot;;&quot;
+                           | &quot;continue&quot; &quot;;&quot;
+                           | &quot;return&quot; [ expression ] &quot;;&quot;
+                           | place assignment_operator expression &quot;;&quot;
+                           | IDENT &quot;??=&quot; expression &quot;;&quot;
+                           | expression &quot;;&quot; ;                 (* 忽略外层分组括号后，最外层必须是函数调用 *)
 
-assignment_operator       = "=" | "+=" | "-=" | "*=" | "/=" | "%=" ;
-place                     = IDENT { "[" expression "]" | "." IDENT } ;
-parameter_list            = IDENT { "," IDENT } [ "," ] ;
+assignment_operator       = &quot;=&quot; | &quot;+=&quot; | &quot;-=&quot; | &quot;*=&quot; | &quot;/=&quot; | &quot;%=&quot; ;
+place                     = IDENT { &quot;[&quot; expression &quot;]&quot; | &quot;.&quot; IDENT } ;
+parameter_list            = IDENT { &quot;,&quot; IDENT } [ &quot;,&quot; ] ;
 
 expression                = pipe_expression ;
-pipe_expression           = conditional_expression { "|&gt;" conditional_expression } ;
-conditional_expression    = coalesce_expression [ "?" conditional_expression ":" conditional_expression ] ;
-coalesce_expression       = or_expression { "??" or_expression } ;
-or_expression             = and_expression { "||" and_expression } ;
-and_expression            = comparison_expression { "&amp;&amp;" comparison_expression } ;
-comparison_expression     = range_expression [ ( "==" | "!=" | "&lt;" | "&lt;=" | "&gt;" | "&gt;=" | "in" ) range_expression ] ;
-range_expression          = additive_expression [ ( ".." | "..=" ) additive_expression ] ;
-additive_expression       = multiplicative_expression { ( "+" | "-" ) multiplicative_expression } ;
-multiplicative_expression = prefix_expression { ( "*" | "/" | "%" ) prefix_expression } ;
-prefix_expression         = ( "-" | "!" ) prefix_expression | postfix ;
+pipe_expression           = conditional_expression { &quot;|&gt;&quot; conditional_expression } ;
+conditional_expression    = coalesce_expression [ &quot;?&quot; conditional_expression &quot;:&quot; conditional_expression ] ;
+coalesce_expression       = or_expression { &quot;??&quot; or_expression } ;
+or_expression             = and_expression { &quot;||&quot; and_expression } ;
+and_expression            = comparison_expression { &quot;&amp;&amp;&quot; comparison_expression } ;
+comparison_expression     = range_expression [ ( &quot;==&quot; | &quot;!=&quot; | &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; | &quot;in&quot; ) range_expression ] ;
+range_expression          = additive_expression [ ( &quot;..&quot; | &quot;..=&quot; ) additive_expression ] ;
+additive_expression       = multiplicative_expression { ( &quot;+&quot; | &quot;-&quot; ) multiplicative_expression } ;
+multiplicative_expression = prefix_expression { ( &quot;*&quot; | &quot;/&quot; | &quot;%&quot; ) prefix_expression } ;
+prefix_expression         = ( &quot;-&quot; | &quot;!&quot; ) prefix_expression | postfix ;
 
-postfix                   = primary { "(" [ argument_list ] ")"
-                                     | "[" expression "]"
-                                     | "." IDENT } ;
-argument_list             = expression { "," expression } [ "," ] ;
+postfix                   = primary { &quot;(&quot; [ argument_list ] &quot;)&quot;
+                                     | &quot;[&quot; expression &quot;]&quot;
+                                     | &quot;.&quot; IDENT } ;
+argument_list             = expression { &quot;,&quot; expression } [ &quot;,&quot; ] ;
 
-primary                   = "null" | "true" | "false" | INT | FLOAT | STRING | IDENT | "$"
-                           | "(" expression ")"
-                           | "[" [ argument_list ] "]"
-                           | "{" [ map_entry_list ] "}"
+primary                   = &quot;null&quot; | &quot;true&quot; | &quot;false&quot; | INT | FLOAT | STRING | IDENT | &quot;$&quot;
+                           | &quot;(&quot; expression &quot;)&quot;
+                           | &quot;[&quot; [ argument_list ] &quot;]&quot;
+                           | &quot;{&quot; [ map_entry_list ] &quot;}&quot;
                            | arrow_function ;
 
-arrow_function            = "(" [ parameter_list ] ")" "=&gt;" ( block | expression ) ;
-map_entry_list            = map_entry { "," map_entry } [ "," ] ;
-map_entry                 = ( IDENT | STRING ) ":" expression ;
-if_statement              = "if" "(" expression ")" block [ "else" ( if_statement | block ) ] ;</code></pre>
-                </div>
-                <div class="callout">
-                    <div class="callout-title">文法补充约束</div>
-                    <p>
-                        <code>arrow_function</code> 中 <code>=&gt;</code> 后紧跟 <code>{</code> 一律按 <code>block</code> 解析，直接返回映射须写作 <code>({ ... })</code>；<code>pipe_expression</code> 每级右侧须至少引用一次属于本级的 <code>$</code>，且 <code>$</code> 不可跨函数体；双变量 <code>for</code> 的两个变量名不得相同；<code>break</code> / <code>continue</code> 必须位于当前函数或脚本的循环内。
-                    </p>
-                </div>
-            </section>
+arrow_function            = &quot;(&quot; [ parameter_list ] &quot;)&quot; &quot;=&gt;&quot; ( block | expression ) ;
+map_entry_list            = map_entry { &quot;,&quot; map_entry } [ &quot;,&quot; ] ;
+map_entry                 = ( IDENT | STRING ) &quot;:&quot; expression ;
+if_statement              = &quot;if&quot; &quot;(&quot; expression &quot;)&quot; block [ &quot;else&quot; ( if_statement | block ) ] ;</code></pre></div>
+<div class="callout"><div class="callout-title">文法补充约束</div>
+<p><code>arrow_function</code> 中 <code>=&gt;</code> 后若紧跟 <code>{</code> 一律按 <code>block</code> 解析，表达式体直接返回映射时须写成 <code>({ ... })</code>。<code>pipe_expression</code> 每级右侧必须至少出现一次属于本级的 <code>$</code>，且 <code>$</code> 仅在当前函数内的管道右侧有效。双变量 <code>for</code> 的两个循环变量名不得相同，赋值目标必须从变量开始，<code>break</code> 和 <code>continue</code> 必须位于当前函数或脚本的循环内。</p>
+</div>
+</section>
         </article>
     </main>
 </div>
-
 <script>
-    (function () {
-      // 1. Theme toggle
-      const root = document.documentElement;
-      const themeButton = document.getElementById('themeButton');
-      const themeLabel = document.getElementById('themeLabel');
+(function () {
+  // 1. Theme toggle
+  const root = document.documentElement;
+  const themeButton = document.getElementById('themeButton');
+  const themeLabel = document.getElementById('themeLabel');
 
-      function applyTheme(mode) {
-        root.setAttribute('data-theme', mode);
-        themeLabel.textContent = mode === 'dark' ? '浅色' : '深色';
+  function applyTheme(mode) {
+    root.setAttribute('data-theme', mode);
+    themeLabel.textContent = mode === 'dark' ? '浅色' : '深色';
+  }
+
+  let themePreference = null;
+  try {
+    themePreference = localStorage.getItem('oime-doc-theme');
+  } catch {
+    // 读取失败时跟随系统主题。
+  }
+  const isDarkModeDefault = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(themePreference || (isDarkModeDefault ? 'dark' : 'light'));
+
+  themeButton.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try {
+      localStorage.setItem('oime-doc-theme', next);
+    } catch {
+      // 无法保存偏好时，当前页面仍使用所选主题。
+    }
+  });
+
+  // 2. Mobile sidebar drawer
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('backdrop');
+  const menuButton = document.getElementById('menuButton');
+
+  function setDrawer(open) {
+    sidebar.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+    menuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuButton.textContent = open ? '✕' : '☰';
+  }
+
+  function closeDrawer() {
+    setDrawer(false);
+  }
+
+  menuButton.setAttribute('aria-expanded', 'false');
+  menuButton.addEventListener('click', () => {
+    setDrawer(!sidebar.classList.contains('open'));
+  });
+  backdrop.addEventListener('click', closeDrawer);
+  sidebar.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeDrawer));
+
+  // 3. oime-script & EBNF lightweight syntax highlighter
+  const KEYWORD_SET = new Set([
+    'null', 'true', 'false', 'fn', 'if', 'else', 'while', 'for', 'in',
+    'break', 'continue', 'return', 'export', 'import', 'as'
+  ]);
+  const BUILTIN_SET = new Set(['length', 'to_string', 'type', 'assert', 'list', 'map', 'string', 'math']);
+
+  function escapeHtml(text) {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlightOime(source) {
+    let output = '';
+    let cursor = 0;
+    const length = source.length;
+    while (cursor < length) {
+      const character = source[cursor];
+      // Comment
+      if (character === '#') {
+        let stopIndex = cursor;
+        while (stopIndex < length && source[stopIndex] !== '\n') stopIndex++;
+        const text = source.slice(cursor, stopIndex);
+        const className = text.startsWith('# =>') ? 'token-result' : 'token-comment';
+        output += '<span class="' + className + '">' + escapeHtml(text) + '</span>';
+        cursor = stopIndex;
+        continue;
       }
-
-      let themePreference = null;
-      try {
-        themePreference = localStorage.getItem('oime-doc-theme');
-      } catch {
-        // 读取失败时跟随系统主题。
-      }
-      const isDarkModeDefault = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      applyTheme(themePreference || (isDarkModeDefault ? 'dark' : 'light'));
-
-      themeButton.addEventListener('click', () => {
-        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        applyTheme(next);
-        try {
-          localStorage.setItem('oime-doc-theme', next);
-        } catch {
-          // 无法保存偏好时，当前页面仍使用所选主题。
+      // String
+      if (character === '\'' || character === '"') {
+        let stopIndex = cursor + 1;
+        while (stopIndex < length && source[stopIndex] !== character && source[stopIndex] !== '\n') {
+          if (source[stopIndex] === '\\' && stopIndex + 1 < length) stopIndex += 2;
+          else stopIndex++;
         }
-      });
-
-      // 2. Mobile sidebar drawer
-      const sidebar = document.getElementById('sidebar');
-      const backdrop = document.getElementById('backdrop');
-      const menuButton = document.getElementById('menuButton');
-
-      function setDrawer(open) {
-        sidebar.classList.toggle('open', open);
-        backdrop.classList.toggle('open', open);
-        menuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-        menuButton.textContent = open ? '✕' : '☰';
+        if (stopIndex < length && source[stopIndex] === character) stopIndex++;
+        output += '<span class="token-string">' + escapeHtml(source.slice(cursor, stopIndex)) + '</span>';
+        cursor = stopIndex;
+        continue;
       }
-
-      function closeDrawer() {
-        setDrawer(false);
+      // Pipe or placeholder
+      if (character === '|' && source[cursor + 1] === '>') {
+        output += '<span class="token-pipe">|&gt;</span>';
+        cursor += 2;
+        continue;
       }
-
-      menuButton.setAttribute('aria-expanded', 'false');
-      menuButton.addEventListener('click', () => {
-        setDrawer(!sidebar.classList.contains('open'));
-      });
-      backdrop.addEventListener('click', closeDrawer);
-      sidebar.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeDrawer));
-
-      // 3. oime-script & EBNF lightweight syntax highlighter
-      const KEYWORD_SET = new Set([
-        'null', 'true', 'false', 'fn', 'if', 'else', 'while', 'for', 'in',
-        'break', 'continue', 'return', 'export', 'import', 'as'
-      ]);
-      const BUILTIN_SET = new Set(['length', 'to_string', 'type', 'assert', 'list', 'map', 'string', 'math']);
-
-      function escapeHtml(text) {
-        return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      if (character === '$') {
+        output += '<span class="token-pipe">$</span>';
+        cursor += 1;
+        continue;
       }
-
-      function highlightOime(source) {
-        let output = '';
-        let cursor = 0;
-        const length = source.length;
-        while (cursor < length) {
-          const character = source[cursor];
-          // Comment
-          if (character === '#') {
-            let stopIndex = cursor;
-            while (stopIndex < length && source[stopIndex] !== '\n') stopIndex++;
-            const text = source.slice(cursor, stopIndex);
-            const className = text.startsWith('# =>') ? 'token-result' : 'token-comment';
-            output += '<span class="' + className + '">' + escapeHtml(text) + '</span>';
-            cursor = stopIndex;
-            continue;
-          }
-          // String
-          if (character === '\'' || character === '"') {
-            let stopIndex = cursor + 1;
-            while (stopIndex < length && source[stopIndex] !== character && source[stopIndex] !== '\n') {
-              if (source[stopIndex] === '\\' && stopIndex + 1 < length) stopIndex += 2;
-              else stopIndex++;
-            }
-            if (stopIndex < length && source[stopIndex] === character) stopIndex++;
-            output += '<span class="token-string">' + escapeHtml(source.slice(cursor, stopIndex)) + '</span>';
-            cursor = stopIndex;
-            continue;
-          }
-          // Pipe or placeholder
-          if (character === '|' && source[cursor + 1] === '>') {
-            output += '<span class="token-pipe">|&gt;</span>';
-            cursor += 2;
-            continue;
-          }
-          if (character === '$') {
-            output += '<span class="token-pipe">$</span>';
-            cursor += 1;
-            continue;
-          }
-          // Multi-char operators
-          if (source.startsWith('..=', cursor) || source.startsWith('..', cursor) ||
-              source.startsWith('&&', cursor) || source.startsWith('||', cursor) || source.startsWith('??', cursor) ||
-              source.startsWith('=>', cursor) || source.startsWith('==', cursor) ||
-              source.startsWith('!=', cursor) || source.startsWith('<=', cursor) ||
-              source.startsWith('>=', cursor) || source.startsWith('+=', cursor) ||
-              source.startsWith('-=', cursor) || source.startsWith('*=', cursor) ||
-              source.startsWith('/=', cursor) || source.startsWith('%=', cursor)) {
-            const operatorLength = source.startsWith('..=', cursor) || source.startsWith('??=', cursor) ? 3 : 2;
-            output += '<span class="token-operator">' + escapeHtml(source.slice(cursor, cursor + operatorLength)) + '</span>';
-            cursor += operatorLength;
-            continue;
-          }
-          if (character === '!' || character === '?' || character === ':') {
-            output += '<span class="token-operator">' + character + '</span>';
-            cursor++;
-            continue;
-          }
-          // Number
-          if (character >= '0' && character <= '9') {
-            let stopIndex = cursor;
-            while (stopIndex < length && source[stopIndex] >= '0' && source[stopIndex] <= '9') stopIndex++;
-            if (source[stopIndex] === '.' && source[stopIndex + 1] >= '0' && source[stopIndex + 1] <= '9') {
-              stopIndex++;
-              while (stopIndex < length && source[stopIndex] >= '0' && source[stopIndex] <= '9') stopIndex++;
-            }
-            output += '<span class="token-number">' + escapeHtml(source.slice(cursor, stopIndex)) + '</span>';
-            cursor = stopIndex;
-            continue;
-          }
-          // Identifier / keyword
-          if (character === '_' || /\p{L}/u.test(character)) {
-            let stopIndex = cursor + 1;
-            while (stopIndex < length && (source[stopIndex] === '_' || /[\p{L}\p{N}]/u.test(source[stopIndex]))) stopIndex++;
-            const word = source.slice(cursor, stopIndex);
-            if (KEYWORD_SET.has(word)) {
-              output += '<span class="token-keyword">' + escapeHtml(word) + '</span>';
-            } else if (BUILTIN_SET.has(word)) {
-              output += '<span class="token-function">' + escapeHtml(word) + '</span>';
-            } else {
-              output += escapeHtml(word);
-            }
-            cursor = stopIndex;
-            continue;
-          }
-          output += escapeHtml(character);
-          cursor++;
+      // Multi-char operators
+      if (source.startsWith('..=', cursor) || source.startsWith('..', cursor) ||
+          source.startsWith('&&', cursor) || source.startsWith('||', cursor) || source.startsWith('??', cursor) ||
+          source.startsWith('=>', cursor) || source.startsWith('==', cursor) ||
+          source.startsWith('!=', cursor) || source.startsWith('<=', cursor) ||
+          source.startsWith('>=', cursor) || source.startsWith('+=', cursor) ||
+          source.startsWith('-=', cursor) || source.startsWith('*=', cursor) ||
+          source.startsWith('/=', cursor) || source.startsWith('%=', cursor)) {
+        const operatorLength = source.startsWith('..=', cursor) || source.startsWith('??=', cursor) ? 3 : 2;
+        output += '<span class="token-operator">' + escapeHtml(source.slice(cursor, cursor + operatorLength)) + '</span>';
+        cursor += operatorLength;
+        continue;
+      }
+      if (character === '!' || character === '?' || character === ':') {
+        output += '<span class="token-operator">' + character + '</span>';
+        cursor++;
+        continue;
+      }
+      // Number
+      if (character >= '0' && character <= '9') {
+        let stopIndex = cursor;
+        while (stopIndex < length && source[stopIndex] >= '0' && source[stopIndex] <= '9') stopIndex++;
+        if (source[stopIndex] === '.' && source[stopIndex + 1] >= '0' && source[stopIndex + 1] <= '9') {
+          stopIndex++;
+          while (stopIndex < length && source[stopIndex] >= '0' && source[stopIndex] <= '9') stopIndex++;
         }
-        return output;
+        output += '<span class="token-number">' + escapeHtml(source.slice(cursor, stopIndex)) + '</span>';
+        cursor = stopIndex;
+        continue;
       }
-
-      function highlightEbnf(source) {
-        const TERMINAL_SET = new Set(['IDENT', 'INT', 'FLOAT', 'STRING']);
-        return source.split('\n').map((line) => {
-          let output = '';
-          let cursor = 0;
-          const length = line.length;
-          // Leading rule name
-          const ruleMatch = line.match(/^([a-z_]+)(\s*=)/);
-          if (ruleMatch) {
-            output += '<span class="token-function">' + escapeHtml(ruleMatch[1]) + '</span>' +
-              '<span class="token-operator">' + escapeHtml(ruleMatch[2]) + '</span>';
-            cursor = ruleMatch[0].length;
-          }
-          while (cursor < length) {
-            if (line.startsWith('(*', cursor)) {
-              const end = line.indexOf('*)', cursor + 2);
-              const stop = end === -1 ? length : end + 2;
-              output += '<span class="token-comment">' + escapeHtml(line.slice(cursor, stop)) + '</span>';
-              cursor = stop;
-              continue;
-            }
-            if (line[cursor] === '"') {
-              let stopIndex = cursor + 1;
-              while (stopIndex < length && line[stopIndex] !== '"') stopIndex++;
-              if (stopIndex < length) stopIndex++;
-              output += '<span class="token-string">' + escapeHtml(line.slice(cursor, stopIndex)) + '</span>';
-              cursor = stopIndex;
-              continue;
-            }
-            if (/[A-Z]/.test(line[cursor])) {
-              let stopIndex = cursor + 1;
-              while (stopIndex < length && /[A-Z_]/.test(line[stopIndex])) stopIndex++;
-              const word = line.slice(cursor, stopIndex);
-              output += TERMINAL_SET.has(word)
-                ? '<span class="token-number">' + escapeHtml(word) + '</span>'
-                : escapeHtml(word);
-              cursor = stopIndex;
-              continue;
-            }
-            output += escapeHtml(line[cursor]);
-            cursor++;
-          }
-          return output;
-        }).join('\n');
-      }
-
-      document.querySelectorAll('code.lang-oime').forEach((element) => {
-        element.innerHTML = highlightOime(element.textContent);
-      });
-
-      document.querySelectorAll('code.lang-ebnf').forEach((element) => {
-        element.innerHTML = highlightEbnf(element.textContent);
-      });
-
-      // 4. Scroll spy for sidebar TOC
-      const tocLinkList = Array.from(document.querySelectorAll('.toc-link'));
-      const targetList = tocLinkList
-        .map((link) => {
-          const id = link.getAttribute('href').slice(1);
-          return { link, element: document.getElementById(id) };
-        })
-        .filter((item) => item.element);
-
-      function updateActiveToc() {
-        const scrollPosition = window.scrollY + 110;
-        let current = targetList[0];
-        for (const item of targetList) {
-          if (item.element.offsetTop <= scrollPosition) current = item;
-        }
-        const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-        if (atBottom && targetList.length) {
-          current = targetList[targetList.length - 1];
-        }
-        tocLinkList.forEach((link) => link.classList.remove('active'));
-        if (current) current.link.classList.add('active');
-      }
-
-      window.addEventListener('scroll', updateActiveToc, { passive: true });
-      updateActiveToc();
-
-      // 6. Instant search across sections
-      const searchInput = document.getElementById('searchInput');
-      const resultPanel = document.getElementById('searchResultPanel');
-      function cleanNodeText(node) {
-        const clone = node.cloneNode(true);
-        clone.querySelectorAll('thead, h2, h3').forEach((node) => node.remove());
-        return clone.textContent.replace(/\s+/g, ' ').trim();
-      }
-
-      const searchIndex = Array.from(document.querySelectorAll('section.doc-section, section.doc-section h3[id]')).map((element) => {
-        if (element.tagName === 'H3') {
-          const siblingList = [];
-          let next = element.nextElementSibling;
-          while (next && next.tagName !== 'H3') {
-            siblingList.push(next);
-            next = next.nextElementSibling;
-          }
-          const body = siblingList.map(cleanNodeText).join(' ').replace(/\s+/g, ' ').trim();
-          const parent = element.closest('section.doc-section');
-          return {
-            id: element.id,
-            parentId: parent ? parent.id : null,
-            title: element.textContent.trim(),
-            text: body
-          };
-        }
-        const heading = element.querySelector('h2');
-        const introNodeList = [];
-        let child = element.firstElementChild;
-        while (child && child.tagName !== 'H3') {
-          if (child.tagName !== 'H2') introNodeList.push(child);
-          child = child.nextElementSibling;
-        }
-        return {
-          id: element.id,
-          parentId: null,
-          title: heading ? heading.textContent.trim() : element.id,
-          text: cleanNodeText(element),
-          intro: introNodeList.map(cleanNodeText).join(' ').replace(/\s+/g, ' ').trim()
-        };
-      });
-
-      function highlightMatch(text, queryLower) {
-        const lower = text.toLowerCase();
-        const matchIndex = lower.indexOf(queryLower);
-        if (matchIndex === -1) return escapeHtml(text);
-        return escapeHtml(text.slice(0, matchIndex)) +
-          '<mark class="search-highlight">' + escapeHtml(text.slice(matchIndex, matchIndex + queryLower.length)) + '</mark>' +
-          escapeHtml(text.slice(matchIndex + queryLower.length));
-      }
-
-      let activeIndex = -1;
-
-      function renderSearch(query) {
-        const queryText = query.trim().toLowerCase();
-        if (!queryText) {
-          resultPanel.classList.remove('open');
-          resultPanel.innerHTML = '';
-          activeIndex = -1;
-          return;
-        }
-        const candidateList = searchIndex
-          .map((entry) => {
-            const titleHit = entry.title.toLowerCase().includes(queryText);
-            const textHit = entry.text.toLowerCase().includes(queryText);
-            return titleHit || textHit ? { entry, titleHit } : null;
-          })
-          .filter(Boolean);
-
-        const parentIdSet = new Set(
-          candidateList.map((result) => result.entry.parentId).filter(Boolean)
-        );
-        const matchList = candidateList
-          .filter((result) => !(result.entry.parentId === null && !result.titleHit && parentIdSet.has(result.entry.id)))
-          .sort((left, right) => (left.titleHit === right.titleHit ? 0 : left.titleHit ? -1 : 1))
-          .slice(0, 6)
-          .map((result) => result.entry);
-
-        if (matchList.length === 0) {
-          resultPanel.innerHTML = '<div class="search-empty">未找到匹配内容</div>';
-          resultPanel.classList.add('open');
-          activeIndex = -1;
-          return;
-        }
-
-        resultPanel.innerHTML = matchList.map((match, itemIndex) => {
-          const source = (match.intro && match.intro.toLowerCase().includes(queryText)) ? match.intro : (match.text || match.title);
-          const position = source.toLowerCase().indexOf(queryText);
-          const start = position > 0 ? Math.max(0, position - 22) : 0;
-          let rawSlice = source.slice(start, start + 74);
-          if (start > 0) {
-            rawSlice = rawSlice.replace(/^[^a-zA-Z0-9\u4e00-\u9fa5_$|]+/, '');
-          }
-          const snippet = (start > 0 ? '…' : '') + rawSlice;
-          return '<a class="search-item' + (itemIndex === 0 ? ' active' : '') + '" href="#' + match.id + '">' +
-            '<span class="search-item-title">' + highlightMatch(match.title, queryText) + '</span>' +
-            '<span class="search-item-snippet">' + highlightMatch(snippet, queryText) + '</span>' +
-            '</a>';
-        }).join('');
-        resultPanel.classList.add('open');
-        activeIndex = 0;
-
-        resultPanel.querySelectorAll('.search-item').forEach((item) => {
-          item.addEventListener('click', () => {
-            resultPanel.classList.remove('open');
-            searchInput.blur();
-          });
-        });
-      }
-
-      searchInput.addEventListener('input', (event) => renderSearch(event.target.value));
-      searchInput.addEventListener('focus', (event) => renderSearch(event.target.value));
-      searchInput.addEventListener('keydown', (event) => {
-        const itemList = resultPanel.querySelectorAll('.search-item');
-        if (!itemList.length) return;
-        if (event.key === 'ArrowDown') {
-          event.preventDefault();
-          activeIndex = (activeIndex + 1) % itemList.length;
-        } else if (event.key === 'ArrowUp') {
-          event.preventDefault();
-          activeIndex = (activeIndex - 1 + itemList.length) % itemList.length;
-        } else if (event.key === 'Enter' && activeIndex >= 0) {
-          event.preventDefault();
-          itemList[activeIndex].click();
-          return;
-        } else if (event.key === 'Escape') {
-          resultPanel.classList.remove('open');
-          searchInput.blur();
-          return;
+      // Identifier / keyword
+      if (character === '_' || /\p{L}/u.test(character)) {
+        let stopIndex = cursor + 1;
+        while (stopIndex < length && (source[stopIndex] === '_' || /[\p{L}\p{N}]/u.test(source[stopIndex]))) stopIndex++;
+        const word = source.slice(cursor, stopIndex);
+        if (KEYWORD_SET.has(word)) {
+          output += '<span class="token-keyword">' + escapeHtml(word) + '</span>';
+        } else if (BUILTIN_SET.has(word)) {
+          output += '<span class="token-function">' + escapeHtml(word) + '</span>';
         } else {
-          return;
+          output += escapeHtml(word);
         }
-        itemList.forEach((element, itemIndex) => element.classList.toggle('active', itemIndex === activeIndex));
-      });
+        cursor = stopIndex;
+        continue;
+      }
+      output += escapeHtml(character);
+      cursor++;
+    }
+    return output;
+  }
 
-      document.addEventListener('click', (event) => {
-        if (!event.target.closest('.search-box')) resultPanel.classList.remove('open');
+  function highlightEbnf(source) {
+    const TERMINAL_SET = new Set(['IDENT', 'INT', 'FLOAT', 'STRING']);
+    return source.split('\n').map((line) => {
+      let output = '';
+      let cursor = 0;
+      const length = line.length;
+      // Leading rule name
+      const ruleMatch = line.match(/^([a-z_]+)(\s*=)/);
+      if (ruleMatch) {
+        output += '<span class="token-function">' + escapeHtml(ruleMatch[1]) + '</span>' +
+          '<span class="token-operator">' + escapeHtml(ruleMatch[2]) + '</span>';
+        cursor = ruleMatch[0].length;
+      }
+      while (cursor < length) {
+        if (line.startsWith('(*', cursor)) {
+          const end = line.indexOf('*)', cursor + 2);
+          const stop = end === -1 ? length : end + 2;
+          output += '<span class="token-comment">' + escapeHtml(line.slice(cursor, stop)) + '</span>';
+          cursor = stop;
+          continue;
+        }
+        if (line[cursor] === '"') {
+          let stopIndex = cursor + 1;
+          while (stopIndex < length && line[stopIndex] !== '"') stopIndex++;
+          if (stopIndex < length) stopIndex++;
+          output += '<span class="token-string">' + escapeHtml(line.slice(cursor, stopIndex)) + '</span>';
+          cursor = stopIndex;
+          continue;
+        }
+        if (/[A-Z]/.test(line[cursor])) {
+          let stopIndex = cursor + 1;
+          while (stopIndex < length && /[A-Z_]/.test(line[stopIndex])) stopIndex++;
+          const word = line.slice(cursor, stopIndex);
+          output += TERMINAL_SET.has(word)
+            ? '<span class="token-number">' + escapeHtml(word) + '</span>'
+            : escapeHtml(word);
+          cursor = stopIndex;
+          continue;
+        }
+        output += escapeHtml(line[cursor]);
+        cursor++;
+      }
+      return output;
+    }).join('\n');
+  }
+
+  document.querySelectorAll('code.lang-oime').forEach((element) => {
+    element.innerHTML = highlightOime(element.textContent);
+  });
+
+  document.querySelectorAll('code.lang-ebnf').forEach((element) => {
+    element.innerHTML = highlightEbnf(element.textContent);
+  });
+
+  // 4. Scroll spy for sidebar TOC
+  const tocLinkList = Array.from(document.querySelectorAll('.toc-link'));
+  const targetList = tocLinkList
+    .map((link) => {
+      const id = link.getAttribute('href').slice(1);
+      return { link, element: document.getElementById(id) };
+    })
+    .filter((item) => item.element);
+
+  function updateActiveToc() {
+    const scrollPosition = window.scrollY + 110;
+    let current = targetList[0];
+    for (const item of targetList) {
+      if (item.element.offsetTop <= scrollPosition) current = item;
+    }
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    if (atBottom && targetList.length) {
+      current = targetList[targetList.length - 1];
+    }
+    tocLinkList.forEach((link) => link.classList.remove('active'));
+    if (current) current.link.classList.add('active');
+  }
+
+  window.addEventListener('scroll', updateActiveToc, { passive: true });
+  updateActiveToc();
+
+  // 5. Instant search across sections & API rows
+  const searchInput = document.getElementById('searchInput');
+  const resultPanel = document.getElementById('searchResultPanel');
+  const searchIndex = [];
+
+  function cleanNodeText(node) {
+    const clone = node.cloneNode(true);
+    clone.querySelectorAll('thead, h2, h3').forEach((node) => node.remove());
+    return clone.textContent.replace(/\s+/g, ' ').trim();
+  }
+
+  function collectSignatureText(nodeList) {
+    if (!document.body.classList.contains('standard')) return '';
+    const list = [];
+    nodeList.forEach((node) => {
+      node.querySelectorAll('tbody tr td:first-child code').forEach((codeElement) => {
+        list.push(codeElement.textContent.trim());
       });
-    })();
+    });
+    return list.join(' ');
+  }
+
+  document.querySelectorAll('section.doc-section, section.doc-section h3[id]').forEach((element) => {
+    if (element.tagName === 'H3') {
+      const siblingList = [];
+      let next = element.nextElementSibling;
+      while (next && next.tagName !== 'H3') {
+        siblingList.push(next);
+        next = next.nextElementSibling;
+      }
+      const body = siblingList.map(cleanNodeText).join(' ').replace(/\s+/g, ' ').trim();
+      const parent = element.closest('section.doc-section');
+      searchIndex.push({
+        id: element.id,
+        parentId: parent ? parent.id : null,
+        title: element.textContent.trim(),
+        signatureText: collectSignatureText(siblingList),
+        text: body
+      });
+    } else {
+      const heading = element.querySelector('h2');
+      const introNodeList = [];
+      let child = element.firstElementChild;
+      while (child && child.tagName !== 'H3') {
+        if (child.tagName !== 'H2') introNodeList.push(child);
+        child = child.nextElementSibling;
+      }
+      searchIndex.push({
+        id: element.id,
+        parentId: null,
+        title: heading ? heading.textContent.trim() : element.id,
+        signatureText: collectSignatureText([element]),
+        text: cleanNodeText(element),
+        intro: introNodeList.map(cleanNodeText).join(' ').replace(/\s+/g, ' ').trim()
+      });
+    }
+  });
+
+  function highlightMatch(text, queryLower) {
+    const lower = text.toLowerCase();
+    const matchIndex = lower.indexOf(queryLower);
+    if (matchIndex === -1) return escapeHtml(text);
+    return escapeHtml(text.slice(0, matchIndex)) +
+      '<mark class="search-highlight">' + escapeHtml(text.slice(matchIndex, matchIndex + queryLower.length)) + '</mark>' +
+      escapeHtml(text.slice(matchIndex + queryLower.length));
+  }
+
+  let activeIndex = -1;
+
+  function renderSearch(query) {
+    const queryText = query.trim().toLowerCase();
+    if (!queryText) {
+      resultPanel.classList.remove('open');
+      resultPanel.innerHTML = '';
+      activeIndex = -1;
+      return;
+    }
+    const candidateList = searchIndex
+      .map((entry) => {
+        const titleHit = entry.title.toLowerCase().includes(queryText);
+        const signatureHit = entry.signatureText.toLowerCase().includes(queryText);
+        const textHit = entry.text.toLowerCase().includes(queryText);
+        if (!titleHit && !signatureHit && !textHit) return null;
+        const rank = titleHit ? 0 : signatureHit ? 1 : 2;
+        return { entry, titleHit, rank };
+      })
+      .filter(Boolean);
+
+    const parentIdSet = new Set(
+      candidateList.map((result) => result.entry.parentId).filter(Boolean)
+    );
+    const matchList = candidateList
+      .filter((result) => !(result.entry.parentId === null && !result.titleHit && parentIdSet.has(result.entry.id)))
+      .sort((left, right) => left.rank - right.rank)
+      .slice(0, 6)
+      .map((result) => result.entry);
+
+    if (matchList.length === 0) {
+      resultPanel.innerHTML = '<div class="search-empty">未找到匹配内容</div>';
+      resultPanel.classList.add('open');
+      activeIndex = -1;
+      return;
+    }
+
+    resultPanel.innerHTML = matchList.map((match, itemIndex) => {
+      const source = (match.intro && match.intro.toLowerCase().includes(queryText)) ? match.intro : (match.text || match.title);
+      const position = source.toLowerCase().indexOf(queryText);
+      const start = position > 0 ? Math.max(0, position - 22) : 0;
+      let rawSlice = source.slice(start, start + 74);
+      if (start > 0) {
+        rawSlice = rawSlice.replace(/^[^a-zA-Z0-9\u4e00-\u9fa5_$|]+/, '');
+      }
+      const snippet = (start > 0 ? '…' : '') + rawSlice;
+      return '<a class="search-item' + (itemIndex === 0 ? ' active' : '') + '" href="#' + match.id + '">' +
+        '<span class="search-item-title">' + highlightMatch(match.title, queryText) + '</span>' +
+        '<span class="search-item-snippet">' + highlightMatch(snippet, queryText) + '</span>' +
+        '</a>';
+    }).join('');
+    resultPanel.classList.add('open');
+    activeIndex = 0;
+
+    resultPanel.querySelectorAll('.search-item').forEach((item) => {
+      item.addEventListener('click', () => {
+        resultPanel.classList.remove('open');
+        searchInput.blur();
+      });
+    });
+  }
+
+  searchInput.addEventListener('input', (event) => renderSearch(event.target.value));
+  searchInput.addEventListener('focus', (event) => renderSearch(event.target.value));
+  searchInput.addEventListener('keydown', (event) => {
+    const itemList = resultPanel.querySelectorAll('.search-item');
+    if (!itemList.length) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      activeIndex = (activeIndex + 1) % itemList.length;
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      activeIndex = (activeIndex - 1 + itemList.length) % itemList.length;
+    } else if (event.key === 'Enter' && activeIndex >= 0) {
+      event.preventDefault();
+      itemList[activeIndex].click();
+      return;
+    } else if (event.key === 'Escape') {
+      resultPanel.classList.remove('open');
+      searchInput.blur();
+      return;
+    } else {
+      return;
+    }
+    itemList.forEach((element, itemIndex) => element.classList.toggle('active', itemIndex === activeIndex));
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.search-box')) resultPanel.classList.remove('open');
+  });
+})();
 </script>
 </body>
 </html>

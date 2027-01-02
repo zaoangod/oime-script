@@ -27,6 +27,8 @@
 | `cargo test --locked`                           | 运行单元、集成和文档测试   |
 | `cargo test --locked --test lexer_and_syntax`   | 单独运行词法与语法测试     |
 | `cargo test --locked --test documentation`      | 验证 Markdown 中的脚本示例 |
+| `sh tools/doc.sh`                               | 生成两份离线 HTML          |
+| `sh tools/doc.sh --check`                       | 检查离线 HTML 是否同步     |
 
 ## 代码与文档约定
 
@@ -43,7 +45,7 @@
 ### 测试与文档
 
 - 在对应测试套件中添加 `#[test]` 回归用例，以能描述行为的 `snake_case` 命名。通过 `Engine::eval` 或公开的编译和运行接口验证脚本行为。诊断测试断言错误类型，并按需核对源码位置。资源限制测试覆盖刚好够用和超限的情况。
-- 更改语言或标准库行为时，同步更新相关 Markdown 和离线 HTML，并运行文档示例测试。
+- 更改语言或标准库行为时，更新相关 Markdown，运行 `sh tools/doc.sh` 并提交生成的离线 HTML，同时运行文档示例测试。页面样式与交互维护在 `docs/template/`，不要手改生成文件。
 
 ## 兼容性与发布检查
 

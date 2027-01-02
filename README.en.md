@@ -98,3 +98,5 @@ The [grading example](examples/module_and_limit.rs) registers two modules and ru
 - [Changelog](CHANGELOG.md)
 
 Run `cargo test --locked` to check the library, integration tests and documentation examples. Use `cargo doc --locked --no-deps --open` to browse the Rust API locally.
+
+Open either offline HTML file directly in a browser. In the source repository, run `sh tools/doc.sh` to regenerate both pages from Markdown and `sh tools/doc.sh --check` to check for stale output.

@@ -53,17 +53,66 @@ fn check_example(path: &str, markdown: &str) {
     assert!(example_count > 0, "{path} has no executable examples");
 }
 
+macro_rules! source {
+    ($path:literal) => {
+        ($path, include_str!(concat!("../docs/", $path)))
+    };
+}
+
+const SYNTAX: &[(&str, &str)] = &[source!("syntax.md")];
+const STANDARD: &[(&str, &str)] = &[
+    source!("standard/README.md"),
+    source!("standard/list.md"),
+    source!("standard/map.md"),
+    source!("standard/string.md"),
+    source!("standard/math.md"),
+];
+
 #[test]
 fn verify_syntax_and_library_example_output() {
-    macro_rules! check {
-        ($path:literal) => {
-            check_example($path, include_str!(concat!("../docs/", $path)));
-        };
+    for &(path, markdown) in SYNTAX.iter().chain(STANDARD) {
+        check_example(path, markdown);
     }
-    check!("syntax.md");
-    check!("standard/README.md");
-    check!("standard/list.md");
-    check!("standard/map.md");
-    check!("standard/math.md");
-    check!("standard/string.md");
+}
+
+// 单独核对成品中的代码，避免 rustdoc 转义或模板替换改变可复制的脚本和 EBNF。
+#[test]
+fn offline_page_preserves_markdown_code() {
+    for (html, source_list) in [
+        (include_str!("../docs/syntax.html"), SYNTAX),
+        (include_str!("../docs/standard/index.html"), STANDARD),
+    ] {
+        let mut block = html.split("<pre><code class=\"lang-").skip(1);
+        for &(path, source) in source_list {
+            for fence in source.split("```").skip(1).step_by(2) {
+                let (language, code) = fence.split_once('\n').unwrap();
+                let target_class = match language.trim() {
+                    "text" => "oime",
+                    "ebnf" => "ebnf",
+                    _ => panic!("{path}: unknown code block {language}"),
+                };
+                let (class, body) = block
+                    .next()
+                    .expect("missing code block")
+                    .split_once("\">")
+                    .unwrap();
+                assert_eq!(class, target_class, "{path}");
+                let text = body
+                    .split_once("</code></pre>")
+                    .unwrap()
+                    .0
+                    .replace("&lt;", "<")
+                    .replace("&gt;", ">")
+                    .replace("&quot;", "\"")
+                    .replace("&#39;", "'")
+                    .replace("&amp;", "&");
+                assert_eq!(
+                    text.replace("\r\n", "\n"),
+                    code.replace("\r\n", "\n").strip_suffix('\n').unwrap(),
+                    "{path}"
+                );
+            }
+        }
+        assert!(block.next().is_none(), "unexpected code block");
+    }
 }

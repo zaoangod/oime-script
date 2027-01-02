@@ -1,6 +1,6 @@
 # 发布 oime-script
 
-分支推送和拉取请求会运行 [CI](workflows/ci.yml)。检查包括格式、Clippy、稳定版 Rust 测试，以及用 `Cargo.toml` 声明的最低 Rust 版本测试解包后的库和示例。
+分支推送和拉取请求会运行 [CI](workflows/ci.yml)。检查包括格式、Clippy、稳定版 Rust 测试，以及用 `Cargo.toml` 声明的最低 Rust 版本核对离线文档、测试解包后的库和示例。版本号或文档变动后，运行 `sh tools/doc.sh` 并提交生成的 HTML。
 
 ## 发布新版本
 

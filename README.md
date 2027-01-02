@@ -90,6 +90,8 @@ fn main() -> Result<(), Error> {
 | 查看各版本的变化                             | [修改记录](CHANGELOG.md)                                                         |
 | 报告安全问题                                 | [安全说明](SECURITY.md)                                                          |
 
+两份离线 HTML 可直接用浏览器打开。在源码仓库中修改 Markdown 或页面模板后，运行 `sh tools/doc.sh` 重新生成，运行 `sh tools/doc.sh --check` 检查是否同步。
+
 ## 使用本地源码
 
 从 [GitHub 仓库](https://github.com/zaoangod/oime-script) 获取源码。如果应用项目和 `oime-script` 位于同一父目录，可以在应用的 `Cargo.toml` 中改用路径依赖。
